@@ -1,0 +1,1 @@
+[{"case":"case0","path":"src/index.ts","line":1,"old":"import LRUCache from 'lru-cache'","new":"import { LRUCache } from 'lru-cache'"},{"case":"case3","path":"src/parsers/enum.ts","line":11,"old":"    enum: def.values,","new":"    enum: [...def.values],"}]

@@ -1,0 +1,164 @@
+[
+  {
+    "arm": "A",
+    "input": 4549,
+    "prompt": 129,
+    "evidenceSha256": "fd26e9bdf727c27a16496dc3064f62ab1e6db9ac5f8f4435f65e6d56ecb34ee3",
+    "output": 83,
+    "checks": [
+      {
+        "case": "case0",
+        "package": "lru-cache",
+        "version": "9.1.1",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/index.ts(207,35): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(229,36): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(234,24): error TS7006: Parameter 'a' implicitly has an 'any' type.",
+            "src/index.ts(486,35): error TS2339: Property 'get' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(491,20): error TS2339: Property 'set' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(1605,39): error TS2339: Property 'get' does not exist on type 'ResolveCache'.",
+            "src/index.ts(1610,24): error TS2339: Property 'set' does not exist on type 'ResolveCache'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 2.589
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 2.809
+        }
+      },
+      {
+        "case": "case3",
+        "package": "zod",
+        "version": "3.23.5",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/parsers/enum.ts(11,5): error TS4104: The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 3.759
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.742
+        }
+      }
+    ],
+    "verified": 2
+  },
+  {
+    "arm": "B",
+    "input": 2335,
+    "prompt": 129,
+    "evidenceSha256": "cd1e994f2f4c7a0633afeb6025b2ece39059bdcb44015cd139e08bb8e02c4f07",
+    "output": 83,
+    "checks": [
+      {
+        "case": "case0",
+        "package": "lru-cache",
+        "version": "9.1.1",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/index.ts(207,35): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(229,36): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(234,24): error TS7006: Parameter 'a' implicitly has an 'any' type.",
+            "src/index.ts(486,35): error TS2339: Property 'get' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(491,20): error TS2339: Property 'set' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(1605,39): error TS2339: Property 'get' does not exist on type 'ResolveCache'.",
+            "src/index.ts(1610,24): error TS2339: Property 'set' does not exist on type 'ResolveCache'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 3.23
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.819
+        }
+      },
+      {
+        "case": "case3",
+        "package": "zod",
+        "version": "3.23.5",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/parsers/enum.ts(11,5): error TS4104: The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 2.484
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.703
+        }
+      }
+    ],
+    "verified": 2
+  },
+  {
+    "arm": "C",
+    "input": 1093,
+    "prompt": 129,
+    "evidenceSha256": "30cfbd98b364952e01a8e3fc89fef281b2665ce57f550a4a1475cb3a46a7ab6c",
+    "output": 83,
+    "checks": [
+      {
+        "case": "case0",
+        "package": "lru-cache",
+        "version": "9.1.1",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/index.ts(207,35): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(229,36): error TS2507: Type 'typeof import(\"<consumer>/node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+            "src/index.ts(234,24): error TS7006: Parameter 'a' implicitly has an 'any' type.",
+            "src/index.ts(486,35): error TS2339: Property 'get' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(491,20): error TS2339: Property 'set' does not exist on type 'ChildrenCache'.",
+            "src/index.ts(1605,39): error TS2339: Property 'get' does not exist on type 'ResolveCache'.",
+            "src/index.ts(1610,24): error TS2339: Property 'set' does not exist on type 'ResolveCache'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.504
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.384
+        }
+      },
+      {
+        "case": "case3",
+        "package": "zod",
+        "version": "3.23.5",
+        "before": {
+          "tsc": 2,
+          "diagnostics": [
+            "src/parsers/enum.ts(11,5): error TS4104: The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+          ],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.946
+        },
+        "after": {
+          "tsc": 0,
+          "diagnostics": [],
+          "expected_behavior_matched": true,
+          "validation_seconds": 1.728
+        }
+      }
+    ],
+    "verified": 2
+  }
+]

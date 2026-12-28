@@ -1,0 +1,248 @@
+{
+  "node": "24.24.0",
+  "typescript": "5.9.3",
+  "cases": [
+    {
+      "consumer": "path-scurry@v1.6.3",
+      "url": "https://codeload.github.com/isaacs/path-scurry/tar.gz/v1.6.3",
+      "archive_sha256": "44c0761a8146454f1161fd98f617ae735907c06530b353f9396bba00209fff40",
+      "commit": "ea382985e8250a16571d81ea730d9e450ea1e9cf",
+      "dependencies": [
+        "@types/node",
+        "lru-cache",
+        "minipass"
+      ],
+      "package": "lru-cache",
+      "installed": "7.14.1",
+      "baseline_errors": 0,
+      "runs": [
+        {
+          "version": "7.18.3",
+          "sha512": "jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==",
+          "fix": false,
+          "errors": 0,
+          "first": [],
+          "expected": "clean"
+        },
+        {
+          "version": "9.1.1",
+          "sha512": "65/Jky17UwSb0BuB9V+MyDpsOtXKmYwzhyl+cOa9XUiI4uV2Ouy/2voFP3+al0BjZbJgMBD8FojMpAf+Z+qn4A==",
+          "fix": false,
+          "errors": 7,
+          "first": [
+            "src/index.ts:207:35 TS2507"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "9.1.1",
+          "sha512": "65/Jky17UwSb0BuB9V+MyDpsOtXKmYwzhyl+cOa9XUiI4uV2Ouy/2voFP3+al0BjZbJgMBD8FojMpAf+Z+qn4A==",
+          "fix": true,
+          "errors": 0,
+          "first": [],
+          "expected": null
+        }
+      ]
+    },
+    {
+      "consumer": "path-scurry@v1.7.0",
+      "url": "https://codeload.github.com/isaacs/path-scurry/tar.gz/v1.7.0",
+      "archive_sha256": "648476d1faa8e4437245e862798f512692fb5293c13fc5d536d1d3c45f9d33d4",
+      "commit": "c37feab189395d94ec62f07e4db2416ea763c265",
+      "dependencies": [
+        "@types/node",
+        "lru-cache",
+        "minipass"
+      ],
+      "package": "lru-cache",
+      "installed": "9.0.0",
+      "baseline_errors": 0,
+      "runs": [
+        {
+          "version": "9.1.1",
+          "sha512": "65/Jky17UwSb0BuB9V+MyDpsOtXKmYwzhyl+cOa9XUiI4uV2Ouy/2voFP3+al0BjZbJgMBD8FojMpAf+Z+qn4A==",
+          "fix": false,
+          "errors": 0,
+          "first": [],
+          "expected": "clean"
+        }
+      ]
+    },
+    {
+      "consumer": "path-scurry@v1.6.3",
+      "url": "https://codeload.github.com/isaacs/path-scurry/tar.gz/v1.6.3",
+      "archive_sha256": "44c0761a8146454f1161fd98f617ae735907c06530b353f9396bba00209fff40",
+      "commit": "ea382985e8250a16571d81ea730d9e450ea1e9cf",
+      "dependencies": [
+        "@types/node",
+        "lru-cache",
+        "minipass"
+      ],
+      "package": "minipass",
+      "installed": "4.0.2",
+      "baseline_errors": 0,
+      "runs": [
+        {
+          "version": "5.0.0",
+          "sha512": "3FnjYuehv9k6ovOEbyOswadCDPX1piCfhV8ncmYtHOjuPwylVWsghTLo7rabjC3Rx5xD4HDx8Wm1xnMF7S5qFQ==",
+          "fix": false,
+          "errors": 28,
+          "first": [
+            "src/index.ts:2236:13 TS2709"
+          ],
+          "expected": "regression"
+        }
+      ]
+    },
+    {
+      "consumer": "zod-to-json-schema@819447de70076ad106a9a4b911adcb27c3e04ec0",
+      "url": "https://codeload.github.com/StefanTerdell/zod-to-json-schema/tar.gz/819447de70076ad106a9a4b911adcb27c3e04ec0",
+      "archive_sha256": "ec4e5468d2e07aebeb6cb99b61f89df35dc06b80aac9b86615e4256b898a1921",
+      "commit": "819447de70076ad106a9a4b911adcb27c3e04ec0",
+      "dependencies": [
+        "@types/node",
+        "undici-types",
+        "zod"
+      ],
+      "package": "zod",
+      "installed": "3.23.3",
+      "baseline_errors": 0,
+      "runs": [
+        {
+          "version": "3.23.4",
+          "sha512": "/AtWOKbBgjzEYYQRNfoGKHObgfAZag6qUJX1VbHo2PRBgS+wfWagEY2mizjfyAPcGesrJOcx/wcl0L9WnVrHFw==",
+          "fix": false,
+          "errors": 0,
+          "first": [],
+          "expected": "clean"
+        },
+        {
+          "version": "3.23.5",
+          "sha512": "fkwiq0VIQTksNNA131rDOsVJcns0pfVUjHzLrNBiF/O/Xxb5lQyEXkhZWcJ7npWsYlvs+h0jFWXXy4X46Em1JA==",
+          "fix": false,
+          "errors": 1,
+          "first": [
+            "src/parsers/enum.ts:11:5 TS4104"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "3.23.5",
+          "sha512": "fkwiq0VIQTksNNA131rDOsVJcns0pfVUjHzLrNBiF/O/Xxb5lQyEXkhZWcJ7npWsYlvs+h0jFWXXy4X46Em1JA==",
+          "fix": true,
+          "errors": 0,
+          "first": [],
+          "expected": "clean"
+        },
+        {
+          "version": "3.23.6",
+          "sha512": "RTHJlZhsRbuA8Hmp/iNL7jnfc4nZishjsanDAfEY1QpDQZCahUp3xDzl+zfweE9BklxMUcgBgS1b7Lvie/ZVwA==",
+          "fix": false,
+          "errors": 1,
+          "first": [
+            "src/parsers/enum.ts:11:5 TS4104"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "3.23.7",
+          "sha512": "NBeIoqbtOiUMomACV/y+V3Qfs9+Okr18vR5c/5pHClPpufWOrsx8TENboDPe265lFdfewX2yBtNTLPvnmCxwog==",
+          "fix": false,
+          "errors": 1,
+          "first": [
+            "src/parsers/enum.ts:11:5 TS4104"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "3.23.8",
+          "sha512": "XBx9AXhXktjUqnepgTiE5flcKIYWi/rme0Eaj+5Y0lftuGBq+jyRu/md4WnuxqgP1ubdpNCsYEYPxrzVHD8d6g==",
+          "fix": false,
+          "errors": 1,
+          "first": [
+            "src/parsers/enum.ts:11:5 TS4104"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "3.24.4",
+          "sha512": "OdqJE9UDRPwWsrHjLN2F8bPxvwJBK22EHLWtanu0LSYr5YqzsaaW3RMgmjwr8Rypg5k+meEJdSPXJZXE/yqOMg==",
+          "fix": false,
+          "errors": 2,
+          "first": [
+            "src/parsers/enum.ts:11:5 TS4104"
+          ],
+          "expected": "regression"
+        },
+        {
+          "version": "4.0.0",
+          "sha512": "9diLdTPc/L7w/5jI4C3gHYNiGHDV9IZYxo1e5LSD8cabi65WVTWWb+g2BGPEpUUCOxR4D+6O5B0AzyMdUAXwrw==",
+          "fix": false,
+          "errors": 55,
+          "first": [
+            "src/Options.ts:1:21 TS2724"
+          ],
+          "expected": "regression"
+        }
+      ]
+    },
+    {
+      "consumer": "zod-validation-error@v3.4.0",
+      "url": "https://codeload.github.com/causaly/zod-validation-error/tar.gz/v3.4.0",
+      "archive_sha256": "6db5c1d3cf2aabd9bafa7316e4d98c6ddb64a0231b7f1e10760676b95ea8e855",
+      "commit": "a332c003216f82daf7eccc70b471e07377467eaf",
+      "dependencies": [
+        "@jest/expect-utils",
+        "@jest/schemas",
+        "@jest/types",
+        "@sinclair/typebox",
+        "@types/istanbul-lib-coverage",
+        "@types/istanbul-lib-report",
+        "@types/istanbul-reports",
+        "@types/jest",
+        "@types/node",
+        "@types/stack-utils",
+        "@types/yargs",
+        "@types/yargs-parser",
+        "ansi-styles",
+        "chalk",
+        "diff-sequences",
+        "expect",
+        "jest-diff",
+        "jest-get-type",
+        "jest-matcher-utils",
+        "jest-message-util",
+        "jest-mock",
+        "jest-util",
+        "pretty-format",
+        "undici-types",
+        "zod"
+      ],
+      "package": "zod",
+      "installed": "3.23.8",
+      "baseline_errors": 3,
+      "runs": [
+        {
+          "version": "3.24.4",
+          "sha512": "OdqJE9UDRPwWsrHjLN2F8bPxvwJBK22EHLWtanu0LSYr5YqzsaaW3RMgmjwr8Rypg5k+meEJdSPXJZXE/yqOMg==",
+          "fix": false,
+          "errors": 3,
+          "first": [
+            "node_modules/@types/node/buffer.d.ts:646:19 TS2430"
+          ],
+          "expected": "unknown"
+        },
+        {
+          "version": "4.0.0",
+          "sha512": "9diLdTPc/L7w/5jI4C3gHYNiGHDV9IZYxo1e5LSD8cabi65WVTWWb+g2BGPEpUUCOxR4D+6O5B0AzyMdUAXwrw==",
+          "fix": false,
+          "errors": 27,
+          "first": [
+            "lib/MessageBuilder.test.ts:105:11 TS2353"
+          ],
+          "expected": "unknown"
+        }
+      ]
+    }
+  ]
+}

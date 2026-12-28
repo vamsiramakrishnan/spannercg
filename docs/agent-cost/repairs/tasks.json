@@ -1,0 +1,298 @@
+{
+  "hono": {
+    "revision": "ade16fef0ec849049ccb44bd07d6df16e65b0441",
+    "eligibleFiles": 105,
+    "tasks": [
+      {
+        "file": "src/middleware/language/language.ts",
+        "name": "detectLanguage",
+        "line": 268,
+        "column": 33,
+        "typo": "optqeps",
+        "originalHash": "4351ca778ede62e456fd79c8168aaab7a1ef5cb24be375024cb59e196c1c9203"
+      },
+      {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "name": "documentMetadataTag",
+        "line": 101,
+        "column": 74,
+        "typo": "piopd",
+        "originalHash": "7eaa903b8113cdf44d0be77ac39d4168ab0a6c17edd1db03e00daa3af9b33094"
+      },
+      {
+        "file": "src/router/trie-router/node.ts",
+        "name": "search",
+        "line": 174,
+        "column": 19,
+        "typo": "meegid",
+        "originalHash": "1628063d82a32cafdf5e059c320a0860632030e4cbbac1cc81b452d2aeaa36ed"
+      },
+      {
+        "file": "src/jsx/dom/render.ts",
+        "name": "build",
+        "line": 605,
+        "column": 38,
+        "typo": "chilzacx",
+        "originalHash": "48cc055f44bd8dff22607611d89c277d041e6e03b608071f32ad3ad3fc24ae0b"
+      },
+      {
+        "file": "src/jsx/jsx-runtime.ts",
+        "name": "jsxTemplate",
+        "line": 18,
+        "column": 35,
+        "typo": "vawars",
+        "originalHash": "da1c63875e601203f41d00e5e9d407c66c03d5bc7927411912019469a02fbbe2"
+      },
+      {
+        "file": "src/middleware/serve-static/index.ts",
+        "name": "serveStatic",
+        "line": 90,
+        "column": 9,
+        "typo": "optkzds",
+        "originalHash": "6014df01eae2fd551148df01aa0b594b5d470a92369ff902b2e4eae19b18571a"
+      },
+      {
+        "file": "src/utils/ipaddr.ts",
+        "name": "convertIPv6ToBinary",
+        "line": 226,
+        "column": 38,
+        "typo": "ief6",
+        "originalHash": "a8633909e453419294386e794f1a011ae08badbc682e0ce01d8039fc5621ffba"
+      },
+      {
+        "file": "src/middleware/csrf/index.ts",
+        "name": "isAllowedOrigin",
+        "line": 111,
+        "column": 32,
+        "typo": "ojrgih",
+        "originalHash": "9cbd4b892a8e88514ad111f2b32eda5876d78aea3a2b5f2a690152a36a05ea32"
+      },
+      {
+        "file": "src/jsx/dom/server.ts",
+        "name": "prepareRoot",
+        "line": 17,
+        "column": 48,
+        "typo": "elxrxnt",
+        "originalHash": "c3c8391f435bdd1069121d64b0146da1cd41762b73b25e050952b18b3042aa2f"
+      },
+      {
+        "file": "src/utils/accept.ts",
+        "name": "skipInvalidParam",
+        "line": 43,
+        "column": 11,
+        "typo": "sixxwIndex",
+        "originalHash": "2c0fd9ccb1399a3ebc2f7c870b2118d9457b62f7eee35f609d7981977f435dfc"
+      }
+    ]
+  },
+  "ky": {
+    "revision": "a5ed57b1898d5eba75f1b0ffc8752518a75e0f07",
+    "eligibleFiles": 12,
+    "tasks": [
+      {
+        "file": "source/utils/body.ts",
+        "name": "copyResponseMetadata",
+        "line": 114,
+        "column": 6,
+        "typo": "resxmuxe",
+        "originalHash": "ac395fac6252fd1d6a14201cbbabbd7fcda72e469ee012cd77651499162819ad"
+      },
+      {
+        "file": "source/core/Ky.ts",
+        "name": "#setResponseRequest",
+        "line": 1336,
+        "column": 40,
+        "typo": "rjmuesq",
+        "originalHash": "faa7f2386c6b42c3c2419b266da0442e51b2a7d1cc5ed8f254043f2b0eb5d4c1"
+      },
+      {
+        "file": "source/utils/merge.ts",
+        "name": "mergeHooks",
+        "line": 227,
+        "column": 39,
+        "typo": "ictomiki",
+        "originalHash": "3df5d33022ceff5dc6363d0c6648c53094026a33b69cfe38917e8a60289a5258"
+      },
+      {
+        "file": "source/core/retry-timing.ts",
+        "name": "getRetryTimingHeader",
+        "line": 37,
+        "column": 30,
+        "typo": "hkeoers",
+        "originalHash": "86bc4ee98316abb1fff8d8cdeffbee069c39a211c3693e9d44185146619ccd72"
+      },
+      {
+        "file": "source/utils/is-network-error.ts",
+        "name": "isRawNetworkError",
+        "line": 18,
+        "column": 6,
+        "typo": "errfl",
+        "originalHash": "b466ec76fd3e8206e039cdc5d9e49a6ed7c2f1b933b4bf01c8df01ce967d8537"
+      },
+      {
+        "file": "source/utils/timeout.ts",
+        "name": "timeout",
+        "line": 33,
+        "column": 19,
+        "typo": "iyct",
+        "originalHash": "06d8df0754e87bc4aabfb4a0030d964ff54b5990ccc076d81c5846cdbed847d2"
+      },
+      {
+        "file": "source/utils/options.ts",
+        "name": "hasSearchParameters",
+        "line": 57,
+        "column": 10,
+        "typo": "scsrcs",
+        "originalHash": "fa585ca84728454a2202021385b07cdb412d41830a48916f09f29d55fbe5ffaa"
+      },
+      {
+        "file": "source/utils/is.ts",
+        "name": "isObject",
+        "line": 2,
+        "column": 62,
+        "typo": "vaiae",
+        "originalHash": "06a3b24e410eb256602bf82250f40fae79ea21cd2f66058c82c0259ae34ed510"
+      },
+      {
+        "file": "source/utils/normalize.ts",
+        "name": "normalizeRetryOptions",
+        "line": 39,
+        "column": 3,
+        "typo": "reqfy",
+        "originalHash": "d355eabbf311fb0e94a7e14a0db0fff07a9f92af9faf8cef5ebf29a66b92c874"
+      },
+      {
+        "file": "source/utils/type-guards.ts",
+        "name": "isKyError",
+        "line": 38,
+        "column": 10,
+        "typo": "eqgor",
+        "originalHash": "a5ee087ff19cb189745c79988f61a85d743c3f24261c99ec19f13ebb9f6b30f9"
+      }
+    ]
+  },
+  "middleware": {
+    "revision": "fb321c856f3b875903478909b5c5a31f403a136d",
+    "eligibleFiles": 4,
+    "tasks": [
+      {
+        "file": "packages/ua-blocker/src/escape.ts",
+        "name": "_escapeChar",
+        "line": 43,
+        "column": 10,
+        "typo": "ccwr",
+        "originalHash": "d498b54f7c0a8bfe11524a782ea732068d791027c339ab5dfbead8207600e06e"
+      },
+      {
+        "file": "packages/oauth-providers/src/utils/objectToQuery.ts",
+        "name": "toQueryParams",
+        "line": 7,
+        "column": 14,
+        "typo": "pdravj",
+        "originalHash": "f6fcd669fb2c2c5177ac7ece16645b3b93e126e5aa1c0441f08f1e1c3d8f3ae9"
+      },
+      {
+        "file": "packages/oauth-providers/src/providers/google/revokeToken.ts",
+        "name": "revokeToken",
+        "line": 2,
+        "column": 78,
+        "typo": "tbjen",
+        "originalHash": "9b48ff71ff6d3dc8fb99e81aea456810fa9858ed3a1c99e145c4a0095764f162"
+      },
+      {
+        "file": "packages/oauth-providers/src/utils/base64UrlEncode.ts",
+        "name": "base64UrlEncode",
+        "line": 2,
+        "column": 38,
+        "typo": "bytmo",
+        "originalHash": "4aacf01257b1b00cbc94fb708a27c3f8ee44123af86f6259493cf0ef6103f7ad"
+      }
+    ]
+  },
+  "zod": {
+    "revision": "cc4cd4ee9c52fcaa10964e48cc144541e41a5ed9",
+    "eligibleFiles": 95,
+    "tasks": [
+      {
+        "file": "packages/zod/src/v4/core/parse.ts",
+        "name": "_safeEncodeAsync",
+        "line": 294,
+        "column": 26,
+        "typo": "_Ecc",
+        "originalHash": "855bda0c95d79be1562fb1f48db4eefb7697276675b7debeb389aaba1b61e9e6"
+      },
+      {
+        "file": "packages/zod/src/v4/core/compile.ts",
+        "name": "generateCheck",
+        "line": 1012,
+        "column": 44,
+        "typo": "acsvvkor",
+        "originalHash": "c86bf307a5a5ddd2ccd96118e8f6914a4802758c2868e2c601b3e7aacf72aad0"
+      },
+      {
+        "file": "packages/zod/src/v4/core/json-schema-processors.ts",
+        "name": "readonlyProcessor",
+        "line": 806,
+        "column": 29,
+        "typo": "schiyr",
+        "originalHash": "298cce21323ecf8d60a936df8b67e244ceff3e2cc3f0d3003d3afe8658d5730c"
+      },
+      {
+        "file": "packages/zod/src/v4/core/memoizer.ts",
+        "name": "attach",
+        "line": 254,
+        "column": 38,
+        "typo": "igvt",
+        "originalHash": "8415a081f35e1bf160ed3fe39733e6a886afe90a6a9b32c48395d33e623facf7"
+      },
+      {
+        "file": "packages/zod/src/v4/classic/coerce.ts",
+        "name": "string",
+        "line": 6,
+        "column": 49,
+        "typo": "pmranx",
+        "originalHash": "9cf6429965d7d55dc4e50999af50cbad5b57b5f3372bba13038133aba62ba600"
+      },
+      {
+        "file": "packages/zod/src/v4/classic/from-json-schema.ts",
+        "name": "convertSchema",
+        "line": 815,
+        "column": 71,
+        "typo": "skiemp",
+        "originalHash": "1b27140e0709c0cc65786808c2f929289c980bc6c3142264860bdffac8b0cdf6"
+      },
+      {
+        "file": "packages/zod/src/v4/core/api.ts",
+        "name": "_coercedNumber",
+        "line": 629,
+        "column": 14,
+        "typo": "Ctrss",
+        "originalHash": "9ad4da853ced907f2e5764e5a390f087c0bc8633638a993c50699f0827a5bf5d"
+      },
+      {
+        "file": "packages/zod/src/v4/core/regexes.ts",
+        "name": "timeSource",
+        "line": 127,
+        "column": 39,
+        "typo": "arsp",
+        "originalHash": "fd08a3d605812f51ac57e5c5b327682f99aaf741cff30a9363cb4f6afc60cdc9"
+      },
+      {
+        "file": "packages/zod/src/v4/core/util.ts",
+        "name": "defineLazyInternal",
+        "line": 1213,
+        "column": 38,
+        "typo": "ijft",
+        "originalHash": "ee6d6992291b45ca83995c7471c4d0c2182fd9e4113da86c455f1b2074bb4ac6"
+      },
+      {
+        "file": "packages/zod/src/v3/locales/en.ts",
+        "name": "errorMap",
+        "line": 67,
+        "column": 13,
+        "typo": "ixxue",
+        "originalHash": "f729055c5f4acb839084e5c66c80bdecca02a78df6b048224e56e634322cb223"
+      }
+    ]
+  }
+}

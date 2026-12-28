@@ -1,0 +1,96 @@
+{
+  "verified_repairs": 2,
+  "types_only_states": {
+    "clean": 5,
+    "regression": 8,
+    "unknown": 3
+  },
+  "shown_diagnostics": 108,
+  "physical_swap_ms": 37103.56,
+  "physical_baseline_ms": 14658.37,
+  "probe_ms": 2153.3,
+  "arms": {
+    "base1": {
+      "calls": 16,
+      "exact_reports": 16,
+      "false_cleans": 0,
+      "stdout_tokens": 11762,
+      "minified_tokens": 8320,
+      "repair_4_standalone_minified": 1213,
+      "wall_ms": 45337.16,
+      "cpu_ms": 86386.24,
+      "stdout_tokens_per_repair": 5881.0,
+      "minified_tokens_per_repair": 4160.0,
+      "cpu_sec_per_repair": 43.193,
+      "wall_sec_per_repair": 22.669
+    },
+    "grouped1": {
+      "calls": 7,
+      "exact_reports": 16,
+      "false_cleans": 0,
+      "stdout_tokens": 6906,
+      "minified_tokens": 6906,
+      "repair_4_standalone_minified": 1187,
+      "wall_ms": 25403.7,
+      "cpu_ms": 46418.27,
+      "stdout_tokens_per_repair": 3453.0,
+      "minified_tokens_per_repair": 3453.0,
+      "cpu_sec_per_repair": 23.209,
+      "wall_sec_per_repair": 12.702
+    },
+    "grouped2": {
+      "calls": 7,
+      "exact_reports": 16,
+      "false_cleans": 0,
+      "stdout_tokens": 6906,
+      "minified_tokens": 6906,
+      "repair_4_standalone_minified": 1187,
+      "wall_ms": 25271.05,
+      "cpu_ms": 48008.97,
+      "stdout_tokens_per_repair": 3453.0,
+      "minified_tokens_per_repair": 3453.0,
+      "cpu_sec_per_repair": 24.004,
+      "wall_sec_per_repair": 12.636
+    },
+    "base2": {
+      "calls": 16,
+      "exact_reports": 16,
+      "false_cleans": 0,
+      "stdout_tokens": 11762,
+      "minified_tokens": 8320,
+      "repair_4_standalone_minified": 1213,
+      "wall_ms": 44917.04,
+      "cpu_ms": 85064.32,
+      "stdout_tokens_per_repair": 5881.0,
+      "minified_tokens_per_repair": 4160.0,
+      "cpu_sec_per_repair": 42.532,
+      "wall_sec_per_repair": 22.459
+    }
+  },
+  "base_mean": {
+    "cpu_s": 85.725,
+    "wall_s": 45.127
+  },
+  "grouped_mean": {
+    "cpu_s": 47.214,
+    "wall_s": 25.337
+  },
+  "single_process_s": {
+    "base": {
+      "cpu": 64.886,
+      "wall": 47.904
+    },
+    "batch": {
+      "cpu": 26.097,
+      "wall": 13.098
+    },
+    "base2": {
+      "cpu": 49.987,
+      "wall": 32.986
+    },
+    "batch2": {
+      "cpu": 28.854,
+      "wall": 15.613
+    }
+  }
+}

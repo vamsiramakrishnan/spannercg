@@ -1,0 +1,3016 @@
+{
+  "upstream": {
+    "hono": {
+      "default": 1231,
+      "two": 2045
+    },
+    "ky": {
+      "default": 1231,
+      "two": 2045
+    },
+    "middleware": {
+      "default": 1231,
+      "two": 2045
+    },
+    "zod": {
+      "default": 1231,
+      "two": 2045
+    }
+  },
+  "patched": {
+    "hono": {
+      "default": 1381,
+      "two": 2195
+    },
+    "ky": {
+      "default": 1381,
+      "two": 2195
+    },
+    "middleware": {
+      "default": 1381,
+      "two": 2195
+    },
+    "zod": {
+      "default": 1381,
+      "two": 2195
+    }
+  },
+  "cases": [
+    {
+      "repo": "hono",
+      "name": "readContextValueIn",
+      "path": "src/jsx/context.ts",
+      "start": 100,
+      "end": 107,
+      "focus": {
+        "tokens": 303,
+        "hit": true,
+        "test_hint": "- `readContextValueIn` (src/jsx/context.ts:100) \u2014 2 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/index.test.tsx`",
+        "sha256": "88443e0b82a291248f902249962527060a05824e44c3164a64cad2a0e7bb72df"
+      },
+      "explore": {
+        "tokens": 4761,
+        "hit": true,
+        "test_hint": "- `readContextValueIn` (src/jsx/context.ts:100) \u2014 2 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/index.test.tsx`",
+        "sha256": "b57e77ce7be079fb0ff63447c2ba3f988354cde42bbcce6b8e922e5fc7addf16"
+      },
+      "one": {
+        "tokens": 1322,
+        "hit": true,
+        "test_hint": "- `readContextValueIn` (src/jsx/context.ts:100) \u2014 2 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/index.test.tsx`",
+        "sha256": "bd9c947decf6bf53a87f68be06b0d30068a0fb7880c8500b45ab46710ee7e813"
+      },
+      "node": {
+        "tokens": 262,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8571490f9464885d10c86efd878640de46b0eabdd8ace1662adb29de4a77e38b"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "captureRenderContext",
+      "path": "src/jsx/context.ts",
+      "start": 196,
+      "end": 200,
+      "explore": {
+        "tokens": 4813,
+        "hit": true,
+        "test_hint": "- `captureRenderContext` (src/jsx/context.ts:196) \u2014 8 callers in `src/jsx/components.ts`, `src/jsx/streaming.ts`, `src/jsx/base.ts`; tests: `src/jsx/index.test.tsx`",
+        "sha256": "6b7f45996f69efcc12090e765daffafc4bd29841c84fef35231bf2e043d51786"
+      },
+      "one": {
+        "tokens": 993,
+        "hit": true,
+        "test_hint": "- `captureRenderContext` (src/jsx/context.ts:196) \u2014 8 callers in `src/jsx/components.ts`, `src/jsx/streaming.ts`, `src/jsx/base.ts`; tests: `src/jsx/index.test.tsx`",
+        "sha256": "ac517e72a018abac5b832e0b36ecf3faf19ae43d16b4a3afcf3dad143dc3acfa"
+      },
+      "node": {
+        "tokens": 267,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "78b39bf6cfc38068384142d06335a3f86b4b1893c8e25c2372c190817bfecdec"
+      },
+      "focus": {
+        "tokens": 321,
+        "hit": true,
+        "test_hint": "- `captureRenderContext` (src/jsx/context.ts:196) \u2014 8 callers in `src/jsx/components.ts`, `src/jsx/streaming.ts`, `src/jsx/base.ts`; tests: `src/jsx/index.test.tsx`",
+        "sha256": "1583ac7fa253e5bb89a8b5eef63ecd23ad1fb04c6f96df6184df05a253e97119"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "reportCacheNotAvailable",
+      "path": "src/middleware/cache/index.ts",
+      "start": 82,
+      "end": 93,
+      "one": {
+        "tokens": 1701,
+        "hit": false,
+        "test_hint": "- `reportCacheNotAvailable` (src/middleware/cache/index.ts:82) \u2014 1 caller in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "b77f72beff648e6f0d97677735fbac4cfe568fcbfc711c28dacf485ad21d44f2"
+      },
+      "node": {
+        "tokens": 188,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "145447e84bce951818ba78ffb772851f8c9e91cc399b4b0be3d565712a11dd47"
+      },
+      "focus": {
+        "tokens": 231,
+        "hit": true,
+        "test_hint": "- `reportCacheNotAvailable` (src/middleware/cache/index.ts:82) \u2014 1 caller in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "2f40c14f2d9fac87e745e42ee661f705433f7b2c17a46dcdfde803c37c365a8d"
+      },
+      "explore": {
+        "tokens": 4507,
+        "hit": false,
+        "test_hint": "- `reportCacheNotAvailable` (src/middleware/cache/index.ts:82) \u2014 1 caller in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "0fa5ddb1a453a1022bd3ee81bc7a0280e45a49be8b163c1e11a454bfa019e775"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "toResponse",
+      "path": "src/helper/handler/define-handler.ts",
+      "start": 257,
+      "end": 268,
+      "node": {
+        "tokens": 250,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f8d79137803c6b55fd4fe0a93263017519dd7dd50c70d2437df965cdadde90dc"
+      },
+      "focus": {
+        "tokens": 291,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4d494ea8e9583009353d4a5ce6846cb0f37c1e18071147971b2fb4136b14ea6a"
+      },
+      "explore": {
+        "tokens": 4489,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "25dbb8664152e656f60285da63abb37095825826cef465e95df348345050ae87"
+      },
+      "one": {
+        "tokens": 1412,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "506850093efc1b1623f0f594eb78a5b2ad5603af1eef0d27c24e8edb0e4a01a3"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "flushSync",
+      "path": "src/jsx/dom/render.ts",
+      "start": 960,
+      "end": 972,
+      "focus": {
+        "tokens": 293,
+        "hit": true,
+        "test_hint": "- `flushSync` (src/jsx/dom/render.ts:960) \u2014 3 callers in `src/jsx/dom/render.ts`, `src/jsx/dom/index.ts`; tests: `src/jsx/dom/index.test.tsx`",
+        "sha256": "4688e9bf25c193861392b6efd8a2f0b3cbe274e4d5b37f4e5090aa8978c2cf89"
+      },
+      "explore": {
+        "tokens": 4256,
+        "hit": true,
+        "test_hint": "- `flushSync` (src/jsx/dom/render.ts:960) \u2014 3 callers in `src/jsx/dom/render.ts`, `src/jsx/dom/index.ts`; tests: `src/jsx/dom/index.test.tsx`",
+        "sha256": "1f451efb0552b1caf118d3b280cfb256393d31d12c34f17e93b9fce5fd01fc38"
+      },
+      "one": {
+        "tokens": 1377,
+        "hit": true,
+        "test_hint": "- `flushSync` (src/jsx/dom/render.ts:960) \u2014 3 callers in `src/jsx/dom/render.ts`, `src/jsx/dom/index.ts`; tests: `src/jsx/dom/index.test.tsx`",
+        "sha256": "61588bf15708929c4d1b351b2e1f741f4c190e05be6aadf692bebb56272f7c71"
+      },
+      "node": {
+        "tokens": 245,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "1ec16253177343dbb53d70e8ba4a4ad99f5a9c53de9b0a9b111a0a0fa1e78c0f"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "perComponent",
+      "path": "src/jsx/signal/index.ts",
+      "start": 53,
+      "end": 65,
+      "explore": {
+        "tokens": 4382,
+        "hit": true,
+        "test_hint": "- `perComponent` (src/jsx/signal/index.ts:53) \u2014 3 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "cf96c12f0bbc50993d7346b38976957ad2cf2cfce32ad51e12ad39b53ed279f9"
+      },
+      "one": {
+        "tokens": 1364,
+        "hit": true,
+        "test_hint": "- `perComponent` (src/jsx/signal/index.ts:53) \u2014 3 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "3efbc5f9c49f9d4d0bc41d9cb27748e1d89a42559f9e891f3aaa687bc17516f4"
+      },
+      "node": {
+        "tokens": 335,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "27bc7b20407fe2067907180a50aa1cce324099e3c1ad5199c429937a143fc797"
+      },
+      "focus": {
+        "tokens": 396,
+        "hit": true,
+        "test_hint": "- `perComponent` (src/jsx/signal/index.ts:53) \u2014 3 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "ff244b2f2301fec0f33b837e3a8039e7891ae75536539bb99023eb5baa09b4d1"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "generateRoutes",
+      "path": "perf-measures/type-check/scripts/generate-app.ts",
+      "start": 6,
+      "end": 18,
+      "one": {
+        "tokens": 615,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a0fabe61570fa190ea794805ea6f2beaaf06b608d347bf4b19e17690cc07dd89"
+      },
+      "node": {
+        "tokens": 184,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9b6ae65197f248632a01fc43ecdfb1d07855bbdbe35327aa12cd8f126be06c3c"
+      },
+      "focus": {
+        "tokens": 229,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "483ceb1e52ab21e3aff029e60aaa2b5c419c7e2f108506d28f9306acea355f4a"
+      },
+      "explore": {
+        "tokens": 4449,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b8a0f8b9a0c51e92b89280a828a4a381560a905cac4c6fee734250baee95dbb9"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "startViewTransition",
+      "path": "src/jsx/hooks/index.ts",
+      "start": 79,
+      "end": 87,
+      "node": {
+        "tokens": 224,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "18d2aaab245bb3d80e561829bc67571eae7c38f77409411a174423ad29b0bcc1"
+      },
+      "focus": {
+        "tokens": 280,
+        "hit": true,
+        "test_hint": "- `startViewTransition` (src/jsx/hooks/index.ts:79) \u2014 5 callers in `src/jsx/hooks/index.ts`, `src/jsx/dom/index.ts`, `src/jsx/index.ts`; tests: `src/jsx/hooks/dom.test.tsx`",
+        "sha256": "0fbc99c3e3cee17f5fd47041f32e7051de5647ad5a608624e6bd47d38d368c7e"
+      },
+      "explore": {
+        "tokens": 4756,
+        "hit": true,
+        "test_hint": "- `startViewTransition` (src/jsx/hooks/index.ts:79) \u2014 5 callers in `src/jsx/hooks/index.ts`, `src/jsx/dom/index.ts`, `src/jsx/index.ts`; tests: `src/jsx/hooks/dom.test.tsx`",
+        "sha256": "5c6851f58becaef73e28985c11700cc9cd3d361e49608747471a7c44340fe8b7"
+      },
+      "one": {
+        "tokens": 2332,
+        "hit": true,
+        "test_hint": "- `startViewTransition` (src/jsx/hooks/index.ts:79) \u2014 5 callers in `src/jsx/hooks/index.ts`, `src/jsx/dom/index.ts`, `src/jsx/index.ts`; tests: `src/jsx/hooks/dom.test.tsx`",
+        "sha256": "9fc90017624199abeba7199df1c475737791be0f716afa312d1078585a06866a"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "write",
+      "path": "src/utils/stream.ts",
+      "start": 48,
+      "end": 58,
+      "focus": {
+        "tokens": 442,
+        "hit": true,
+        "test_hint": "- `write` (src/utils/stream.ts:48) \u2014 12 callers in `adapters/bun/src/ssg.ts`, `adapters/aws-lambda/src/handler.ts`, `src/helper/streaming/sse.ts`, `src/utils/stream.ts`; tests: `src/helper/streaming/text.test.ts`, `src/utils/stream.test.ts`, `runtime-tests/node/index.test.ts`, `src/middleware/compress/index.test.ts` +1",
+        "sha256": "d2daccbf9c2356ad2fb11fa073371ef973c3a8ffb13c86f715a472ac74553c84"
+      },
+      "explore": {
+        "tokens": 3489,
+        "hit": true,
+        "test_hint": "- `write` (src/utils/stream.ts:48) \u2014 12 callers in `adapters/bun/src/ssg.ts`, `adapters/aws-lambda/src/handler.ts`, `src/helper/streaming/sse.ts`, `src/utils/stream.ts`; tests: `src/helper/streaming/text.test.ts`, `src/utils/stream.test.ts`, `runtime-tests/node/index.test.ts`, `src/middleware/compress/index.test.ts` +1",
+        "sha256": "8925e4a081459a3608c770af031b98281e5409ca5d3ae2107ab19169dbededc5"
+      },
+      "one": {
+        "tokens": 1163,
+        "hit": true,
+        "test_hint": "- `write` (src/utils/stream.ts:48) \u2014 12 callers in `adapters/bun/src/ssg.ts`, `adapters/aws-lambda/src/handler.ts`, `src/helper/streaming/sse.ts`, `src/utils/stream.ts`; tests: `src/helper/streaming/text.test.ts`, `src/utils/stream.test.ts`, `runtime-tests/node/index.test.ts`, `src/middleware/compress/index.test.ts` +1",
+        "sha256": "702a70ca42bef606ec000ee63323dc4b916ea6221830823e198d521160761d91"
+      },
+      "node": {
+        "tokens": 344,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "69f40fa0d747be5b3f8417c090bc3b648010bef7d6dd107fddd179666e4906ec"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "#pushHandlerSets",
+      "path": "src/router/trie-router/node.ts",
+      "start": 62,
+      "end": 82,
+      "explore": {
+        "tokens": 4553,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "798cb2c0fbabdc907458bc2ae806e39cd0c0e22c2fea7999491d435d7b29c938"
+      },
+      "one": {
+        "tokens": 1890,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "a4a9a4f47dd47eb5c82259c0c96787b7e424dba6c158eaf9cd0202e9f4d0b275"
+      },
+      "node": {
+        "tokens": 374,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "d58c57be0208bd704937fc8488beaa84e55e775b26fa4b92789843f621d1cf7d"
+      },
+      "focus": {
+        "tokens": 420,
+        "hit": true,
+        "test_hint": "- `#pushHandlerSets` (src/router/trie-router/node.ts:62) \u2014 1 caller in `src/router/trie-router/node.ts`; tested via callers: `src/router/trie-router/node.test.ts`",
+        "sha256": "81e12e2d4177154ea5961a4a89b08e9ecf0b2901e04b9364ff4217080c8062d9"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "tryDecode",
+      "path": "src/utils/url.ts",
+      "start": 81,
+      "end": 93,
+      "one": {
+        "tokens": 1391,
+        "hit": true,
+        "test_hint": "- `tryDecode` (src/utils/url.ts:81) \u2014 5 callers in `src/utils/url.ts`, `src/utils/mount.ts`; tested via callers: `src/middleware/mount/index.test.ts`, `src/utils/mount.test.ts` +2",
+        "sha256": "fb3ab1a0986bf11c4998598e06f79fb0c2b9748f3bcc5638d7c4e40661461258"
+      },
+      "node": {
+        "tokens": 220,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7c42920e382324313c923bb39458e4032fef06c5cd06df917666e2fe5d999243"
+      },
+      "focus": {
+        "tokens": 276,
+        "hit": true,
+        "test_hint": "- `tryDecode` (src/utils/url.ts:81) \u2014 5 callers in `src/utils/url.ts`, `src/utils/mount.ts`; tested via callers: `src/middleware/mount/index.test.ts`, `src/utils/mount.test.ts` +2",
+        "sha256": "a3543c9a2a39095a682af012d965da585738dac14dc23ae0187684d3fae586a2"
+      },
+      "explore": {
+        "tokens": 5523,
+        "hit": true,
+        "test_hint": "- `tryDecode` (src/utils/url.ts:81) \u2014 5 callers in `src/utils/url.ts`, `src/utils/mount.ts`; tested via callers: `src/middleware/mount/index.test.ts`, `src/utils/mount.test.ts` +2",
+        "sha256": "f34578b1ce5171d7807a6a4f1d63bf026b7938e2ba9ddcad80e7e4345e52d9b8"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "getNextAcceptValue",
+      "path": "src/utils/accept.ts",
+      "start": 159,
+      "end": 209,
+      "node": {
+        "tokens": 564,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a101ddf03470df2bee73d363ee8bd3a7bf05ba9a779e5b97341afcf03d5160ba"
+      },
+      "focus": {
+        "tokens": 616,
+        "hit": true,
+        "test_hint": "- `getNextAcceptValue` (src/utils/accept.ts:159) \u2014 1 caller in `src/utils/accept.ts`; tested via callers: `src/helper/accepts/accepts.test.ts`, `src/utils/accept.test.ts`",
+        "sha256": "fd5ec331df5c45655ad662cf0f4451f6f670f0c9141230f7432f6b3cc986f6f5"
+      },
+      "explore": {
+        "tokens": 4974,
+        "hit": true,
+        "test_hint": "- `getNextAcceptValue` (src/utils/accept.ts:159) \u2014 1 caller in `src/utils/accept.ts`; tested via callers: `src/helper/accepts/accepts.test.ts`, `src/utils/accept.test.ts`",
+        "sha256": "dbbc9f76719057d9f54b7780c0adf89146f2c70631c9a4eb529e521055b5145c"
+      },
+      "one": {
+        "tokens": 2821,
+        "hit": true,
+        "test_hint": "- `getNextAcceptValue` (src/utils/accept.ts:159) \u2014 1 caller in `src/utils/accept.ts`; tested via callers: `src/helper/accepts/accepts.test.ts`, `src/utils/accept.test.ts`",
+        "sha256": "1e9ab484a2f88fdb5be5774f6c5d4487718b36be22b5796eec6737e4848baf2a"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "isProxyEventV2",
+      "path": "adapters/aws-lambda/src/handler.ts",
+      "start": 652,
+      "end": 657,
+      "focus": {
+        "tokens": 313,
+        "hit": true,
+        "test_hint": "- `isProxyEventV2` (adapters/aws-lambda/src/handler.ts:652) \u2014 1 caller in `adapters/aws-lambda/src/handler.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/aws-lambda/test/index.test.ts`",
+        "sha256": "18b1601125966c921e62f05dc4e966ee52f3cccca0ddf5cce6bfe13557eb9e90"
+      },
+      "explore": {
+        "tokens": 6045,
+        "hit": true,
+        "test_hint": "- `isProxyEventV2` (adapters/aws-lambda/src/handler.ts:652) \u2014 1 caller in `adapters/aws-lambda/src/handler.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/aws-lambda/test/index.test.ts`",
+        "sha256": "9d2fbbd17f274353b30f7b8bb8f464d59628dd4de6be859c8abb9a6a83dd69f0"
+      },
+      "one": {
+        "tokens": 1054,
+        "hit": true,
+        "test_hint": "- `isProxyEventV2` (adapters/aws-lambda/src/handler.ts:652) \u2014 1 caller in `adapters/aws-lambda/src/handler.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/aws-lambda/test/index.test.ts`",
+        "sha256": "16a3c991bce1e0c41aa1c7c5685d018c7dd3c1fa69dd0f6a48e1a1ed4857550f"
+      },
+      "node": {
+        "tokens": 249,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "af3b51c903701c9bc273023b79dccdd89ca1411e350f6867857c8fce592b2dda"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "cssCommon",
+      "path": "src/helper/css/common.ts",
+      "start": 202,
+      "end": 239,
+      "explore": {
+        "tokens": 4540,
+        "hit": false,
+        "test_hint": "- `cssCommon` (src/helper/css/common.ts:202) \u2014 5 callers in `src/helper/css/common.ts`, `src/jsx/dom/css.ts`, `src/helper/css/index.ts`; tested via callers: `src/helper/css/index.test.tsx`, `src/jsx/dom/css.test.tsx`",
+        "sha256": "1d71f87838f766f6892747216aa48c1fe726fc9688223c5320557a72dfc00558"
+      },
+      "one": {
+        "tokens": 1330,
+        "hit": false,
+        "test_hint": "- `cssCommon` (src/helper/css/common.ts:202) \u2014 5 callers in `src/helper/css/common.ts`, `src/jsx/dom/css.ts`, `src/helper/css/index.ts`; tested via callers: `src/helper/css/index.test.tsx`, `src/jsx/dom/css.test.tsx`",
+        "sha256": "c0554b8d3c4d239740d95dbcb6c99f0a01e09deb0d076b5796521bdf2eee84f7"
+      },
+      "node": {
+        "tokens": 647,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8e3b24d6d813cf2b01fba2a33629d528c3701212c888d56e50821f0fb193eabc"
+      },
+      "focus": {
+        "tokens": 711,
+        "hit": true,
+        "test_hint": "- `cssCommon` (src/helper/css/common.ts:202) \u2014 5 callers in `src/helper/css/common.ts`, `src/jsx/dom/css.ts`, `src/helper/css/index.ts`; tested via callers: `src/helper/css/index.test.tsx`, `src/jsx/dom/css.test.tsx`",
+        "sha256": "8b8a01d0b3470f1172c441b1ac3ec1ce478596053f8eb28425eb98889394b960"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "pipe",
+      "path": "src/utils/stream.ts",
+      "start": 78,
+      "end": 85,
+      "one": {
+        "tokens": 936,
+        "hit": true,
+        "test_hint": "- `pipe` (src/utils/stream.ts:78) \u2014 1 caller; tests: `src/utils/stream.test.ts`",
+        "sha256": "404dfb26ec93acbe86dab37f94b382e36274a1f7a1ae91725fd6d632ebadf60e"
+      },
+      "node": {
+        "tokens": 135,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "be50ed09a9238185d39ace2b5b4908bab61b4105409d9ad57fa18c6dd15eec28"
+      },
+      "focus": {
+        "tokens": 163,
+        "hit": true,
+        "test_hint": "- `pipe` (src/utils/stream.ts:78) \u2014 1 caller; tests: `src/utils/stream.test.ts`",
+        "sha256": "724c7f492d6356e8a5d239e7eebdb54cf5496892e952aa91e438e84c34bf8a23"
+      },
+      "explore": {
+        "tokens": 2259,
+        "hit": true,
+        "test_hint": "- `pipe` (src/utils/stream.ts:78) \u2014 1 caller; tests: `src/utils/stream.test.ts`",
+        "sha256": "3e977324692d379226c177beecf3e8582a0f857f89d2d2dfe69c8fa4b42dae03"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "throwOrderError",
+      "path": "src/jsx/signal/index.ts",
+      "start": 43,
+      "end": 49,
+      "node": {
+        "tokens": 155,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c4125e1cb0e020e3f5d5bd0f210f1032ff99d2ef82e92a47b357d352093ae5b1"
+      },
+      "focus": {
+        "tokens": 217,
+        "hit": true,
+        "test_hint": "- `throwOrderError` (src/jsx/signal/index.ts:43) \u2014 2 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "6ecb1516deb327a8193340cf0ebd573d516b451dcc3eac3b0f3cff544f168b55"
+      },
+      "explore": {
+        "tokens": 4687,
+        "hit": true,
+        "test_hint": "- `throwOrderError` (src/jsx/signal/index.ts:43) \u2014 2 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "411b5fd476514b4d8ca1cab7a5872e4805fda150269af81afe4ccb0926b0c9d5"
+      },
+      "one": {
+        "tokens": 1317,
+        "hit": true,
+        "test_hint": "- `throwOrderError` (src/jsx/signal/index.ts:43) \u2014 2 callers in `src/jsx/signal/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno-jsx/jsx.test.tsx` +1",
+        "sha256": "219a2581172df0add1ef919eeff929dc92358d4aa05881092f514b194eaaf64b"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "parseVaryDirectives",
+      "path": "src/middleware/cache/index.ts",
+      "start": 42,
+      "end": 49,
+      "focus": {
+        "tokens": 231,
+        "hit": true,
+        "test_hint": "- `parseVaryDirectives` (src/middleware/cache/index.ts:42) \u2014 2 callers in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "540b824c601c540baacf06f0040b0c6b2a87c3a95a694bfeb0c87240ad238ff1"
+      },
+      "explore": {
+        "tokens": 5734,
+        "hit": true,
+        "test_hint": "- `parseVaryDirectives` (src/middleware/cache/index.ts:42) \u2014 2 callers in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "c14742ae41ff92c60fa266c71a38ac38f92e82142cf439dd63836f36cb742035"
+      },
+      "one": {
+        "tokens": 1045,
+        "hit": true,
+        "test_hint": "- `parseVaryDirectives` (src/middleware/cache/index.ts:42) \u2014 2 callers in `src/middleware/cache/index.ts`; tested via callers: `src/middleware/cache/index.test.ts`",
+        "sha256": "19b5e05f35bc1d7021dc77d9cb9f5f094abd60f85bc3ef327d99a61aa3007ef4"
+      },
+      "node": {
+        "tokens": 187,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "2d48e31a8f1243aaf54ea3817c38b715646ec9a259e3e8ee1e5c0e8f93a5ec4e"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "attributeToBuffer",
+      "path": "src/jsx/base.ts",
+      "start": 178,
+      "end": 235,
+      "explore": {
+        "tokens": 4864,
+        "hit": false,
+        "test_hint": "- `attributeToBuffer` (src/jsx/base.ts:178) \u2014 3 callers in `src/jsx/jsx-runtime.ts`, `src/jsx/base.ts`; tested via callers: `src/jsx/jsx-runtime.test.tsx`, `src/jsx/signal/index.test.tsx`",
+        "sha256": "3e6b1548ac1992d29837c4a42e5088184bfd89078219e1e15897e51894199699"
+      },
+      "one": {
+        "tokens": 1679,
+        "hit": false,
+        "test_hint": "- `attributeToBuffer` (src/jsx/base.ts:178) \u2014 3 callers in `src/jsx/jsx-runtime.ts`, `src/jsx/base.ts`; tested via callers: `src/jsx/jsx-runtime.test.tsx`, `src/jsx/signal/index.test.tsx`",
+        "sha256": "f6113fb99cda1e9e4bd44e131d3edfa862c039a9ad05feebb2f661a133ecc547"
+      },
+      "node": {
+        "tokens": 699,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "020a0a118a2a4f8070da46a8c26b1b6953bab8f1cf836314ab30c696c68f1277"
+      },
+      "focus": {
+        "tokens": 761,
+        "hit": true,
+        "test_hint": "- `attributeToBuffer` (src/jsx/base.ts:178) \u2014 3 callers in `src/jsx/jsx-runtime.ts`, `src/jsx/base.ts`; tested via callers: `src/jsx/jsx-runtime.test.tsx`, `src/jsx/signal/index.test.tsx`",
+        "sha256": "05025e5ad4de122f77605ebdd59e42ebb0855f785d9983122f4c8830d40242aa"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "checkUserAgentEquals",
+      "path": "src/helper/adapter/index.ts",
+      "start": 96,
+      "end": 100,
+      "one": {
+        "tokens": 1087,
+        "hit": true,
+        "test_hint": "- `checkUserAgentEquals` (src/helper/adapter/index.ts:96) \u2014 1 caller in `src/helper/adapter/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno/hono.test.ts` +3",
+        "sha256": "d8f4c6f6b717c650995d14d547e4f8ffb2b5bc7f847517eb4b511a7fdc1de286"
+      },
+      "node": {
+        "tokens": 113,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "17aa59720b11baeca797aefbe69ee36ffab10f5194c496694a53a08e9cac8318"
+      },
+      "focus": {
+        "tokens": 171,
+        "hit": true,
+        "test_hint": "- `checkUserAgentEquals` (src/helper/adapter/index.ts:96) \u2014 1 caller in `src/helper/adapter/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno/hono.test.ts` +3",
+        "sha256": "de5177699622df6877dcc284299a4a5478e4256b5ffa88bf8359245b4c1804c1"
+      },
+      "explore": {
+        "tokens": 5429,
+        "hit": true,
+        "test_hint": "- `checkUserAgentEquals` (src/helper/adapter/index.ts:96) \u2014 1 caller in `src/helper/adapter/index.ts`; tested via callers: `runtime-tests/bun/index.test.tsx`, `runtime-tests/deno/hono.test.ts` +3",
+        "sha256": "a511016b13b0cba47c7890694b76bc3be716e41e85928f0658f2070a0ba685f5"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "extractGroupsFromPath",
+      "path": "src/utils/url.ts",
+      "start": 23,
+      "end": 33,
+      "node": {
+        "tokens": 192,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "dc544f783105fdeb32f117951be3f3549505089ce9b585dec6597c635cd27132"
+      },
+      "focus": {
+        "tokens": 229,
+        "hit": true,
+        "test_hint": "- `extractGroupsFromPath` (src/utils/url.ts:23) \u2014 1 caller in `src/utils/url.ts`; tested via callers: `src/utils/url.test.ts`",
+        "sha256": "66bc08303fd0947f6256034667610d9d0cdd9ec570d0035261d91b7641c079df"
+      },
+      "explore": {
+        "tokens": 5627,
+        "hit": true,
+        "test_hint": "- `extractGroupsFromPath` (src/utils/url.ts:23) \u2014 1 caller in `src/utils/url.ts`; tested via callers: `src/utils/url.test.ts`",
+        "sha256": "8d14f21397c302d2a3e154cd90c95aa316fc821b2119241415d3bbca02e756fc"
+      },
+      "one": {
+        "tokens": 1003,
+        "hit": true,
+        "test_hint": "- `extractGroupsFromPath` (src/utils/url.ts:23) \u2014 1 caller in `src/utils/url.ts`; tested via callers: `src/utils/url.test.ts`",
+        "sha256": "e9602fe0c6ed989310386d16cf7d5ca382e4847127f6b70403e2850d962e71bd"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "signing",
+      "path": "src/utils/jwt/jws.ts",
+      "start": 29,
+      "end": 37,
+      "focus": {
+        "tokens": 362,
+        "hit": true,
+        "test_hint": "- `signing` (src/utils/jwt/jws.ts:29) \u2014 5 callers in `src/utils/jwt/jwt.ts`; tests: `src/middleware/jwk/index.test.ts`, `src/middleware/jwt/index.test.ts`, `src/utils/jwt/jwt.test.ts`",
+        "sha256": "6f946faa30001b2bd334fe3521eed1516f6d6cf992e2471f056e3953710b5c67"
+      },
+      "explore": {
+        "tokens": 4623,
+        "hit": false,
+        "test_hint": "- `signing` (src/utils/jwt/jws.ts:29) \u2014 5 callers in `src/utils/jwt/jwt.ts`; tests: `src/middleware/jwk/index.test.ts`, `src/middleware/jwt/index.test.ts`, `src/utils/jwt/jwt.test.ts`",
+        "sha256": "b84ca374397a65927ac2e03348f37c2faef35c86f09a26d25901f7c9ee2c0c27"
+      },
+      "one": {
+        "tokens": 1264,
+        "hit": false,
+        "test_hint": "- `signing` (src/utils/jwt/jws.ts:29) \u2014 5 callers in `src/utils/jwt/jwt.ts`; tests: `src/middleware/jwk/index.test.ts`, `src/middleware/jwt/index.test.ts`, `src/utils/jwt/jwt.test.ts`",
+        "sha256": "51c835b404d545a0bd1c48871a924d034d9227fa648143e20a93706050b3ea83"
+      },
+      "node": {
+        "tokens": 300,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "26b44e38d86533beabbdd2b2fa4e103d3fb18bb19e7eddfcb99b236021cfe342"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "replaceUrlParam",
+      "path": "src/client/utils.ts",
+      "start": 22,
+      "end": 31,
+      "explore": {
+        "tokens": 5195,
+        "hit": true,
+        "test_hint": "- `replaceUrlParam` (src/client/utils.ts:22) \u2014 5 callers in `src/helper/ssg/ssg.ts`, `src/client/client.ts`; tests: `src/client/utils.test.ts`",
+        "sha256": "50002d104d3b4ee8101cc2c4dab706773e1b559327e8b8c1a7d0a292b9b43ff3"
+      },
+      "one": {
+        "tokens": 1597,
+        "hit": true,
+        "test_hint": "- `replaceUrlParam` (src/client/utils.ts:22) \u2014 5 callers in `src/helper/ssg/ssg.ts`, `src/client/client.ts`; tests: `src/client/utils.test.ts`",
+        "sha256": "ec8e003a005eb0dd44b53caeeeaf05579e29a929b626a55f1da725f9a7b89944"
+      },
+      "node": {
+        "tokens": 289,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "618008a80b1875992de4a212ba2a6b18fcf19a211994073dd849925df78a86ed"
+      },
+      "focus": {
+        "tokens": 334,
+        "hit": true,
+        "test_hint": "- `replaceUrlParam` (src/client/utils.ts:22) \u2014 5 callers in `src/helper/ssg/ssg.ts`, `src/client/client.ts`; tests: `src/client/utils.test.ts`",
+        "sha256": "7fac7a0e5085df0f755d2cb2e7964ff4cf8f15044b8cce7b45867eb7f9bd191a"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "getCurrentStore",
+      "path": "src/jsx/context.ts",
+      "start": 69,
+      "end": 71,
+      "one": {
+        "tokens": 1486,
+        "hit": true,
+        "test_hint": "- `getCurrentStore` (src/jsx/context.ts:69) \u2014 5 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/context-isolation.test.ts`, `src/jsx/dom/index.test.tsx` +3",
+        "sha256": "575dfff95960b0f629bebe2a69bd8901c9fc72730ecc84893905a58f0e22bbd6"
+      },
+      "node": {
+        "tokens": 199,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "3b780731d30e67a674aed78ee0d40aacceafe54ede36d36f853e4b02c5caa0f9"
+      },
+      "focus": {
+        "tokens": 253,
+        "hit": true,
+        "test_hint": "- `getCurrentStore` (src/jsx/context.ts:69) \u2014 5 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/context-isolation.test.ts`, `src/jsx/dom/index.test.tsx` +3",
+        "sha256": "37bcba78ac09c03ef1f146b0ba44ff7921f991450faed14e35c037bdf7c3d7a8"
+      },
+      "explore": {
+        "tokens": 5288,
+        "hit": true,
+        "test_hint": "- `getCurrentStore` (src/jsx/context.ts:69) \u2014 5 callers in `src/jsx/context.ts`; tested via callers: `src/jsx/context-isolation.test.ts`, `src/jsx/dom/index.test.tsx` +3",
+        "sha256": "83630c48a7236f434df7083c7f6d3dae171f0663b76839a79c1705ca08b30680"
+      }
+    },
+    {
+      "repo": "hono",
+      "name": "setDefaultContentType",
+      "path": "src/context.ts",
+      "start": 326,
+      "end": 331,
+      "node": {
+        "tokens": 147,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "5c2228e849930db6322a11f8baf650309ffd49a1abc1afcc95a7ed9acc89524e"
+      },
+      "focus": {
+        "tokens": 203,
+        "hit": true,
+        "test_hint": "- `setDefaultContentType` (src/context.ts:326) \u2014 3 callers in `src/context.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/cloudflare-workers/src/serve-static.test.ts` +50",
+        "sha256": "c796f6ae3e023e04f02cbf078244eb632439d175cc719156efcb17de33da6406"
+      },
+      "explore": {
+        "tokens": 5469,
+        "hit": true,
+        "test_hint": "- `setDefaultContentType` (src/context.ts:326) \u2014 3 callers in `src/context.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/cloudflare-workers/src/serve-static.test.ts` +50",
+        "sha256": "1748a957fe309625caefe6d64f8630c46cb3d4be6c47eba3dc8f6c938782c4ae"
+      },
+      "one": {
+        "tokens": 1443,
+        "hit": true,
+        "test_hint": "- `setDefaultContentType` (src/context.ts:326) \u2014 3 callers in `src/context.ts`; tested via callers: `adapters/aws-lambda/src/handler.test.ts`, `adapters/cloudflare-workers/src/serve-static.test.ts` +50",
+        "sha256": "8895b4dc59684e164707fc4d8d80599eadef68628723b30f19726ba2a47b414f"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "isForceRetryError",
+      "path": "source/utils/type-guards.ts",
+      "start": 130,
+      "end": 132,
+      "focus": {
+        "tokens": 291,
+        "hit": true,
+        "test_hint": "- `isForceRetryError` (source/utils/type-guards.ts:130) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "d5ba4b10b071800f5c13323d2ce361f13e1729ce53de9ef24f708df9776090d1"
+      },
+      "explore": {
+        "tokens": 3977,
+        "hit": true,
+        "test_hint": "- `isForceRetryError` (source/utils/type-guards.ts:130) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "0218976f1ecfe26999ac8ab99997f3c7502ac3744a565a5b1d81b17657af2a48"
+      },
+      "one": {
+        "tokens": 1652,
+        "hit": true,
+        "test_hint": "- `isForceRetryError` (source/utils/type-guards.ts:130) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "f2514b73fdfbb5111971729ee1eccf86f9d35c94c1919f2d597ec8438c92d8e8"
+      },
+      "node": {
+        "tokens": 230,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a86b05fb415f408a43e8ee505e40f069fc4cb8e8215b6b16150ef1aa8dcde233"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "createTimestamp",
+      "path": "source/core/retry-timing.ts",
+      "start": 51,
+      "end": 84,
+      "explore": {
+        "tokens": 3917,
+        "hit": true,
+        "test_hint": "- `createTimestamp` (source/core/retry-timing.ts:51) \u2014 1 caller in `source/core/retry-timing.ts`; tested via callers: `test/retry-timing.ts`",
+        "sha256": "89f74eb6f1a409c78332bb9d7b0f4615aec1f5c26f3229ba18fe7fa9c7d50d55"
+      },
+      "one": {
+        "tokens": 2328,
+        "hit": true,
+        "test_hint": "- `createTimestamp` (source/core/retry-timing.ts:51) \u2014 1 caller in `source/core/retry-timing.ts`; tested via callers: `test/retry-timing.ts`",
+        "sha256": "a9562c5d96c701b6294d4b2c90ce84e01370336a3549adc08e910a34ea0b3354"
+      },
+      "node": {
+        "tokens": 455,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a3e8c3f975c281d8cf7127cd09b792c0a6ad2432d912900cd6ead38031a22548"
+      },
+      "focus": {
+        "tokens": 497,
+        "hit": true,
+        "test_hint": "- `createTimestamp` (source/core/retry-timing.ts:51) \u2014 1 caller in `source/core/retry-timing.ts`; tested via callers: `test/retry-timing.ts`",
+        "sha256": "609489a4865b5e37462e870df5ef4b57a883a4b94bce0192fc2688cfbf119c5a"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "resolveReplaceMarkers",
+      "path": "source/utils/merge.ts",
+      "start": 256,
+      "end": 271,
+      "one": {
+        "tokens": 1212,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "32971227ed8f2e3b689f6b4a587b3bf46e2396a2c7829c96abfa1f2ce25be3b7"
+      },
+      "node": {
+        "tokens": 258,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9d9dd57885945750c12e8d0e95b5f1ca65a0915172be20de2a59bc2ab30c3490"
+      },
+      "focus": {
+        "tokens": 294,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "dfe05b31c02e679b3152eaf00de25af66f4c66aada7a061886bcd07913ce02a5"
+      },
+      "explore": {
+        "tokens": 2683,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "15e705ed60174935f394ec5ebbc1bad263c0ab1121bedcd9cde38b659021d1c4"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "isResponseSizeError",
+      "path": "source/utils/type-guards.ts",
+      "start": 153,
+      "end": 155,
+      "node": {
+        "tokens": 193,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "5f9afed1f500ef356d6d34f4bfb733d330a401e2ec74af0206bd5138445b7ae4"
+      },
+      "focus": {
+        "tokens": 249,
+        "hit": true,
+        "test_hint": "- `isResponseSizeError` (source/utils/type-guards.ts:153) \u2014 6 callers in `test-d/response-size.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/response-size.ts`",
+        "sha256": "e74741bdca74e3388126f3ff8e34f9940e4c38acb060bf9e4670df58e693b2e4"
+      },
+      "explore": {
+        "tokens": 2169,
+        "hit": true,
+        "test_hint": "- `isResponseSizeError` (source/utils/type-guards.ts:153) \u2014 6 callers in `test-d/response-size.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/response-size.ts`",
+        "sha256": "9917a6e9f95f73f15055de37d2dbc7b0710db9578c93968da534756f7f45babe"
+      },
+      "one": {
+        "tokens": 1554,
+        "hit": true,
+        "test_hint": "- `isResponseSizeError` (source/utils/type-guards.ts:153) \u2014 6 callers in `test-d/response-size.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/response-size.ts`",
+        "sha256": "6aae5a1ad503748d56bc130e6de97c344f5c21d51b1a85c4ead3b0d161627139"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "abortHandler",
+      "path": "source/utils/delay.ts",
+      "start": 19,
+      "end": 22,
+      "focus": {
+        "tokens": 135,
+        "hit": true,
+        "test_hint": "- `abortHandler` (source/utils/delay.ts:19) \u2014 1 caller in `source/utils/delay.ts`; tested via callers: `test/errors.ts`, `test/fetch.ts` +6",
+        "sha256": "79c613f6b8d2e2b2613cc65e652bf1d52d2ab4e2874e1ea383c055ba46cc9468"
+      },
+      "explore": {
+        "tokens": 4908,
+        "hit": true,
+        "test_hint": "- `abortHandler` (source/utils/delay.ts:19) \u2014 1 caller in `source/utils/delay.ts`; tested via callers: `test/errors.ts`, `test/fetch.ts` +6",
+        "sha256": "8d0e1821326205eb54fa39cbfa8816bcbd4ae64cbb10eedcd9ef154e1fb0ad44"
+      },
+      "one": {
+        "tokens": 588,
+        "hit": true,
+        "test_hint": "- `abortHandler` (source/utils/delay.ts:19) \u2014 1 caller in `source/utils/delay.ts`; tested via callers: `test/errors.ts`, `test/fetch.ts` +6",
+        "sha256": "5bcdf85f9a84e6e9168c23a6010f2275b9b645ea7bc8678a7dbb4853c5786354"
+      },
+      "node": {
+        "tokens": 91,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "18682a67683ca3a7101e0579c5b4d20287ffbfe91bdae0a8616a1bee6bc7cb6c"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#limitResponseSize",
+      "path": "source/core/Ky.ts",
+      "start": 1340,
+      "end": 1343,
+      "explore": {
+        "tokens": 4430,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b20c07f1b429d233ffa39ff92a86bcd7288264de8691ef386e5fbc18b66f49d9"
+      },
+      "one": {
+        "tokens": 794,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "339db9558c8864553f6a9a624c3c021321c15ee42f0ecf56127172fb96b050a4"
+      },
+      "node": {
+        "tokens": 175,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a792c6a02f1cd25911ffd0236d7d4fec92c63ee8e149d3caedda371f06280ccc"
+      },
+      "focus": {
+        "tokens": 213,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6919dd94643fcdfd7197f307b93fd4de2dd82788fdfa6c60b41c686431a8cb02"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "createInstance",
+      "path": "source/index.ts",
+      "start": 33,
+      "end": 56,
+      "one": {
+        "tokens": 1504,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e319b557b4af1db28ad24919ebae4c9c22c1f01b3022c8e3fef24cfa02ef3d50"
+      },
+      "node": {
+        "tokens": 482,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "264c3f0f6505d5fd4166afd845d7e83668d863d6f24194138bb8ab3f6275bd09"
+      },
+      "focus": {
+        "tokens": 513,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6b98ebbb14ae0d95d08d8b6f9473b2f8d325c5af99ffc87218c4a6f912560b9a"
+      },
+      "explore": {
+        "tokens": 4568,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "edcb477e7c23ad78aec0a68255e24796bbccd559c38f384bd39a78d7addd392e"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#retry",
+      "path": "source/core/Ky.ts",
+      "start": 1118,
+      "end": 1124,
+      "node": {
+        "tokens": 172,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "45ee0a07904228ec4bdb3a0165e1d4092e198d471d0fe693e93d2a0167b5c824"
+      },
+      "focus": {
+        "tokens": 208,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c65455de830aeae6d1607d99cc852969587f2bd928946db6d249375a123bdb7f"
+      },
+      "explore": {
+        "tokens": 4777,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "6e76b09faf8301c4ee7bca302a81c8a97973b7d7a5c2d488ab61b72afabf5882"
+      },
+      "one": {
+        "tokens": 2167,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "dcb306bbf12f53c8ddfec6f42711297f67b4ac03c8c3571fb2f77cc082bdc47d"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "resolveInput",
+      "path": "source/core/Ky.ts",
+      "start": 242,
+      "end": 266,
+      "focus": {
+        "tokens": 431,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "193e8f06935757549e680537d566e48b76ee4f327b56e79f22aced5a629fc326"
+      },
+      "explore": {
+        "tokens": 5054,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f9c9eb9a56081ae29fa322ba952c71ff640bcbb56b0489f4d126b4c63dcfd55d"
+      },
+      "one": {
+        "tokens": 1839,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "0f7f648e954a9885df83dd74bb9ce9c3ad679b47e2be4f7907a96c1532ce70ff"
+      },
+      "node": {
+        "tokens": 396,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "03dbd0dc4d1444783fe779a174585133cd37c18a846f27fbbeae505a38c04b42"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "streamRequest",
+      "path": "source/utils/body.ts",
+      "start": 217,
+      "end": 242,
+      "explore": {
+        "tokens": 3931,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "38b83fb3277b65180ec58b08208b8529c176d8f7d2823f2a49872d1f06a19a5b"
+      },
+      "one": {
+        "tokens": 3330,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "0bb056ccfca15756f0fe842a1bcb0999491ca0c7b87c1e9fbceadae3624638df"
+      },
+      "node": {
+        "tokens": 547,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e4622367f18f0f3c0fc13fd66eb689fa7bad0f8bd649e40fff51191d38707ec4"
+      },
+      "focus": {
+        "tokens": 581,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "303edd7a2c1cae9feab85dcf82439356bfb700ce2b47db91d529f0a11d10c1ed"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "validateTimeoutOption",
+      "path": "source/core/Ky.ts",
+      "start": 201,
+      "end": 214,
+      "one": {
+        "tokens": 1392,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "617b4f1749734615509c80b361bace76fd5bea6246aa8f396d1cd03b99682c29"
+      },
+      "node": {
+        "tokens": 242,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "141d5dd43319614932f01fc170d4506661a17601cf4fd3b93d069c16ccf5debb"
+      },
+      "focus": {
+        "tokens": 278,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "500b9b8cb47bfa9e11a139647e8c8d71957864eeee201fc361be9e2cd13c2d8a"
+      },
+      "explore": {
+        "tokens": 4080,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "118c9909122db58fc74c69b4279c5c5596edf6d1f4b9cf922276b3814f8dde43"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "isJsonContentType",
+      "path": "source/core/Ky.ts",
+      "start": 112,
+      "end": 132,
+      "node": {
+        "tokens": 318,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "16777960ec634ad15ec48ce96faa72324aaecab6bdcc851c34382a94d04fb8f7"
+      },
+      "focus": {
+        "tokens": 355,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "cb2a176cb36ec5c7e24b09055f3172cfc8ecc46946b7705988c5e9c370507bf7"
+      },
+      "explore": {
+        "tokens": 3326,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "de0e311b1e50e90a208a68976443a33b3617ea5a7898f270529dac0fe724d83a"
+      },
+      "one": {
+        "tokens": 1746,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "2d1480339eb6babb43b9bd277a3cab5d42c232244ad9ba322df470fa2332c231"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "isHTTPError",
+      "path": "source/utils/type-guards.ts",
+      "start": 59,
+      "end": 61,
+      "focus": {
+        "tokens": 293,
+        "hit": true,
+        "test_hint": "- `isHTTPError` (source/utils/type-guards.ts:59) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/context.ts`, `test/errors.ts`, `test/hooks.ts`, `test/http-error.ts` +1",
+        "sha256": "4246a4518546e7b42ba1be84c4f4555a8e322fd78ecfa1b2bbb6efcb668b6ea7"
+      },
+      "explore": {
+        "tokens": 2690,
+        "hit": true,
+        "test_hint": "- `isHTTPError` (source/utils/type-guards.ts:59) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/context.ts`, `test/errors.ts`, `test/hooks.ts`, `test/http-error.ts` +1",
+        "sha256": "564acf1248b242313482dfdf95c1a4c6efcb2280f5aa343512bae425e22ff647"
+      },
+      "one": {
+        "tokens": 1678,
+        "hit": true,
+        "test_hint": "- `isHTTPError` (source/utils/type-guards.ts:59) \u2014 9 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/context.ts`, `test/errors.ts`, `test/hooks.ts`, `test/http-error.ts` +1",
+        "sha256": "f69b6b0f11333277de31da5570125f2da0154f9d29c67b0149dda3ed5570fb41"
+      },
+      "node": {
+        "tokens": 226,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "97bb52a23636502f2743ba2435279c99e7f7d5c5aeeeaa7af6d6a3526704cb17"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "validateJsonWithSchema",
+      "path": "source/core/Ky.ts",
+      "start": 325,
+      "end": 342,
+      "explore": {
+        "tokens": 3113,
+        "hit": false,
+        "test_hint": "- `validateJsonWithSchema` (source/core/Ky.ts:325) \u2014 1 caller in `source/core/Ky.ts`; tested via callers: `test/base-url.ts`, `test/browser.ts` +16",
+        "sha256": "1646642c57c4768292c51373e8c0d8cb9ac64b05ff7e405de7560001e0009b8c"
+      },
+      "one": {
+        "tokens": 1280,
+        "hit": false,
+        "test_hint": "- `validateJsonWithSchema` (source/core/Ky.ts:325) \u2014 1 caller in `source/core/Ky.ts`; tested via callers: `test/base-url.ts`, `test/browser.ts` +16",
+        "sha256": "c50a33f971358e45205b4d690f13b1365083ac93ec52d595c86b02c509e675c6"
+      },
+      "node": {
+        "tokens": 290,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8154ae214c9c8541952054f44cb5be03ff95fa2da85178b3937367690fda38ac"
+      },
+      "focus": {
+        "tokens": 336,
+        "hit": true,
+        "test_hint": "- `validateJsonWithSchema` (source/core/Ky.ts:325) \u2014 1 caller in `source/core/Ky.ts`; tested via callers: `test/base-url.ts`, `test/browser.ts` +16",
+        "sha256": "6bb90dc105d25d7f732a37cd837cbd1aa8fece3d4440fdb7f285f665e6aec0a1"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "newHookValue",
+      "path": "source/utils/merge.ts",
+      "start": 198,
+      "end": 216,
+      "one": {
+        "tokens": 2448,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "49d52bcaf22b345df0dfa79fd3282312e08acd6aab6924a8db181f1bbc5661cc"
+      },
+      "node": {
+        "tokens": 425,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "36223ad9f52f02153d625bc5b06629a17fa7369bbd446d8be0bf7dfefeb4f3a7"
+      },
+      "focus": {
+        "tokens": 461,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6a7615432e05ad58df444d8256ff26d664dabd8760698c1580fce62a665cd9ba"
+      },
+      "explore": {
+        "tokens": 4965,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "68646a33ea06c5b691f1325b83eb0b8d9a5907a00dcbb9e38677d66013975c1d"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "validateAndMerge",
+      "path": "source/utils/merge.ts",
+      "start": 63,
+      "end": 71,
+      "node": {
+        "tokens": 233,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c8d1a6e1fc6f100e064d7cc0d11bdc10c79b3a24849a4e5225142fb2b11fc322"
+      },
+      "focus": {
+        "tokens": 272,
+        "hit": true,
+        "test_hint": "- `validateAndMerge` (source/utils/merge.ts:63) \u2014 4 callers in `source/index.ts`; tests: `test/merge.ts`, `test/retry.ts`",
+        "sha256": "5558cb6872eee3fd9e293e136a473ed2d82cbfb39c5b6a67773e8c596a6186de"
+      },
+      "explore": {
+        "tokens": 3381,
+        "hit": true,
+        "test_hint": "- `validateAndMerge` (source/utils/merge.ts:63) \u2014 4 callers in `source/index.ts`; tests: `test/merge.ts`, `test/retry.ts`",
+        "sha256": "e24485e2c69bd97824940f61546902769d115a7286c3cf37ae7ea8fc9b2c61e1"
+      },
+      "one": {
+        "tokens": 2486,
+        "hit": true,
+        "test_hint": "- `validateAndMerge` (source/utils/merge.ts:63) \u2014 4 callers in `source/index.ts`; tests: `test/merge.ts`, `test/retry.ts`",
+        "sha256": "c138e283a05f83f531ff501ef06de284034065b6a32a352bb7ef6463de340c5e"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "deleteSearchParameter",
+      "path": "source/core/Ky.ts",
+      "start": 269,
+      "end": 273,
+      "focus": {
+        "tokens": 209,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "18339cc1a85631b193a691af7f6189c00df50c42f2771d367b2a268e743bcfce"
+      },
+      "explore": {
+        "tokens": 5014,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8bddec0e9695dd72ea4489a21c9da48e52afb46d503a57e3d4223971ab3b61b8"
+      },
+      "one": {
+        "tokens": 1565,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "d3f38851f1aec251d0dcd1ad09113011ee010c2ae54108fdda2e28e62291c8f9"
+      },
+      "node": {
+        "tokens": 173,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "753875ffff2b36159eb6bc2f16f5ae97218e94f57d2f2588bd46eb4279562c5f"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#runAfterResponseHooks",
+      "path": "source/core/Ky.ts",
+      "start": 1066,
+      "end": 1116,
+      "explore": {
+        "tokens": 4865,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a6806d0f99a308e21c66ae9141da566c147eebd377344955060d521d3f00b6c7"
+      },
+      "one": {
+        "tokens": 4118,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "8f3aba74b98dd6b11197dcf83f280e4c0308cb294ef176df3e00466052312d94"
+      },
+      "node": {
+        "tokens": 845,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "0cecbaa484f691efca808796323e1cd24c7af6defb65ab17d06452215c43562f"
+      },
+      "focus": {
+        "tokens": 884,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "fa3f23c82abb10bcc9ebfbc018920383fa178231a1577bd12722304828672689"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "mergeHeaders",
+      "path": "source/utils/merge.ts",
+      "start": 73,
+      "end": 86,
+      "one": {
+        "tokens": 5002,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "05d1e22c807a531fcd7795203ab54c548272f2f621bf0c85e9a09c7a70322346"
+      },
+      "node": {
+        "tokens": 291,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b792c45162d5f98476a011d6e0509dbefb556d3dab930215b0a8380715233d73"
+      },
+      "focus": {
+        "tokens": 326,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "cc4d4c1da4cccd2862440e0b57aa28ec469ee54058c31118a4e07bcc48e3a1d2"
+      },
+      "explore": {
+        "tokens": 5002,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "05d1e22c807a531fcd7795203ab54c548272f2f621bf0c85e9a09c7a70322346"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "isTimeoutError",
+      "path": "source/utils/type-guards.ts",
+      "start": 103,
+      "end": 105,
+      "node": {
+        "tokens": 198,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f84fe50a84bd86fc458bcedcdd60772bdec8c10d584ea225e3d3de1643a2cfb6"
+      },
+      "focus": {
+        "tokens": 258,
+        "hit": true,
+        "test_hint": "- `isTimeoutError` (source/utils/type-guards.ts:103) \u2014 7 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "152b34ffa0cf2cce994b0829e7f010de7e66208d9014e294d533d7d5730a3719"
+      },
+      "explore": {
+        "tokens": 2578,
+        "hit": true,
+        "test_hint": "- `isTimeoutError` (source/utils/type-guards.ts:103) \u2014 7 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "0794f95b61733e19515070382b8a2dd53884690bcae3d544b7e98c751bf3254c"
+      },
+      "one": {
+        "tokens": 1663,
+        "hit": true,
+        "test_hint": "- `isTimeoutError` (source/utils/type-guards.ts:103) \u2014 7 callers in `test-d/error-names.ts`, `source/core/Ky.ts`, `source/index.ts`; tests: `test/errors.ts`, `test/hooks.ts`, `test/type-guards.ts`",
+        "sha256": "0b8031cb3a03b7dfaabc9c524acf29b32c9e9aebcd57af7ef4d16c7310c2e440"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#getNormalizedOptions",
+      "path": "source/core/Ky.ts",
+      "start": 1283,
+      "end": 1304,
+      "focus": {
+        "tokens": 353,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "5306bf532cfde9d229508209836cddc898a48f2acf4593f6d85651f673fe4a99"
+      },
+      "explore": {
+        "tokens": 3020,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "26e6df110421da27014bfc4bef87af92ae3717c3471c0edba182d18460676a42"
+      },
+      "one": {
+        "tokens": 1703,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "c86c73b9da65e5d9fcd223279f9d84bf8fbb24f42845f504adbbeefc8665e7f6"
+      },
+      "node": {
+        "tokens": 315,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "15236892f783eacefbc248fc8769658050ce4fec61082abf39e36a843d15c2ba"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#calculateRetryDelay",
+      "path": "source/core/Ky.ts",
+      "start": 689,
+      "end": 764,
+      "explore": {
+        "tokens": 4609,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "950fe5016913c162d9e0014517f024cc93dbb12a9a500dd3c03f5f976a5b298f"
+      },
+      "one": {
+        "tokens": 2378,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "ae9b863610f9c8ba89f3a1c8b78edf33a6c9d30ff4d07c6534777c3bae3d786f"
+      },
+      "node": {
+        "tokens": 960,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "1da74edf12ab786f4e0d617d2da993ac54185f6e0c90e8d4e080870c9307ba88"
+      },
+      "focus": {
+        "tokens": 997,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "37f3fbb404b98874dcd615d22b78bf7fbd12219f083172e05a24ed96e8bdc671"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#raceWithTotalTimeout",
+      "path": "source/core/Ky.ts",
+      "start": 932,
+      "end": 1006,
+      "one": {
+        "tokens": 2298,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "48de46444f95b947fa853ac64af7dfcc2dfba4c677a1370d8a840eb6b2ad4cbd"
+      },
+      "node": {
+        "tokens": 852,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9e79f46c928b6cce19ffb0688c6139897a327aea3e944775123b345d97537137"
+      },
+      "focus": {
+        "tokens": 890,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4b234102f57c88afb182205d9902e2851d7b49a5c7e58bd464baa5729ba32b0e"
+      },
+      "explore": {
+        "tokens": 2985,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "47074b0a5bd37f0f00b0261423c52ff9a9fc5174f9d2ba011e101690bc3ab754"
+      }
+    },
+    {
+      "repo": "ky",
+      "name": "#runBeforeRequestHooks",
+      "path": "source/core/Ky.ts",
+      "start": 1042,
+      "end": 1064,
+      "node": {
+        "tokens": 385,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "181d9e14005818eb7b74be44dd70000b20c0d6fed9db118ed1e35bb28b19ebb7"
+      },
+      "focus": {
+        "tokens": 424,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "89eeb12e07eddff72be3617116b3d69a7c58cd530c16012a5d44b6a763a5cd24"
+      },
+      "explore": {
+        "tokens": 4582,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "e91d888930ca9b846c8dff7789650f1a9c0a3a02d1e1d6b32bf2a55b982b32c6"
+      },
+      "one": {
+        "tokens": 459,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "f563380c28495a6e3c9ddfa2acebda8fd0a976362394366769ce5200cf6e273c"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "revokeSession",
+      "path": "packages/oidc-auth/src/index.ts",
+      "start": 366,
+      "end": 398,
+      "focus": {
+        "tokens": 546,
+        "hit": true,
+        "test_hint": "- `revokeSession` (packages/oidc-auth/src/index.ts:366) \u2014 2 callers in `packages/oidc-auth/src/index.ts`; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "b99c70d8c080cd716c66805d802d0c9a4d3e9b3b9b9cfa8677ae26b31ff00644"
+      },
+      "explore": {
+        "tokens": 4561,
+        "hit": true,
+        "test_hint": "- `revokeSession` (packages/oidc-auth/src/index.ts:366) \u2014 2 callers in `packages/oidc-auth/src/index.ts`; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "da24f16c2d95b25433d57707c2f0d17613a8d1cceb8412683c9eb4684e359622"
+      },
+      "one": {
+        "tokens": 1250,
+        "hit": true,
+        "test_hint": "- `revokeSession` (packages/oidc-auth/src/index.ts:366) \u2014 2 callers in `packages/oidc-auth/src/index.ts`; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "3dd1647f1de9f21368527cb3af6d8b528a49875dccf1271a3103f2b4ee00ce44"
+      },
+      "node": {
+        "tokens": 500,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "3446ae3edfee20739ef3ce2fb746219a159803bb80ae42a91b85cc7d98c56232"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "storeEvent",
+      "path": "packages/mcp/src/stores/memory.ts",
+      "start": 54,
+      "end": 75,
+      "explore": {
+        "tokens": 3594,
+        "hit": true,
+        "test_hint": "- `storeEvent` (packages/mcp/src/stores/memory.ts:54) \u2014 2 callers in `packages/mcp/src/streamable-http.ts`; tests: `packages/mcp/src/stores/memory.test.ts`",
+        "sha256": "e411f7d35a72b468e472c18904f24144b1ee2e434d1eac6a72aa47fc9422e11a"
+      },
+      "one": {
+        "tokens": 1803,
+        "hit": true,
+        "test_hint": "- `storeEvent` (packages/mcp/src/stores/memory.ts:54) \u2014 2 callers in `packages/mcp/src/streamable-http.ts`; tests: `packages/mcp/src/stores/memory.test.ts`",
+        "sha256": "69102cae33952d84e2b8a7121bcc2e197a0f793ab924c9e44c5295df3d0bebe2"
+      },
+      "node": {
+        "tokens": 378,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a54737e71c859ed8a705cc5194fb757dc802754682efaee6610f242e95211e54"
+      },
+      "focus": {
+        "tokens": 426,
+        "hit": true,
+        "test_hint": "- `storeEvent` (packages/mcp/src/stores/memory.ts:54) \u2014 2 callers in `packages/mcp/src/streamable-http.ts`; tests: `packages/mcp/src/stores/memory.test.ts`",
+        "sha256": "1a14fb9d8423536dbcad685f5694321e6a7d437ee5be889d2e8d20c0bee28152"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "getPublicKeys",
+      "path": "packages/cloudflare-access/src/index.ts",
+      "start": 146,
+      "end": 208,
+      "one": {
+        "tokens": 2416,
+        "hit": true,
+        "test_hint": "- `getPublicKeys` (packages/cloudflare-access/src/index.ts:146) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "7a919a5550ce9c548699af2681da5634b77508f9f17a5afa585fc095827ce538"
+      },
+      "node": {
+        "tokens": 665,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f0291d236158dafd669b79ae540b77c66559469aba891f0a28b110512c85267f"
+      },
+      "focus": {
+        "tokens": 710,
+        "hit": true,
+        "test_hint": "- `getPublicKeys` (packages/cloudflare-access/src/index.ts:146) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "aa5c4506cfb4f7263c3f7d2a4d90b28a4f5520db5fa6b84bd0f2b5655b5c9521"
+      },
+      "explore": {
+        "tokens": 5695,
+        "hit": true,
+        "test_hint": "- `getPublicKeys` (packages/cloudflare-access/src/index.ts:146) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "527e6416b805c625ae5beab0a3a74fa22213fc740f3f461b762c71b50c77f35b"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "createOAuthMetadata",
+      "path": "packages/mcp/src/auth/router.ts",
+      "start": 77,
+      "end": 126,
+      "node": {
+        "tokens": 599,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "0fde106e5cc91af498aad0d23a0ea8c538d95bbe433a8f9a90769fe55cdea78d"
+      },
+      "focus": {
+        "tokens": 654,
+        "hit": true,
+        "test_hint": "- `createOAuthMetadata` (packages/mcp/src/auth/router.ts:77) \u2014 3 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "7b64ef9fab18270e3e57c59347bf8fafce5d9c0e0f8046e24161df27b77e1bcd"
+      },
+      "explore": {
+        "tokens": 5727,
+        "hit": true,
+        "test_hint": "- `createOAuthMetadata` (packages/mcp/src/auth/router.ts:77) \u2014 3 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "68f1fbfdd67d87d923b011298dfd95cf1554005ece2fa9dc8621662b2c741464"
+      },
+      "one": {
+        "tokens": 1419,
+        "hit": true,
+        "test_hint": "- `createOAuthMetadata` (packages/mcp/src/auth/router.ts:77) \u2014 3 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "0b3ae5250b61f1e34b8b7455228d4bbd85a70757c26acd9d57774d33e1338db4"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "renderSwaggerUIOptions",
+      "path": "packages/swagger-ui/src/swagger/renderer.ts",
+      "start": 139,
+      "end": 174,
+      "focus": {
+        "tokens": 524,
+        "hit": true,
+        "test_hint": "- `renderSwaggerUIOptions` (packages/swagger-ui/src/swagger/renderer.ts:139) \u2014 3 callers in `packages/swagger-ui/src/index.ts`; tests: `packages/swagger-ui/src/option-renderer.test.ts`",
+        "sha256": "760d18d3055e209b2e7ec4b26f95d5e9790ee088f2fa62f9ba614263aecd8248"
+      },
+      "explore": {
+        "tokens": 4695,
+        "hit": true,
+        "test_hint": "- `renderSwaggerUIOptions` (packages/swagger-ui/src/swagger/renderer.ts:139) \u2014 3 callers in `packages/swagger-ui/src/index.ts`; tests: `packages/swagger-ui/src/option-renderer.test.ts`",
+        "sha256": "9e74a34ccb4d42f7b2bfac204ce7a3b83de94b73d27300b304cf9a58c6840b8a"
+      },
+      "one": {
+        "tokens": 1985,
+        "hit": true,
+        "test_hint": "- `renderSwaggerUIOptions` (packages/swagger-ui/src/swagger/renderer.ts:139) \u2014 3 callers in `packages/swagger-ui/src/index.ts`; tests: `packages/swagger-ui/src/option-renderer.test.ts`",
+        "sha256": "ad3dde6bfc77c84f16295b81e0444a70faf558d5dab9f0a61c162b1a82f5025d"
+      },
+      "node": {
+        "tokens": 478,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ab5dc6a3a6c3e91df09561d4868a30b75f38513916974a2c00954236eaf9636c"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "getStytchMember",
+      "path": "packages/stytch-auth/src/index.ts",
+      "start": 474,
+      "end": 480,
+      "explore": {
+        "tokens": 5314,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ef7c6e2e16441b618d9cf1af834b4df3a8980b8e8dc0a82b2e30fd053ed906d5"
+      },
+      "one": {
+        "tokens": 1250,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a13e7ab29286c06e361eee5f6efbb50aab0124a047745f1d11f4bb786317e5c9"
+      },
+      "node": {
+        "tokens": 144,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "324e7325b77b7657f3e9d9b5fe86bf0d589008b3eb64f38baf0abc86e19d57ee"
+      },
+      "focus": {
+        "tokens": 128,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ce4a9630137ec00f3d6e16b57cdb885c9dca17b21bf04a5ed3f2bf6409c6b711"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "openstreetmapAuth",
+      "path": "packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts",
+      "start": 11,
+      "end": 74,
+      "one": {
+        "tokens": 1097,
+        "hit": true,
+        "test_hint": "- `openstreetmapAuth` (packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts:11) \u2014 2 callers in `packages/oauth-providers/src/providers/openstreetmap/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "8558c1d32bb985752e6ef636562a92885965e2ad678ada28e7f6c4de1d95ed10"
+      },
+      "node": {
+        "tokens": 802,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "332fa6ef7c740ee47c4515a48f5a70c7ef386dac8eefc03cde950822e84aa7b2"
+      },
+      "focus": {
+        "tokens": 857,
+        "hit": true,
+        "test_hint": "- `openstreetmapAuth` (packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts:11) \u2014 2 callers in `packages/oauth-providers/src/providers/openstreetmap/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "17bfb0aefe2f687ce0a6e0d95ba0cdba0c75d7186c56095f2973add59119b365"
+      },
+      "explore": {
+        "tokens": 4035,
+        "hit": true,
+        "test_hint": "- `openstreetmapAuth` (packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts:11) \u2014 2 callers in `packages/oauth-providers/src/providers/openstreetmap/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "d30e15068e1cac275c9b16755ef010913c5ed71cb2426f1336393b22498b3c3f"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "getStytchUser",
+      "path": "packages/stytch-auth/src/index.ts",
+      "start": 322,
+      "end": 328,
+      "node": {
+        "tokens": 139,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "370a291599df65d584eea056b3c34a40217d2cc9a051b87ea2c9e107470684ee"
+      },
+      "focus": {
+        "tokens": 123,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4211255e7479b63b7e25cb4c1b6fe1f27eedc44704ba2292f8c5bdba9c242343"
+      },
+      "explore": {
+        "tokens": 5176,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e1ee92766eabab66a6e62b89b35a819d0a3e3fe9d2bf9ae6956455dadfa1f5b0"
+      },
+      "one": {
+        "tokens": 1112,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "aa70535e7ed6e746b2707228c81ea47d2452cc9351f61905a1f74151433438cd"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "githubAuth",
+      "path": "packages/oauth-providers/src/providers/github/githubAuth.ts",
+      "start": 10,
+      "end": 69,
+      "focus": {
+        "tokens": 777,
+        "hit": true,
+        "test_hint": "- `githubAuth` (packages/oauth-providers/src/providers/github/githubAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/github/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "ef88949a6b78a30bdde8396b4c55657931fd5028d5d91b0059fb9b83098616d2"
+      },
+      "explore": {
+        "tokens": 4473,
+        "hit": true,
+        "test_hint": "- `githubAuth` (packages/oauth-providers/src/providers/github/githubAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/github/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "0335b7e4e97fe5844a47f4d48ae7095b8ed2fba1009c6bf53c27c7cb7e3c3ea1"
+      },
+      "one": {
+        "tokens": 1000,
+        "hit": true,
+        "test_hint": "- `githubAuth` (packages/oauth-providers/src/providers/github/githubAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/github/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "ca53824f4217ffb2187c0ccd00e39731b5cd43aa833bacececeab9f090219491"
+      },
+      "node": {
+        "tokens": 730,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b1b8225194b95515b517cfb3f34d67a4a7a33cfd1d13dd4b740bfa96a2a5d86d"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "generateCodeVerifier",
+      "path": "packages/oauth-providers/src/utils/getCodeChallenge.ts",
+      "start": 21,
+      "end": 23,
+      "explore": {
+        "tokens": 5689,
+        "hit": true,
+        "test_hint": "- `generateCodeVerifier` (packages/oauth-providers/src/utils/getCodeChallenge.ts:21) \u2014 1 caller in `packages/oauth-providers/src/utils/getCodeChallenge.ts`; tested via callers: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "1a9fbca2c28a7ddc3473a3f602e4636906e98d93180a86ae9cbfcc50e94ee7bd"
+      },
+      "one": {
+        "tokens": 578,
+        "hit": true,
+        "test_hint": "- `generateCodeVerifier` (packages/oauth-providers/src/utils/getCodeChallenge.ts:21) \u2014 1 caller in `packages/oauth-providers/src/utils/getCodeChallenge.ts`; tested via callers: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "95fc3a35d1e76f83eaa820fe1a60ea2d7bf21a4b8f3f1fa8f0ef07aa566f515b"
+      },
+      "node": {
+        "tokens": 165,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4a4c32a88f8aeaab3f387d003074e4e4eb9cf1f864c5c84b3d5df3f9abd5836f"
+      },
+      "focus": {
+        "tokens": 217,
+        "hit": true,
+        "test_hint": "- `generateCodeVerifier` (packages/oauth-providers/src/utils/getCodeChallenge.ts:21) \u2014 1 caller in `packages/oauth-providers/src/utils/getCodeChallenge.ts`; tested via callers: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "0cd69bf85ea8f56d12d5066d5ae976d192dc27169030327a6cf892931690c6fb"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "start",
+      "path": "packages/mcp/src/streamable-http.ts",
+      "start": 98,
+      "end": 103,
+      "one": {
+        "tokens": 1210,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "414c24e89b45f5031428e1280a9a4616d5e699c9a85e40cbe33583663ec6579e"
+      },
+      "node": {
+        "tokens": 146,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7df38faa4d650bd81a0cecc3de13e31d400604fc133ae5fd833b33f1dbac8f50"
+      },
+      "focus": {
+        "tokens": 186,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "cf4ae3c0ec96e012227550ae5316c97a21319121a249b9bc99fe5f0cf7902842"
+      },
+      "explore": {
+        "tokens": 5756,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "779ad178ebd91f829432e64a6c2ec1ee12c702509f181854dd591b7ae746e9fe"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "msentraAuth",
+      "path": "packages/oauth-providers/src/providers/msentra/msentraAuth.ts",
+      "start": 9,
+      "end": 67,
+      "node": {
+        "tokens": 727,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7d3abd71f4eae7fca21ac91054100ba073f2e1c5d8292e0130c6efd305ffc68b"
+      },
+      "focus": {
+        "tokens": 778,
+        "hit": true,
+        "test_hint": "- `msentraAuth` (packages/oauth-providers/src/providers/msentra/msentraAuth.ts:9) \u2014 2 callers in `packages/oauth-providers/src/providers/msentra/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "773ff6b981db8109494b849617e0eb8846d5bd3e6f2b5193c711c9391ad33738"
+      },
+      "explore": {
+        "tokens": 4311,
+        "hit": true,
+        "test_hint": "- `msentraAuth` (packages/oauth-providers/src/providers/msentra/msentraAuth.ts:9) \u2014 2 callers in `packages/oauth-providers/src/providers/msentra/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "582b9b0314e9a5d1ca66818c32ee3ec335bfc70bb1ba70d14df07379a056eb64"
+      },
+      "one": {
+        "tokens": 995,
+        "hit": true,
+        "test_hint": "- `msentraAuth` (packages/oauth-providers/src/providers/msentra/msentraAuth.ts:9) \u2014 2 callers in `packages/oauth-providers/src/providers/msentra/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "065ba14ea7584b647f029e583a3418339d76b38296f97078434e4eb05e411543"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "setFirebaseToken",
+      "path": "packages/firebase-auth/src/index.ts",
+      "start": 91,
+      "end": 93,
+      "focus": {
+        "tokens": 200,
+        "hit": true,
+        "test_hint": "- `setFirebaseToken` (packages/firebase-auth/src/index.ts:91) \u2014 2 callers in `packages/firebase-auth/src/index.ts`; tested via callers: `packages/firebase-auth/src/index.test.ts`",
+        "sha256": "1cb2b5d2b18a8d545ccc0e11ff6c89346e6d734f49cbe6e9d50791c65c5ef877"
+      },
+      "explore": {
+        "tokens": 5654,
+        "hit": true,
+        "test_hint": "- `setFirebaseToken` (packages/firebase-auth/src/index.ts:91) \u2014 2 callers in `packages/firebase-auth/src/index.ts`; tested via callers: `packages/firebase-auth/src/index.test.ts`",
+        "sha256": "7f6627eb3c00acfaced15e2b9238a30734e7271cdd6cac95ffa42cb69a719c21"
+      },
+      "one": {
+        "tokens": 1811,
+        "hit": true,
+        "test_hint": "- `setFirebaseToken` (packages/firebase-auth/src/index.ts:91) \u2014 2 callers in `packages/firebase-auth/src/index.ts`; tested via callers: `packages/firebase-auth/src/index.test.ts`",
+        "sha256": "bd913d846fec2344e6da6a90e8da287ddbbc3235bcb67354ceebdad124d31d15"
+      },
+      "node": {
+        "tokens": 158,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "81675426c5ba2d6eefdb258fad28849f9b35d7b7560f26abfc8534d29c2ed5ef"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "wellKnownRouter",
+      "path": "packages/mcp/src/auth/helpers/wellknown.ts",
+      "start": 37,
+      "end": 64,
+      "explore": {
+        "tokens": 3865,
+        "hit": true,
+        "test_hint": "- `wellKnownRouter` (packages/mcp/src/auth/helpers/wellknown.ts:37) \u2014 5 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tests: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "e8aa488d61b5ce8790ab74be931960e9e2d3e5f45d4b1dc103e0e904e29c9ea0"
+      },
+      "one": {
+        "tokens": 913,
+        "hit": true,
+        "test_hint": "- `wellKnownRouter` (packages/mcp/src/auth/helpers/wellknown.ts:37) \u2014 5 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tests: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "6408b546bde6e7cc6c7bfe08f7ef9711d84d8f6faf7e47aa9f691d38f8f0b24e"
+      },
+      "node": {
+        "tokens": 466,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4f95d23c4b3734daa515e36159c2396db87c9910a371019171015b8cb0cef9d0"
+      },
+      "focus": {
+        "tokens": 522,
+        "hit": true,
+        "test_hint": "- `wellKnownRouter` (packages/mcp/src/auth/helpers/wellknown.ts:37) \u2014 5 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/simpleAuth.ts`; tests: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "4e400dfb5fc8a2d40458e22b1f0357e978e416cfa3bd2cf6d0fca78d11cd00f0"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "checkIssuerUrl",
+      "path": "packages/mcp/src/auth/helpers/utils.ts",
+      "start": 1,
+      "end": 16,
+      "one": {
+        "tokens": 568,
+        "hit": true,
+        "test_hint": "- `checkIssuerUrl` (packages/mcp/src/auth/helpers/utils.ts:1) \u2014 4 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/helpers/wellknown.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "54b987f9966e2ee99ebbf9332d8533f314d969bfd447035cbf3b31435bb9572b"
+      },
+      "node": {
+        "tokens": 279,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "afb1397f1c2f64070ab91d75b72355ee15677957496a0c93d006469de3654eec"
+      },
+      "focus": {
+        "tokens": 337,
+        "hit": true,
+        "test_hint": "- `checkIssuerUrl` (packages/mcp/src/auth/helpers/utils.ts:1) \u2014 4 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/helpers/wellknown.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "0b9245162f4c514b17bc83fb3f57cb7daadbc80ed21a420ee45f56481174ff12"
+      },
+      "explore": {
+        "tokens": 5714,
+        "hit": true,
+        "test_hint": "- `checkIssuerUrl` (packages/mcp/src/auth/helpers/utils.ts:1) \u2014 4 callers in `packages/mcp/src/auth/router.ts`, `packages/mcp/src/auth/helpers/wellknown.ts`; tested via callers: `packages/mcp/src/auth/router.test.ts`",
+        "sha256": "b44a9808965affb1da7d13f87e806e45d452fcd19b905852e2067e55b114e83f"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "createStandardMetrics",
+      "path": "packages/prometheus/src/standardMetrics.ts",
+      "start": 58,
+      "end": 95,
+      "node": {
+        "tokens": 443,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ce9f6164ea96248c19c6200dd36d8d4b6bfade039d02d6df2fa6ff0d9265b8c2"
+      },
+      "focus": {
+        "tokens": 487,
+        "hit": true,
+        "test_hint": "- `createStandardMetrics` (packages/prometheus/src/standardMetrics.ts:58) \u2014 2 callers in `packages/prometheus/src/index.ts`; tested via callers: `packages/prometheus/src/index.test.ts`",
+        "sha256": "977cc4d9047a39dd3c26902a8b64d6b177cb4c14c2e5f0c0f1487e1501e03f8f"
+      },
+      "explore": {
+        "tokens": 5017,
+        "hit": true,
+        "test_hint": "- `createStandardMetrics` (packages/prometheus/src/standardMetrics.ts:58) \u2014 2 callers in `packages/prometheus/src/index.ts`; tested via callers: `packages/prometheus/src/index.test.ts`",
+        "sha256": "6faa1fcca29ba3b32480eebe15fc67d0949b6feb6919c4ac5b65f68ecf66a213"
+      },
+      "one": {
+        "tokens": 1218,
+        "hit": true,
+        "test_hint": "- `createStandardMetrics` (packages/prometheus/src/standardMetrics.ts:58) \u2014 2 callers in `packages/prometheus/src/index.ts`; tested via callers: `packages/prometheus/src/index.test.ts`",
+        "sha256": "e9bc92c2df5740a36cf0ad524d961a8c48cd319a228385126889851c0a26d496"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "isZod",
+      "path": "packages/zod-openapi/src/zod-typeguard.ts",
+      "start": 8,
+      "end": 21,
+      "focus": {
+        "tokens": 311,
+        "hit": true,
+        "test_hint": "- `isZod` (packages/zod-openapi/src/zod-typeguard.ts:8) \u2014 3 callers in `packages/zod-openapi/src/index.ts`; tests: `packages/zod-openapi/src/zod-typeguart.test.ts`",
+        "sha256": "d64cd27bae1d95dd1d253f9e36e4890d1c7b73f5a186998656eeeb61b4ab9aad"
+      },
+      "explore": {
+        "tokens": 4175,
+        "hit": true,
+        "test_hint": "- `isZod` (packages/zod-openapi/src/zod-typeguard.ts:8) \u2014 3 callers in `packages/zod-openapi/src/index.ts`; tests: `packages/zod-openapi/src/zod-typeguart.test.ts`",
+        "sha256": "8a25cacb585c4e084b679e5cc64f4ec436a6a0b2aa3bedbba80c5ba38503927b"
+      },
+      "one": {
+        "tokens": 567,
+        "hit": true,
+        "test_hint": "- `isZod` (packages/zod-openapi/src/zod-typeguard.ts:8) \u2014 3 callers in `packages/zod-openapi/src/index.ts`; tests: `packages/zod-openapi/src/zod-typeguart.test.ts`",
+        "sha256": "e337115ebba30964d45229346961eb1de5be269225c6c1a733aa2e286f743b82"
+      },
+      "node": {
+        "tokens": 258,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "301968f8b3eadfe0da0148fd037002f9b38bf9e6e07464446d1ddedfc6d0547f"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "hasRequestBody",
+      "path": "packages/zod-openapi/src/index.ts",
+      "start": 906,
+      "end": 932,
+      "explore": {
+        "tokens": 5768,
+        "hit": false,
+        "test_hint": "- `hasRequestBody` (packages/zod-openapi/src/index.ts:906) \u2014 1 caller in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "42498928b8e27188ecc91ec0a46eb18a2c043d6709826a8d35a1e6e3de6837cf"
+      },
+      "one": {
+        "tokens": 1461,
+        "hit": false,
+        "test_hint": "- `hasRequestBody` (packages/zod-openapi/src/index.ts:906) \u2014 1 caller in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "82c0140345a8e7bc56feebe6e41636da5a99cce7494240bf4455d67e7637c0a8"
+      },
+      "node": {
+        "tokens": 310,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "afd8395f0171a7d7bfeb5b5a84a0cff070e78e0f0338c81fa20816d9fa6ffa4a"
+      },
+      "focus": {
+        "tokens": 370,
+        "hit": true,
+        "test_hint": "- `hasRequestBody` (packages/zod-openapi/src/index.ts:906) \u2014 1 caller in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "8d365979e27d9cf47ff9b10b418516dd3056eeca24a5369736572e6d076728ed"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "initOidcAuthMiddleware",
+      "path": "packages/oidc-auth/src/index.ts",
+      "start": 90,
+      "end": 95,
+      "one": {
+        "tokens": 2644,
+        "hit": true,
+        "test_hint": "- `initOidcAuthMiddleware` (packages/oidc-auth/src/index.ts:90) \u2014 1 caller; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "536043beaeffe39b797166d1c961a67da8aae55c839caa56aa8e5c5fa29afb8a"
+      },
+      "node": {
+        "tokens": 181,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "367a8ccc0d08d1d1619bd95a8ebd4208ff4aca2b359e77de563732e5ac8fc0c0"
+      },
+      "focus": {
+        "tokens": 219,
+        "hit": true,
+        "test_hint": "- `initOidcAuthMiddleware` (packages/oidc-auth/src/index.ts:90) \u2014 1 caller; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "9a4da30ec3e84fe65f86b782b646c89a7b622e35e025a57da5d5b12b777bf36d"
+      },
+      "explore": {
+        "tokens": 5817,
+        "hit": true,
+        "test_hint": "- `initOidcAuthMiddleware` (packages/oidc-auth/src/index.ts:90) \u2014 1 caller; tests: `packages/oidc-auth/src/index.test.ts`",
+        "sha256": "2c1135efe3efdd0babe6a790a77f6a01d846f46cb5c00d6fedc9cabd13340dac"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "getCodeChallenge",
+      "path": "packages/oauth-providers/src/utils/getCodeChallenge.ts",
+      "start": 8,
+      "end": 17,
+      "node": {
+        "tokens": 307,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "168f239b5d921e9ccbbc9d3f7c8fe59f72095b497f25ab866412eda4af192faf"
+      },
+      "focus": {
+        "tokens": 373,
+        "hit": true,
+        "test_hint": "- `getCodeChallenge` (packages/oauth-providers/src/utils/getCodeChallenge.ts:8) \u2014 5 callers in `packages/oauth-providers/src/providers/x/xAuth.ts`, `packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts`; tests: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "698baafff48f745d21a63302ad904fd0be58dd43b1c9052f789115456e8a4dd1"
+      },
+      "explore": {
+        "tokens": 4652,
+        "hit": true,
+        "test_hint": "- `getCodeChallenge` (packages/oauth-providers/src/utils/getCodeChallenge.ts:8) \u2014 5 callers in `packages/oauth-providers/src/providers/x/xAuth.ts`, `packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts`; tests: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "6b5709222cf5f4a8b4601e3f50871a3ceecd1948d421616f4cff785b11466e8a"
+      },
+      "one": {
+        "tokens": 714,
+        "hit": true,
+        "test_hint": "- `getCodeChallenge` (packages/oauth-providers/src/utils/getCodeChallenge.ts:8) \u2014 5 callers in `packages/oauth-providers/src/providers/x/xAuth.ts`, `packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts`; tests: `packages/oauth-providers/src/utils/utils.test.ts`",
+        "sha256": "0b81b6b27301d442dd8e02b5a3f330fad4e880ba1e9587227f2ebcc96e1b9976"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "SessionProvider",
+      "path": "packages/auth-js/src/react.tsx",
+      "start": 196,
+      "end": 249,
+      "focus": {
+        "tokens": 617,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f3be0f3f99aa8de13b06bab7b46acd398e2b7d13cb598bcc9f20bb2d2fa3a892"
+      },
+      "explore": {
+        "tokens": 5929,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "d24e67c25109c3fcbad4eafb4ce72d3deaf6dfa31efbd56f1b58cf9ece39658f"
+      },
+      "one": {
+        "tokens": 3285,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4990a6fd48c2a89a3b8caabb37c28c55a674ccdcc360556abdbf48fa193c2764"
+      },
+      "node": {
+        "tokens": 633,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "161f9aaa1671e4797535f5ac9ecc25966a314206c67cc64f5cbe8a18a42648ab"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "getJwt",
+      "path": "packages/cloudflare-access/src/index.ts",
+      "start": 210,
+      "end": 216,
+      "explore": {
+        "tokens": 6179,
+        "hit": true,
+        "test_hint": "- `getJwt` (packages/cloudflare-access/src/index.ts:210) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "9345f85d069280038296a26b9c5d0f476f7450b5e1928dd63bbf0d4c04e0fe49"
+      },
+      "one": {
+        "tokens": 1186,
+        "hit": true,
+        "test_hint": "- `getJwt` (packages/cloudflare-access/src/index.ts:210) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "3af26723e85788e3e60e3363cc74cfce9ce78620a6210748e31a3ca69d633389"
+      },
+      "node": {
+        "tokens": 161,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "914be634f888595049b2c4a167d4fd8176621bb8a775de8b3fa42dadb72611bd"
+      },
+      "focus": {
+        "tokens": 205,
+        "hit": true,
+        "test_hint": "- `getJwt` (packages/cloudflare-access/src/index.ts:210) \u2014 1 caller in `packages/cloudflare-access/src/index.ts`; tested via callers: `packages/cloudflare-access/src/index.test.ts`",
+        "sha256": "8db702113cf8c56ffa68a2962435c88256676204dd3a0ed7e8a69b7662c9ad1d"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "isFormContentType",
+      "path": "packages/zod-openapi/src/index.ts",
+      "start": 934,
+      "end": 939,
+      "one": {
+        "tokens": 1330,
+        "hit": true,
+        "test_hint": "- `isFormContentType` (packages/zod-openapi/src/index.ts:934) \u2014 2 callers in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "ded31bc78cf6de516a767e2ba9e29bf009d500e9993a640eadcb371b5a8df424"
+      },
+      "node": {
+        "tokens": 145,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b444eaf3e2ef9580938d2359b86cff1ae3e56488cc0f4c97d6c6b8101a1b1a34"
+      },
+      "focus": {
+        "tokens": 206,
+        "hit": true,
+        "test_hint": "- `isFormContentType` (packages/zod-openapi/src/index.ts:934) \u2014 2 callers in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "3b65c0d167c1214707f314d9f31386ae77898db5e43561654c1a735f958d4fb4"
+      },
+      "explore": {
+        "tokens": 4653,
+        "hit": true,
+        "test_hint": "- `isFormContentType` (packages/zod-openapi/src/index.ts:934) \u2014 2 callers in `packages/zod-openapi/src/index.ts`; tested via callers: `packages/zod-openapi/src/createRoute.test.ts`, `packages/zod-openapi/src/index.test.ts`",
+        "sha256": "34fb6b54516a05f2aae17481b4654404bc631c01e73dddf43b84a0cf155d4611"
+      }
+    },
+    {
+      "repo": "middleware",
+      "name": "discordAuth",
+      "path": "packages/oauth-providers/src/providers/discord/discordAuth.ts",
+      "start": 10,
+      "end": 66,
+      "node": {
+        "tokens": 680,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c337b73af9ebf5ca1f86190906904e418ab019463837a7497b1f1cf42426942a"
+      },
+      "focus": {
+        "tokens": 730,
+        "hit": true,
+        "test_hint": "- `discordAuth` (packages/oauth-providers/src/providers/discord/discordAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/discord/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "c003c51d4f5007506dcdf95e71383349418b514efec84578f087c3ead395d3ff"
+      },
+      "explore": {
+        "tokens": 3943,
+        "hit": true,
+        "test_hint": "- `discordAuth` (packages/oauth-providers/src/providers/discord/discordAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/discord/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "e83baf4e0d0d30711f55975e27df4683836a26400e56be96742133e803014933"
+      },
+      "one": {
+        "tokens": 980,
+        "hit": true,
+        "test_hint": "- `discordAuth` (packages/oauth-providers/src/providers/discord/discordAuth.ts:10) \u2014 2 callers in `packages/oauth-providers/src/providers/discord/index.ts`; tests: `packages/oauth-providers/src/index.test.ts`",
+        "sha256": "cfe25aec3e81cc953367dd677d0b215a7da47da6d31a222a37eed56c8b661435"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "generateOverwriteCheck",
+      "path": "packages/zod/src/v4/core/compile.ts",
+      "start": 649,
+      "end": 669,
+      "focus": {
+        "tokens": 479,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f3304e84b954e2b7244aa366aac89ff43847ce77addddf5841bf26b809a2e6b5"
+      },
+      "explore": {
+        "tokens": 6645,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "be128ce54fe9d58407b893a731d1ade10c7180ef76e74d202b1b85aa64ebc512"
+      },
+      "one": {
+        "tokens": 2831,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8ae08c8e2f852bd16ce5eb4958711eedf93bc10ad8d0992f9ed7fa1662ac744c"
+      },
+      "node": {
+        "tokens": 433,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c80aa2967efbe2fcb72dca250b30c7ba1dcd775ca399aa20c57aa2f7db3b3445"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "regex",
+      "path": "packages/zod/src/v3/types.ts",
+      "start": 1167,
+      "end": 1173,
+      "explore": {
+        "tokens": 6939,
+        "hit": true,
+        "test_hint": "- `regex` (packages/zod/src/v3/types.ts:1167) \u2014 29 callers in `packages/bench/compile-matrix.ts`, `packages/bench/memory/realworld.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`; tests: `packages/zod/src/v3/tests/preprocess.test.ts`, `packages/zod/src/v3/tests/refine.test.ts`, `packages/zod/src/v3/tests/string.test.ts`, `packages/zod/src/v4/classic/tests/codec.test.ts` +22",
+        "sha256": "ef475220afd6124fdc66e8da57e3b9f8afb8236cbb509b6f9921b50c494e7dda"
+      },
+      "one": {
+        "tokens": 2576,
+        "hit": false,
+        "test_hint": "- `regex` (packages/zod/src/v3/types.ts:1167) \u2014 29 callers in `packages/bench/compile-matrix.ts`, `packages/bench/memory/realworld.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`; tests: `packages/zod/src/v3/tests/preprocess.test.ts`, `packages/zod/src/v3/tests/refine.test.ts`, `packages/zod/src/v3/tests/string.test.ts`, `packages/zod/src/v4/classic/tests/codec.test.ts` +22",
+        "sha256": "1d567993fd61e694bb5818f5d7eb3237ed897b34434da8ecb7de51f89cfb2e0f"
+      },
+      "node": {
+        "tokens": 405,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f79e235e3a31dd9998c0ea57162608f883c7ff7d5502089d56f45deff7781e90"
+      },
+      "focus": {
+        "tokens": 521,
+        "hit": true,
+        "test_hint": "- `regex` (packages/zod/src/v3/types.ts:1167) \u2014 29 callers in `packages/bench/compile-matrix.ts`, `packages/bench/memory/realworld.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`; tests: `packages/zod/src/v3/tests/preprocess.test.ts`, `packages/zod/src/v3/tests/refine.test.ts`, `packages/zod/src/v3/tests/string.test.ts`, `packages/zod/src/v4/classic/tests/codec.test.ts` +22",
+        "sha256": "060ac21fd50859105605ce3a426f0d099326c4d95816896eb7e0ed2bcd0a41b0"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "lazycreate",
+      "path": "packages/zod/src/v3/types.ts",
+      "start": 2912,
+      "end": 2923,
+      "one": {
+        "tokens": 2564,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "fcbfe05d827fac74e20f4da020ccdafb7ebf7d77d38372379b02ba62b6c2704e"
+      },
+      "node": {
+        "tokens": 213,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "50a814b73d6adb757f43f666855168642705323e643f77460b69fdb411bf8200"
+      },
+      "focus": {
+        "tokens": 197,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "bbd563f3918a00b70904fa009bd516a154108b8bd6f2e4ec9c591437bc82d3f8"
+      },
+      "explore": {
+        "tokens": 5453,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "7839e99f50090358d44c48e9a5b94680ecc9426d1474e6867117a8677bc18d6e"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_refinement",
+      "path": "packages/zod/src/v3/types.ts",
+      "start": 392,
+      "end": 398,
+      "node": {
+        "tokens": 251,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "55c6604139c8d0b8d6384ae73725ebdc30732a42fc876ae226fdbcc3a37c060e"
+      },
+      "focus": {
+        "tokens": 298,
+        "hit": true,
+        "test_hint": "- `_refinement` (packages/zod/src/v3/types.ts:392) \u2014 4 callers in `packages/zod/src/v3/types.ts`; tests: `packages/zod/src/v3/tests/refine.test.ts`",
+        "sha256": "51de00387abb44ac04479c80f6f0097906b5e94a6f61d41d47ab39b9c4fc6891"
+      },
+      "explore": {
+        "tokens": 7130,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "c94b6775095608021693287fea379f1175e3effd215c295a86dc10a3fa5a314d"
+      },
+      "one": {
+        "tokens": 2226,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "cfba713bbabf57b74ec53b0f7740b271060b5244229a28aaa79419d9a93ffbe5"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "createZodEnum",
+      "path": "packages/zod/src/v3/types.ts",
+      "start": 4071,
+      "end": 4077,
+      "focus": {
+        "tokens": 275,
+        "hit": true,
+        "test_hint": "- `createZodEnum` (packages/zod/src/v3/types.ts:4071) \u2014 1 caller in `packages/zod/src/v3/types.ts`; tested via callers: `packages/zod/src/v3/tests/object.test.ts`, `packages/zod/src/v4/classic/tests/object.test.ts` +1",
+        "sha256": "48495e38a60d364db2d1eba9bdb6b6be1471b162e8f50755f7a941189916c207"
+      },
+      "explore": {
+        "tokens": 4276,
+        "hit": true,
+        "test_hint": "- `createZodEnum` (packages/zod/src/v3/types.ts:4071) \u2014 1 caller in `packages/zod/src/v3/types.ts`; tested via callers: `packages/zod/src/v3/tests/object.test.ts`, `packages/zod/src/v4/classic/tests/object.test.ts` +1",
+        "sha256": "c0d6417bc9db9db8f0bbe5313cab7e6b2b0b4815cc4f7db31143d1c7ee30c139"
+      },
+      "one": {
+        "tokens": 2729,
+        "hit": true,
+        "test_hint": "- `createZodEnum` (packages/zod/src/v3/types.ts:4071) \u2014 1 caller in `packages/zod/src/v3/types.ts`; tested via callers: `packages/zod/src/v3/tests/object.test.ts`, `packages/zod/src/v4/classic/tests/object.test.ts` +1",
+        "sha256": "d04b145e2df86d9118bdf78f0476e50e13fc72f4cd15a5f7b11a11b3961e00cf"
+      },
+      "node": {
+        "tokens": 207,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "303072480ec380c46f3b4cd513372f3401a55620f9bc607aae00dfb2c9facaa2"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "backwardBranchless",
+      "path": "packages/bench/compile-codec-direction.ts",
+      "start": 80,
+      "end": 89,
+      "explore": {
+        "tokens": 5439,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "550eea0d661f33816ab2610fdda6305cee573919755be7ea0867b42e81ed50b0"
+      },
+      "one": {
+        "tokens": 2428,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e38afe2b09f4375aec17df20bf478aec60374bbe8d9407e229290c84545d8643"
+      },
+      "node": {
+        "tokens": 198,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "98eed418f7bcda731f4fdd179462144d4024773d030caa0644d297cded2dcac5"
+      },
+      "focus": {
+        "tokens": 243,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "602dced3894d4997e669d87490d07d7806fc23d95adee74b231334cff570ca62"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "Internals",
+      "path": "packages/zod/src/v4/core/core.ts",
+      "start": 62,
+      "end": 66,
+      "one": {
+        "tokens": 4188,
+        "hit": true,
+        "test_hint": "- `Internals` (packages/zod/src/v4/core/core.ts:62) \u2014 6 callers in `packages/zod/src/v4/classic/schemas.ts`, `packages/zod/src/v4/core/schemas.ts`, `packages/zod/src/v4/mini/schemas.ts`, `packages/zod/src/v4/classic/compat.ts`; tested via callers: `packages/zod/src/v4/classic/tests/catch.test.ts`, `packages/zod/src/v4/classic/tests/deep-partial.test.ts` +12",
+        "sha256": "70030bf5e89b705facbe6043fd8d3af3331bb50ff8904b0e661ba7a351ad84e1"
+      },
+      "node": {
+        "tokens": 265,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ada7c57c3bbfae96fedb7daffc23510231599884d0dc5d99374b9d1a93962be6"
+      },
+      "focus": {
+        "tokens": 378,
+        "hit": true,
+        "test_hint": "- `Internals` (packages/zod/src/v4/core/core.ts:62) \u2014 6 callers in `packages/zod/src/v4/classic/schemas.ts`, `packages/zod/src/v4/core/schemas.ts`, `packages/zod/src/v4/mini/schemas.ts`, `packages/zod/src/v4/classic/compat.ts`; tested via callers: `packages/zod/src/v4/classic/tests/catch.test.ts`, `packages/zod/src/v4/classic/tests/deep-partial.test.ts` +12",
+        "sha256": "dccf47a9ef12a0cf02c038c93aa0593abab982004c6f6eea8fc261077ce4004a"
+      },
+      "explore": {
+        "tokens": 5496,
+        "hit": true,
+        "test_hint": "- `Internals` (packages/zod/src/v4/core/core.ts:62) \u2014 6 callers in `packages/zod/src/v4/classic/schemas.ts`, `packages/zod/src/v4/core/schemas.ts`, `packages/zod/src/v4/mini/schemas.ts`, `packages/zod/src/v4/classic/compat.ts`; tested via callers: `packages/zod/src/v4/classic/tests/catch.test.ts`, `packages/zod/src/v4/classic/tests/deep-partial.test.ts` +12",
+        "sha256": "f8898f6433eb8f46d2bf92faf1265f957ec1200c494437786c11c0d8d3dce8f7"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "generateNullCheck",
+      "path": "packages/zod/src/v4/core/compile.ts",
+      "start": 1170,
+      "end": 1173,
+      "node": {
+        "tokens": 160,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "b971193226f2ec16b14a5a6db3c31f50e5bdd35db053402d5f407716f29654db"
+      },
+      "focus": {
+        "tokens": 238,
+        "hit": true,
+        "test_hint": "- `generateNullCheck` (packages/zod/src/v4/core/compile.ts:1170) \u2014 1 caller in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "b57261fe490fcbf4aa343cfea42b26e93ded21cb9919443a505d3836caed6632"
+      },
+      "explore": {
+        "tokens": 6792,
+        "hit": true,
+        "test_hint": "- `generateNullCheck` (packages/zod/src/v4/core/compile.ts:1170) \u2014 1 caller in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "3a708608809105c8e649d50e0b1de85b4400d5020478815440e8c78a0f485c12"
+      },
+      "one": {
+        "tokens": 2895,
+        "hit": true,
+        "test_hint": "- `generateNullCheck` (packages/zod/src/v4/core/compile.ts:1170) \u2014 1 caller in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "7f309e95de1e5441da8c0521af32fab28fd58295815ed44d01f48f1774efa9e4"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "lazyWithGetterOverride",
+      "path": "packages/bench/lazy-box.ts",
+      "start": 31,
+      "end": 41,
+      "focus": {
+        "tokens": 194,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9ba149a579acbe3bdcdb31b61752756a86055d97dcaf4fcba1b127ec903223ad"
+      },
+      "explore": {
+        "tokens": 6319,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "69ee0c60877a88aa324a5553fca4d8d8bd7e3d791c3644fdab367cffa5d2f071"
+      },
+      "one": {
+        "tokens": 1451,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4ed619a37a4cb7571fcc881e167578eb96b53eb4b769cbed744db01050fb832d"
+      },
+      "node": {
+        "tokens": 153,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "44572c0303a046a80670ec2002998eb6128b9be2a063ea33eadf401ad312f784"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "newVar",
+      "path": "packages/zod/src/v4/core/compile.ts",
+      "start": 303,
+      "end": 305,
+      "explore": {
+        "tokens": 6640,
+        "hit": true,
+        "test_hint": "- `newVar` (packages/zod/src/v4/core/compile.ts:303) \u2014 26 callers in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "094e4aa78856af317d0a2a04aea6a24236cf9ce17ee940f848c8a43ad0753c29"
+      },
+      "one": {
+        "tokens": 3276,
+        "hit": true,
+        "test_hint": "- `newVar` (packages/zod/src/v4/core/compile.ts:303) \u2014 26 callers in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "79064076c9a5d63228f14149228de6536f9759583aa95b8e46020036eaedcedd"
+      },
+      "node": {
+        "tokens": 325,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a58ebc8ccd602b52eecd867659e6705050b8ed3e8faca9684d0b8285268c3472"
+      },
+      "focus": {
+        "tokens": 402,
+        "hit": true,
+        "test_hint": "- `newVar` (packages/zod/src/v4/core/compile.ts:303) \u2014 26 callers in `packages/zod/src/v4/core/compile.ts`; tested via callers: `packages/zod/src/v4/classic/tests/prefault.test.ts`, `packages/zod/src/v4/core/tests/compile-differential.test.ts` +2",
+        "sha256": "0fd9de71820a46f4ba4a6fb7e9e2d336fa90011e37daf004ff244e57250b1bdb"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "transformClone",
+      "path": "packages/bench/compile-output.ts",
+      "start": 122,
+      "end": 126,
+      "one": {
+        "tokens": 3744,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4b806a7beeedb6bb5f57abf88ca694af6dc510be12d50d785cb81a5b2d9f890a"
+      },
+      "node": {
+        "tokens": 141,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6822124298009be65370587aefbb779e6e497519a441c84802fd38321b56c3f5"
+      },
+      "focus": {
+        "tokens": 180,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "718e58d673a194b1e8b130fb0a4ed06cefac78d4fd36ba79b1766fa3323e094c"
+      },
+      "explore": {
+        "tokens": 6435,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "ca8ffb8bff9488c87d8c43f3398ddc272954a1f054c96e083dea808615eccebe"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "promiseProcessor",
+      "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+      "start": 811,
+      "end": 816,
+      "node": {
+        "tokens": 209,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "2b4451f799bf12c4e411c03de79f5a0e1d059fb256b074e8f6381ca8c9ad7461"
+      },
+      "focus": {
+        "tokens": 258,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "72c97f7e8559205f0d9304afa26119e859e1694b078368e2d89c2c126e9a9fdd"
+      },
+      "explore": {
+        "tokens": 6504,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e5722cd060f0826209b0348dec87c75b959c060a9a3e7484c9d8007de2a3b673"
+      },
+      "one": {
+        "tokens": 4794,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "de1a6e9640238d6d5f7c093d3579ad8b91ebd0310b2e196e4264343aa2ce4640"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "validateInput",
+      "path": "packages/bench/compile-codec-direction.ts",
+      "start": 50,
+      "end": 65,
+      "focus": {
+        "tokens": 416,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8e79baccd478f3fd44c5550d095fe4191aa9f0a820c63c30f83b2344cabc9c00"
+      },
+      "explore": {
+        "tokens": 6666,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "efe2399e60d8b036e67769eb8f425dcb4b1ffbd485c8e73d6edd197d789a5b10"
+      },
+      "one": {
+        "tokens": 2789,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "42ed8964bda82ef42241babf7ffdcc54ebbe8f31d0b1124f79fe319e96a1cfab"
+      },
+      "node": {
+        "tokens": 373,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9ae00b6a6117e45ade7a97d7a2d68aae429b04bff036d60f0e44b5609e662378"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_isoTime",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 581,
+      "end": 592,
+      "explore": {
+        "tokens": 6631,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "189fc14b4c30bb00d5811cf5cb6077ef8f003fd98b941d268a8b31928acfd33a"
+      },
+      "one": {
+        "tokens": 2945,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "dd7850c0d424fe77bbadb32806e6da3820b5f3138cab547639b81dffdf88710e"
+      },
+      "node": {
+        "tokens": 261,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8d4bee69ea2ab0eaa8023a77715df2715c07f3d9a4794b055f68aa3f50eb80d9"
+      },
+      "focus": {
+        "tokens": 245,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "07679da6ecc091f38c37ade83aa7a47470566c9b9517679ce30981e24cde9b02"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "benchWithData",
+      "path": "packages/bench/metabench.ts",
+      "start": 36,
+      "end": 63,
+      "one": {
+        "tokens": 2933,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e8bb2b4bb6faf6bedc19b0f0903ebc6e7ed8fb13463e77845e6a3741d7942981"
+      },
+      "node": {
+        "tokens": 373,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "75a1f27e3513e50f3eb1013dea21c0d5a923cdf2f572695820fdf61a790c9e9c"
+      },
+      "focus": {
+        "tokens": 412,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e9896c093d7df992cfb8515110cbeb99b2262f32b3dd9d835a8a4a997984f9c6"
+      },
+      "explore": {
+        "tokens": 5866,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7114d84874eadf151a4e79e469622c8eb69ac7720e306ae9425256cbe3f3069e"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_never",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 834,
+      "end": 839,
+      "node": {
+        "tokens": 187,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "290f2b8bfdddde449fe07e14ac8300d83678812cc2bfb0c1a3e55ad954d8ef33"
+      },
+      "focus": {
+        "tokens": 171,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "8f61f60c2888755648caa6d822a80866649eb3e24f6bf313183dc1e216d2ca61"
+      },
+      "explore": {
+        "tokens": 5370,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "e0f5062c9aa59ef1d39dd054edd987a732901ae4cb8146333517251f62acca0e"
+      },
+      "one": {
+        "tokens": 2971,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "281c253e1ae004617f742bb43f1291d34595b598e43411eac678cd31b623c60c"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "objectProcessor",
+      "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+      "start": 422,
+      "end": 477,
+      "focus": {
+        "tokens": 706,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "584682d1201b3717f47127823fa4be4eab9188cbdf8c81a35673a6f50e9be025"
+      },
+      "explore": {
+        "tokens": 6535,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "4859c5a165d4124fbac31fa65f5cf3ab23804826c6f56677c47be734a16b858e"
+      },
+      "one": {
+        "tokens": 3818,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c72ec45af82b2687506cda29da1581b0c115ac23d45ffb202e35bd64a2275a60"
+      },
+      "node": {
+        "tokens": 657,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "94a898049f87c0dec86d7caea50d55aa435471bf92a3da9675bbd941dbf446a4"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "rest",
+      "path": "packages/zod/src/v3/types.ts",
+      "start": 3458,
+      "end": 3463,
+      "explore": {
+        "tokens": 6610,
+        "hit": true,
+        "test_hint": "- `rest` (packages/zod/src/v3/types.ts:3458) \u2014 8 callers in `packages/bench/compile-tuple.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`, `packages/zod/src/v3/types.ts`; tests: `packages/zod/src/v3/tests/tuple.test.ts`, `packages/zod/src/v4/classic/tests/to-json-schema.test.ts`, `packages/zod/src/v4/classic/tests/tuple.test.ts`, `packages/zod/src/v4/core/tests/compile.test.ts`",
+        "sha256": "31903864374bd5b0fa3036e20a7124cb6a3939e31cce1ce90f6ad3714c038c06"
+      },
+      "one": {
+        "tokens": 2752,
+        "hit": true,
+        "test_hint": "- `rest` (packages/zod/src/v3/types.ts:3458) \u2014 8 callers in `packages/bench/compile-tuple.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`, `packages/zod/src/v3/types.ts`; tests: `packages/zod/src/v3/tests/tuple.test.ts`, `packages/zod/src/v4/classic/tests/to-json-schema.test.ts`, `packages/zod/src/v4/classic/tests/tuple.test.ts`, `packages/zod/src/v4/core/tests/compile.test.ts`",
+        "sha256": "5916de58b0b274de7afea5d75b38d1200ba4c27765056a3fdaeed4d1a27ae54a"
+      },
+      "node": {
+        "tokens": 288,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "401925f91592dbad6f4c693f17ca08c15b115b2db337d27eccfc8f2e637cd576"
+      },
+      "focus": {
+        "tokens": 404,
+        "hit": true,
+        "test_hint": "- `rest` (packages/zod/src/v3/types.ts:3458) \u2014 8 callers in `packages/bench/compile-tuple.ts`, `packages/zod/src/v4/classic/from-json-schema.ts`, `packages/zod/src/v3/types.ts`; tests: `packages/zod/src/v3/tests/tuple.test.ts`, `packages/zod/src/v4/classic/tests/to-json-schema.test.ts`, `packages/zod/src/v4/classic/tests/tuple.test.ts`, `packages/zod/src/v4/core/tests/compile.test.ts`",
+        "sha256": "a1b637cef88b580b22b3d1765e546dee21f46622cd9734e6fa8b56b320742b1d"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "narrowMax",
+      "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+      "start": 47,
+      "end": 49,
+      "one": {
+        "tokens": 2791,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7d379e9dbec3c9507c28b56ad0657b68958a4914bceb9a36065eca42a67f00ac"
+      },
+      "node": {
+        "tokens": 243,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "baafe9b0461ba891f1e9da8fb82b6f3587e36764b243decbc7bc2ff7107d263d"
+      },
+      "focus": {
+        "tokens": 293,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "94e5628415da9c40c84a59f8f72003a030effc792225a009a93cd05b19ac6105"
+      },
+      "explore": {
+        "tokens": 6288,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "48e5d335339d0ed1400557622d4325e90fc2e54ae4341b7b8521af4c970e31c7"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_base64url",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 454,
+      "end": 465,
+      "node": {
+        "tokens": 272,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "88dd0854b475950e234bec7d193560fb6400e8248dde8865c5c51b962ddd9d48"
+      },
+      "focus": {
+        "tokens": 256,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "5f20059659cb688aa6d9af1ba0b7be09b4a1da343e8c99b1fdd9e5d67f697b25"
+      },
+      "explore": {
+        "tokens": 9038,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6ebc6b91f7cf007b8ba00dcd5fbab54423a0c568c8d93fe9c465a870deff28ca"
+      },
+      "one": {
+        "tokens": 2183,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "661a333a8f13c9be6373eee420b3ed5b6ab49a136ceedd6827204047d031caa4"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_gt",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 919,
+      "end": 927,
+      "focus": {
+        "tokens": 338,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "111ced02f5c211a2e0284dfa8717598a57064a979e594c36d69fb3b361344d1b"
+      },
+      "explore": {
+        "tokens": 8,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "501b58d00c65bc812c6e3d639fb681c4668a8d469d1bc73dabbe53d555cd8cc8"
+      },
+      "one": {
+        "tokens": 8,
+        "hit": false,
+        "test_hint": null,
+        "sha256": "501b58d00c65bc812c6e3d639fb681c4668a8d469d1bc73dabbe53d555cd8cc8"
+      },
+      "node": {
+        "tokens": 270,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "fbc0a476da0ff49f4f5320b39ac530b852d9706908b79c106fad709a2e38accc"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_email",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 96,
+      "end": 107,
+      "explore": {
+        "tokens": 5227,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "6507dbab7bbded2c7ec89e343d8766ea39410b4d33e80488874229a6e29bbd09"
+      },
+      "one": {
+        "tokens": 3513,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "9bad8b9fb3033491bb86ddc29753a9b0b4c8868cec99b1dd29f8ad1dd8bfdd8b"
+      },
+      "node": {
+        "tokens": 252,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "c6bd02b7a2f2d0e41f79d37cdec901e650e0b35b5f5ff2b0c20355944af2d805"
+      },
+      "focus": {
+        "tokens": 236,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "68173ed0e5918f10db0aecf2d96bae4d9f52092abc33c3f55c2683464104494b"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "validateOnly",
+      "path": "packages/bench/compile-output.ts",
+      "start": 13,
+      "end": 20,
+      "one": {
+        "tokens": 3452,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "2172487b364d5071b7aae1bf720411907973d0e0d78fe8963c7eef8a687691b9"
+      },
+      "node": {
+        "tokens": 163,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "7af37b9c75429112b38a9f1d776c746dba23d2e84836ee5c3245612656f53d29"
+      },
+      "focus": {
+        "tokens": 202,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "f2b86eb92ca5c037e36da5bf5d93a86944ad240e773c69d0ed59cd9de4ac5e70"
+      },
+      "explore": {
+        "tokens": 6222,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "59c7e88a978ff1531a3962578095090b148f545704b576a2964e86a84507fb82"
+      }
+    },
+    {
+      "repo": "zod",
+      "name": "_mime",
+      "path": "packages/zod/src/v4/core/api.ts",
+      "start": 1157,
+      "end": 1163,
+      "node": {
+        "tokens": 264,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "bb0316e556eb0a9a29ad2f49053951838e8b6b3c1c917a0413fa0bd7ff45adb8"
+      },
+      "focus": {
+        "tokens": 322,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "dc659883cd383de0ceb75829c1dd0d48ee1bdfce5b0d378f816c18ed4a084ae0"
+      },
+      "explore": {
+        "tokens": 5910,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "45fbe6cf0d60930496105713a3f0943b36a1a594e9ebe2069a0963c19bd3cd74"
+      },
+      "one": {
+        "tokens": 3201,
+        "hit": true,
+        "test_hint": null,
+        "sha256": "a581b00228b81bb1417cb0d959bce3748fe3f3c226cd91857d28ef37f00be8cf"
+      }
+    }
+  ]
+}

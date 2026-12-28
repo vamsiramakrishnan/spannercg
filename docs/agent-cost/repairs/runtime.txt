@@ -1,0 +1,9 @@
+Node 24.24.0
+TypeScript 5.9.3
+Python 3.12.16
+tiktoken 0.14.0 o200k_base
+SpannerCG upstream git 74ada9f2c3754b084ad21ba70c4278d1cb7e2ecc
+SpannerCG upstream dist/mcp/tools.js SHA-256 b9a8917c59fbe49be68763e6ef2ed8717dac4c752825e2555ba458b78fc2b03e
+SpannerCG patched src/mcp/tools.ts Git blob 354a1f5e5d151b8579bceb953c5c87bbc0971579
+SpannerCG patched dist/mcp/tools.js SHA-256 5a12c47546b24fdb637c8f24a96e4d504851ca117bc245a554198a3e244e7d07
+SpannerCG both dist/mcp/server-instructions.js SHA-256 b15506ae831a8f0db72175dc2cfbe8814d3d61fcf1052d9fabcbe4b1ff6a2444
