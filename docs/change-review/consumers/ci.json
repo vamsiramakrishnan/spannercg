@@ -1,0 +1,22 @@
+{
+  "shadow/schema": [
+    {
+      "test": "test/allParsers.test.ts",
+      "covers": [
+        "src/parsers/enum.ts"
+      ]
+    },
+    {
+      "test": "test/openApiMode.test.ts",
+      "covers": [
+        "src/parsers/enum.ts"
+      ]
+    },
+    {
+      "test": "test/parseDef.test.ts",
+      "covers": [
+        "src/parsers/enum.ts"
+      ]
+    }
+  ]
+}

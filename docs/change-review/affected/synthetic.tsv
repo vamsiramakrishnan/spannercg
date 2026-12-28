@@ -1,0 +1,4 @@
+Key	files	tests	dependents	oldCalls	newCalls	beforeMS	afterMS	wallGain	beforeCPU	afterCPU	cpuGain
+overlap	256	256	513	66048	513	4304.967	31.96	134.7	4093.34	25.904	158.02
+islands	256	256	512	512	512	35.974	25.696	1.4	28.197	24.424	1.15
+Total files 512 Total calls 66560 -> 1025 Total tests 512

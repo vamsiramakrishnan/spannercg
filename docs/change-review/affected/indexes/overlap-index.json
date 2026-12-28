@@ -1,0 +1,34 @@
+{
+  "result": {
+    "success": true,
+    "filesIndexed": 769,
+    "filesSkipped": 0,
+    "filesErrored": 0,
+    "filesDiscovered": 769,
+    "nodesCreated": 2306,
+    "edgesCreated": 3841,
+    "errors": [],
+    "durationMs": 1601
+  },
+  "stats": {
+    "nodeCount": 2306,
+    "edgeCount": 3841,
+    "fileCount": 769,
+    "nodesByKind": {
+      "file": 769,
+      "function": 769,
+      "import": 768
+    },
+    "edgesByKind": {
+      "calls": 768,
+      "contains": 1537,
+      "imports": 1536
+    },
+    "filesByLanguage": {
+      "typescript": 769
+    },
+    "dbSizeBytes": 3002368,
+    "walSizeBytes": 0,
+    "lastUpdated": 1798437390121
+  }
+}

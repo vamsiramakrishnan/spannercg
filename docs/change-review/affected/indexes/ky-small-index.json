@@ -1,0 +1,45 @@
+{
+  "result": {
+    "success": true,
+    "filesIndexed": 92,
+    "filesSkipped": 0,
+    "filesErrored": 0,
+    "filesDiscovered": 92,
+    "nodesCreated": 901,
+    "edgesCreated": 6989,
+    "errors": [],
+    "durationMs": 1095
+  },
+  "stats": {
+    "nodeCount": 901,
+    "edgeCount": 6989,
+    "fileCount": 92,
+    "nodesByKind": {
+      "class": 15,
+      "constant": 128,
+      "file": 90,
+      "function": 108,
+      "import": 253,
+      "interface": 5,
+      "method": 78,
+      "property": 163,
+      "type_alias": 60,
+      "variable": 1
+    },
+    "edgesByKind": {
+      "calls": 5221,
+      "contains": 811,
+      "extends": 6,
+      "imports": 550,
+      "instantiates": 54,
+      "references": 347
+    },
+    "filesByLanguage": {
+      "typescript": 90,
+      "yaml": 2
+    },
+    "dbSizeBytes": 6524928,
+    "walSizeBytes": 0,
+    "lastUpdated": 1798437248411
+  }
+}

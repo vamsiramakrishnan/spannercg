@@ -1,0 +1,531 @@
+{
+  "candidate": {
+    "name": "zod",
+    "version": "3.23.5"
+  },
+  "typescript": "5.9.3",
+  "consumers": [
+    {
+      "project": "shadow/schema",
+      "status": "regression",
+      "imports": [
+        "src/Options.ts",
+        "src/Refs.ts",
+        "src/parseDef.ts",
+        "src/parsers/array.ts",
+        "src/parsers/bigint.ts",
+        "src/parsers/branded.ts",
+        "src/parsers/catch.ts",
+        "src/parsers/date.ts",
+        "src/parsers/default.ts",
+        "src/parsers/effects.ts",
+        "src/parsers/enum.ts",
+        "src/parsers/intersection.ts",
+        "src/parsers/literal.ts",
+        "src/parsers/map.ts",
+        "src/parsers/nativeEnum.ts",
+        "src/parsers/nullable.ts",
+        "src/parsers/number.ts",
+        "src/parsers/object.ts",
+        "src/parsers/optional.ts",
+        "src/parsers/pipeline.ts",
+        "src/parsers/promise.ts",
+        "src/parsers/readonly.ts",
+        "src/parsers/record.ts",
+        "src/parsers/set.ts",
+        "src/parsers/string.ts",
+        "src/parsers/tuple.ts",
+        "src/parsers/union.ts",
+        "src/zodToJsonSchema.ts"
+      ],
+      "diagnostics": [
+        {
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'.",
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5
+        }
+      ],
+      "installed": "3.23.3",
+      "plan": {
+        "graph": "available",
+        "depth": 5,
+        "fullCI": true,
+        "tests": [
+          {
+            "file": "test/allParsers.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/allParsersSchema.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/issues.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/meta.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/openApiMode.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/override.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parseDef.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/array.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/bigint.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/branded.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/catch.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/date.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/default.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/effects.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/errorReferences.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/intersection.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/map.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/nullable.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/number.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/object.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/optional.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/pipe.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/promise.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/readonly.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/record.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/set.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/string.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/tuple.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/union.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/readme.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/references.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/zodToJsonSchema.test.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/nativeEnum.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "project": "shadow/fixed",
+      "status": "clean",
+      "imports": [
+        "src/Options.ts",
+        "src/Refs.ts",
+        "src/parseDef.ts",
+        "src/parsers/array.ts",
+        "src/parsers/bigint.ts",
+        "src/parsers/branded.ts",
+        "src/parsers/catch.ts",
+        "src/parsers/date.ts",
+        "src/parsers/default.ts",
+        "src/parsers/effects.ts",
+        "src/parsers/enum.ts",
+        "src/parsers/intersection.ts",
+        "src/parsers/literal.ts",
+        "src/parsers/map.ts",
+        "src/parsers/nativeEnum.ts",
+        "src/parsers/nullable.ts",
+        "src/parsers/number.ts",
+        "src/parsers/object.ts",
+        "src/parsers/optional.ts",
+        "src/parsers/pipeline.ts",
+        "src/parsers/promise.ts",
+        "src/parsers/readonly.ts",
+        "src/parsers/record.ts",
+        "src/parsers/set.ts",
+        "src/parsers/string.ts",
+        "src/parsers/tuple.ts",
+        "src/parsers/union.ts",
+        "src/zodToJsonSchema.ts"
+      ],
+      "diagnostics": [],
+      "installed": "3.23.3",
+      "plan": {
+        "graph": "available",
+        "depth": 5,
+        "fullCI": true,
+        "tests": [
+          {
+            "file": "test/allParsers.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/allParsersSchema.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/issues.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/meta.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/openApiMode.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/override.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parseDef.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/array.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/bigint.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/branded.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/catch.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/date.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/default.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/effects.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/errorReferences.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/intersection.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/map.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/nativeEnum.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/nullable.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/number.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/object.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/optional.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/pipe.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/promise.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/readonly.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/record.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/set.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/string.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/tuple.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/parsers/union.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/readme.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/references.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          },
+          {
+            "file": "test/zodToJsonSchema.test.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

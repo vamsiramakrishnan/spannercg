@@ -1,0 +1,10 @@
+Key	files	tests	dependents	oldCalls	newCalls	beforeMS	afterMS	wallGain	beforeCPU	afterCPU	cpuGain
+hono-wide	151	166	349	3884	262	603.731	34.027	17.74	603.591	32.993	18.29
+hono-small	4	141	334	190	190	24.137	30.527	0.79	23.92	26.73	0.89
+zod-wide	75	197	462	850	270	148.634	55.899	2.66	148.681	54.434	2.73
+zod-small	2	192	448	257	257	48.683	50.643	0.96	51.938	49.109	1.06
+ky-wide	33	0	80	1072	83	115.525	10.336	11.18	114.073	10.346	11.03
+ky-small	4	0	52	56	53	4.397	4.408	1.0	4.354	4.278	1.02
+middleware-wide	59	8	0	51	51	1.763	2.152	0.82	1.748	2.133	0.82
+middleware-small	3	9	23	16	16	1.526	1.403	1.09	1.488	1.407	1.06
+Total files 331 Total calls 6376 -> 1182 Total tests 713
