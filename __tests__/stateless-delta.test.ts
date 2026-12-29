@@ -13,7 +13,7 @@ import os from 'os';
 import path from 'path';
 import { createDatabase } from '../src/db/sqlite-adapter';
 import { CodeGraph, QueryBuilder } from '../src';
-import { hydrateScratchFromRemote } from '../src/db/spanner-hydrate';
+import { hydrateDirtyFilesForPush, hydrateScratchFromRemote } from '../src/db/spanner-hydrate';
 import { computePushDiff } from '../src/db/spanner-push';
 import { SpannerStore } from '../src/db/spanner-store';
 
@@ -60,7 +60,7 @@ async function fixture(count = 2) {
   const hydrate = () => hydrateScratchFromRemote({ queries, store, projectRoot: root });
   const diff = () => computePushDiff(raw, queries, store);
   const advance = (next = 'ready:second') => { generation = next; };
-  return { root, git, files, base, hydrate, diff, inventory, orphans, advance, cg };
+  return { root, git, files, base, hydrate, diff, inventory, orphans, advance, cg, queries, raw, store };
 }
 
 describe('stateless inventory', () => {
@@ -80,6 +80,43 @@ describe('stateless inventory', () => {
     await diff();
     expect(inventory).toHaveBeenCalledTimes(2);
   }, 30_000);
+
+  it('completes dirty callers without resurrecting deleted targets or consumed retries', async () => {
+    const { root, hydrate, queries, raw, store } = await fixture(3);
+    fs.writeFileSync(path.join(root, 'source0.ts'), 'export function retry() {}\n');
+    const node = (id: string, file: number) => ({
+      id, name: id, qualifiedName: id, kind: 'function', filePath: 'source' + file + '.ts',
+      language: 'typescript', startLine: 1, endLine: 1, startColumn: 0, endColumn: 5,
+    } as const);
+    const caller = node('caller', 1), other = node('other', 2), old = node('old', 0);
+    const ref = (name: string, status = 'failed') => ({
+      ref_id: name, from_node_id: caller.id, reference_name: name, reference_kind: 'calls',
+      line: 1, col: 2, candidates: null, file_path: caller.filePath, language: caller.language,
+      status, name_tail: status === 'failed' ? name : '',
+    });
+    const streamed = { rows: 1, firstRowMs: 0, procMs: 0 };
+    Object.assign(store, {
+      getFailedRefsByTails: async () => [ref('retry')],
+      streamNodesByIds: async (_ids: string[], sink: (nodes: typeof caller[]) => void) => {
+        sink([caller]);
+        return streamed;
+      },
+      streamVerifiedOverridesBySourceIds: async () => ({ ...streamed, rows: 0 }),
+      getNodesByFilePaths: async () => [caller],
+      getEdgesBySourceFiles: async () => [other, old].map(n => ({ source: caller.id, target: n.id, kind: 'calls' })),
+      getNodesByIds: async () => new Map([[other.id, other], [old.id, old]]),
+      getRefsByFilePaths: async () => [ref('retry'), ref('parked'), ref('pending', 'pending')],
+    });
+    expect((await hydrate()).pulledRefs).toBe(1);
+    queries.deleteUnresolvedByNode(caller.id); // sync resolved the original retry
+    queries.setMetadata('push_dirty_files', JSON.stringify([caller.filePath]));
+    await hydrateDirtyFilesForPush({ queries, store });
+    expect(queries.getNodeById(old.id)).toBeNull();
+    expect(raw.prepare('SELECT target FROM edges').all()).toEqual([{ target: other.id }]);
+    expect(raw.prepare('SELECT reference_name, status FROM unresolved_refs ORDER BY id').all()).toEqual([
+      { reference_name: 'parked', status: 'failed' }, { reference_name: 'pending', status: 'pending' },
+    ]);
+  });
 
   it('rehashes dirty content and rejects a superseded publication', async () => {
     const { root, hydrate, diff, advance } = await fixture();

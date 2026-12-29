@@ -70,6 +70,12 @@ import { SpannerBackendError } from '../errors';
 import { isLowValueFile } from './queries';
 import { SearchShim, ShimNodeRow } from './search-shim';
 
+type HydratedRef = {
+  ref_id: string; seq: number; from_node_id: string; reference_name: string;
+  reference_kind: UnresolvedReference['referenceKind']; line: number; col: number;
+  candidates: string | null; file_path: string; language: Language; status: string; name_tail: string;
+};
+
 /**
  * Spanner caps every index key at 8,192 BYTES (table and secondary index
  * alike), and generated/minified code produces identifiers far past that —
@@ -2162,14 +2168,22 @@ export class SpannerStore implements GraphStore {
   /** Failed retry-queue rows whose name_tail is in `tails` (the #1240 pull).
    *  `seq` is selected so a chunked caller can restore the global seq order
    *  after merging per-chunk results. */
-  async getFailedRefsByTails(tails: string[]): Promise<Array<Record<string, unknown>>> {
-    if (tails.length === 0) return [];
-    return await this.q<Record<string, unknown>>(
-      `SELECT seq, from_node_id, reference_name, reference_kind, line, col, candidates,
+  async getFailedRefsByTails(tails: string[]): Promise<HydratedRef[]> {
+    return this.hydrateRefs('tails', tails);
+  }
+
+  async getRefsByFilePaths(paths: string[]): Promise<HydratedRef[]> {
+    return this.hydrateRefs('paths', paths);
+  }
+
+  private async hydrateRefs(by: 'tails' | 'paths', values: string[]): Promise<HydratedRef[]> {
+    if (!values.length) return [];
+    const filter = by === 'tails' ? "status = 'failed' AND name_tail" : 'file_path';
+    return this.q<HydratedRef>(
+      `SELECT ref_id, seq, from_node_id, reference_name, reference_kind, line, col, candidates,
               file_path, language, status, name_tail
-       FROM unresolved_refs WHERE status = 'failed' AND name_tail IN UNNEST(@tails)
-       ORDER BY seq`,
-      { tails }
+       FROM unresolved_refs WHERE ${filter} IN UNNEST(@${by}) ORDER BY seq, ref_id`,
+      { [by]: values }
     );
   }
 

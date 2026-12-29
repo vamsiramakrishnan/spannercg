@@ -67,6 +67,9 @@ import type { Node, Edge, UnresolvedReference } from '../types';
 import { changedSinceCleanBase } from './git-snapshot';
 import { extractorVersion, rememberHydratedInventory } from './spanner-push';
 
+// A replacement bundle must not bring back old nodes or already retried references.
+const hydrated = new WeakMap<QueryBuilder, { affected: Set<string>; refs: Set<string> }>();
+
 export interface HydrateResult {
   inventory: number;
   rebuildReason?: string;
@@ -381,6 +384,7 @@ export async function hydrateScratchFromRemote(opts: {
 
   if (pCandidates) await pCandidates;
 
+  const refs = new Set<string>();
   if (pRetry) {
     // A retry row's from-node usually lives in an UNCHANGED file (that's the
     // whole point of #1240 — the caller isn't being re-extracted), so its node
@@ -388,11 +392,8 @@ export async function hydrateScratchFromRemote(opts: {
     if (pFromNodes) await pFromNodes;
     for (const r of await pRetry) {
       try {
-        queries.insertFailedRefRow(r as {
-          from_node_id: string; reference_name: string; reference_kind: string;
-          line: number; col: number; candidates: string | null;
-          file_path: string; language: string; name_tail: string;
-        });
+        queries.insertFailedRefRow(r);
+        refs.add(r.ref_id);
         pulledRefs++;
       } catch { /* duplicate or shape drift — retry is best-effort */ }
     }
@@ -442,6 +443,7 @@ export async function hydrateScratchFromRemote(opts: {
     );
   }
 
+  hydrated.set(queries, { affected: affectedSet, refs });
   rememberHydratedInventory(queries, store.publicationId, inventory);
   return { inventory: inventory.length, changed, removed, pulledNodes, pulledEdges, pulledRefs, hydrateMs };
 }
@@ -456,20 +458,24 @@ export async function hydrateScratchFromRemote(opts: {
  * edge rows from the remote first, EXCLUDING the exact edge identities the
  * re-binding deleted (pulling those back would resurrect the stale winners).
  *
- * The two reads are independent and chunkable (single positive IN), so they run
- * concurrently under the same shared budget.
+ * Complete pending and failed references too. A row fetched for re-resolution
+ * during hydration now belongs to the local resolver, even if it was consumed.
  */
 export async function hydrateDirtyFilesForPush(opts: {
   queries: QueryBuilder;
   store: SpannerStore;
 }): Promise<number> {
   const { queries, store } = opts;
-  let files: string[] = [];
-  let deleted: Array<{ source: string; target: string; kind: string; line: number | null; col: number | null }> = [];
-  try {
-    files = JSON.parse(queries.getMetadata('push_dirty_files') ?? '[]') as string[];
-    deleted = JSON.parse(queries.getMetadata('push_dirty_deleted') ?? '[]') as typeof deleted;
-  } catch { /* nothing recorded */ }
+  if (!queries.partialGraph) return 0;
+  const prior = hydrated.get(queries);
+  if (!prior) throw new Error('Missing stateless hydration context');
+  const unchanged = (path: string) => !prior.affected.has(path) && !!queries.getFileByPath(path);
+  // A malformed dirty queue cannot justify publishing a partial bundle.
+  const dirty = JSON.parse(queries.getMetadata('push_dirty_files') ?? '[]') as string[];
+  const files = dirty.filter(unchanged);
+  const deleted = JSON.parse(queries.getMetadata('push_dirty_deleted') ?? '[]') as Array<{
+    source: string; target: string; kind: string; line: number | null; col: number | null;
+  }>;
   if (files.length === 0) return 0;
 
   const CONCURRENCY = envInt('SPANNERCG_HYDRATE_READ_CONCURRENCY', 8, 1, 64);
@@ -480,9 +486,10 @@ export async function hydrateDirtyFilesForPush(opts: {
     return parts.flat();
   };
 
-  const [nodes, edgesRaw] = await Promise.all([
+  const [nodes, edgesRaw, refs] = await Promise.all([
     fanFlat(files, (c) => store.getNodesByFilePaths(c)),
     fanFlat(files, (c) => store.getEdgesBySourceFiles(c)),
+    fanFlat(files, (c) => store.getRefsByFilePaths(c)),
   ]);
 
   const fresh = nodes.filter((n) => !queries.getNodeById(n.id));
@@ -491,7 +498,24 @@ export async function hydrateDirtyFilesForPush(opts: {
   const edges = edgesRaw.filter(
     (e) => !stale.has(`${e.source}|${e.target}|${e.kind}|${e.line ?? ''}|${e.column ?? ''}`)
   );
+  // SQLite drops edges with absent endpoints. Only import missing targets
+  // from unchanged files so an old definition cannot override local sync.
+  const targets = [...new Set(edges.map(e => e.target))];
+  const present = queries.getNodesByIds(targets);
+  const missing = targets.filter(id => !present.has(id));
+  const extra = await fanFlat(missing, async ids => [...(await store.getNodesByIds(ids)).values()]);
+  queries.insertNodes(extra.filter(n => unchanged(n.filePath)));
   queries.insertEdges(edges); // identity OR IGNORE: locally re-created rows win
+  for (const r of refs) {
+    if (prior.refs.has(r.ref_id)) continue;
+    if (r.status === 'failed') queries.insertFailedRefRow(r);
+    else queries.insertUnresolvedRef({
+      fromNodeId: r.from_node_id, referenceName: r.reference_name, referenceKind: r.reference_kind,
+      line: Number(r.line), column: Number(r.col), filePath: r.file_path, language: r.language,
+      candidates: r.candidates ? JSON.parse(r.candidates) : undefined,
+    });
+    prior.refs.add(r.ref_id);
+  }
   return files.length;
 }
 

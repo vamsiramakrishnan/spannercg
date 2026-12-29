@@ -136,11 +136,11 @@ describe.skipIf(!process.geteuid)('private search index reuse', () => {
 
   it('Spanner integration verifies latest projection access on a hit, refuses revoked readers', async () => {
     const publicationId = ready();
-    const read = vi.fn(async () => [row('a')]);
+    const read = vi.fn(async () => [[row('a')]]);
     const probe = vi.fn(async () => [[row('a')]]);
     const make = () => Object.assign(Object.create(SpannerStore.prototype), {
-      profile: {backend:'cloud', project:'p', instance:'i'}, db: {formattedName_: resource, run: probe, close: async () => {}},
-      client: {close() {}}, getMetadata: async () => '["a.ts"]', q: read, generation: publicationId,
+      profile: {backend:'cloud', project:'p', instance:'i'}, db: {formattedName_: resource, run: probe, table: () => ({read}), close: async () => {}},
+      client: {close() {}}, getMetadata: async () => '["a.ts"]', generation: publicationId, positions: new Map(), covered: new Set(),
       projectNameTokens: new Set<string>(),
     }) as SpannerStore;
     const first = make(), second = make();
