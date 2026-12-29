@@ -41,15 +41,17 @@ it('preserves every field and score with the generated column, including in a po
   const plain = reader([node]);
   const expected = await plain.store.searchNodes('run');
   expect(expected).toHaveLength(1);
-  expect(plain.read).toHaveBeenCalledWith(expect.objectContaining({ all: true, columns }));
+  expect(plain.read).toHaveBeenCalledWith(expect.objectContaining({ all: true, columns }), undefined);
   vi.stubEnv('SPANNERCG_SEARCH_ROW_V1', '1');
   const { store, table, read, q } = reader([{ search_row_v1: packed }], 'org/repo');
+  const at = { readTimestamp: { seconds: 12345, nanos: 678000 } };
+  await store.pinPublication(at);
   expect(await store.searchNodes('run')).toEqual(expected);
   expect(table).toHaveBeenCalledWith('pool_nodes');
   expect(read).toHaveBeenCalledWith(expect.objectContaining({
     ranges: [{ startClosed: ['org/repo'], endClosed: ['org/repo'] }],
     columns: ['search_row_v1'],
-  }));
+  }), at);
   expect(q).not.toHaveBeenCalled();
 });
 

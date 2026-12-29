@@ -187,7 +187,11 @@ it('publishes a single fenced stamp and never promotes an oversized stamp after 
   write.mockClear();
   write.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('oversized advisory value'));
   expect(await publishPushMetadata(store, large, 'job', 'epoch', 1)).toBe(true);
-  expect(write.mock.calls.at(-1)![0]).toEqual({ push_manifest_job: 'job' });
+  expect(write.mock.calls.slice(-2).map(([row]) => row)).toEqual([{agg_file_order: ''}, {push_manifest_job: 'job'}]);
+  write.mockClear();
+  write.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('oversized')).mockResolvedValueOnce(false);
+  expect(await publishPushMetadata(store, large, 'job', 'epoch', 1)).toBe(false);
+  expect(write.mock.calls.at(-1)![0]).toEqual({agg_file_order: ''});
 });
 
 it('binds both repository keys and refuses a superseded plan or heartbeat', async () => {

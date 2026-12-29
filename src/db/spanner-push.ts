@@ -842,7 +842,10 @@ export async function publishPushMetadata(
     try {
       if (!await store.stampMetadataAtomic({ [key]: value }, guard)) return false;
     } catch (err) {
-      if (!key.startsWith('agg_')) throw err; // Advisory aggregates have live fallbacks.
+      if (!key.startsWith('agg_')) throw err;
+      // Never promote a prior generation's aggregate. Empty values trigger
+      // the reader's live fallback, under the same epoch as the checkpoint.
+      if (!await store.stampMetadataAtomic({ [key]: '' }, guard)) return false;
     }
   }
   return store.stampMetadataAtomic({ push_manifest_job: jobId }, guard);

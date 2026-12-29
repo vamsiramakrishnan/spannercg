@@ -84,7 +84,7 @@ it('validates every stateless receipt before seeding scratch and carries the ide
   const {queries} = graph as unknown as { queries: QueryBuilder };
   const hydrate = (...versions: string[]) => hydrateScratchFromRemote({
     projectRoot: dir, queries,
-    store: { getAllFiles: async () => versions.map((v,i) => ({
+    store: { getMetadata: async () => null, pinPublication: async () => {}, getAllFiles: async () => versions.map((v,i) => ({
       path: i+'.ts', language: 'typescript', size: 0, contentHash: hashContent(''),
       modifiedAt: 1, indexedAt: 1, nodeCount: 1, extractorVersion: v,
     })) } as unknown as SpannerStore,
@@ -94,19 +94,20 @@ it('validates every stateless receipt before seeding scratch and carries the ide
     const legacy = extractorVersion();
     vi.stubEnv('SPANNERCG_STABLE_IDS', '1');
     const stable = extractorVersion();
-    const mismatch = {code: 'SPANNERCG_REBUILD_REQUIRED'};
+    const mismatch = {rebuildReason: 'The extractor version changed', inventory: 0};
     expect(stable).toBe(legacy + '/semantic-v1/occ1');
     vi.stubEnv('SPANNERCG_POSITION_MAPS', '1');
     const mapped = extractorVersion();
     expect(mapped).toBe(legacy + '/semantic-v1/map1');
-    await expect(hydrate(stable)).rejects.toMatchObject(mismatch);
+    await expect(hydrate(stable)).resolves.toMatchObject(mismatch);
     vi.stubEnv('SPANNERCG_POSITION_MAPS', '0');
-    await expect(hydrate(mapped)).rejects.toMatchObject(mismatch);
-    await expect(hydrate(legacy + '/semantic-v1')).rejects.toMatchObject(mismatch);
-    await expect(hydrate(stable, legacy)).rejects.toMatchObject(mismatch);
+    await expect(hydrate(mapped)).resolves.toMatchObject(mismatch);
+    await expect(hydrate(legacy + '/semantic-v1')).resolves.toMatchObject(mismatch);
+    await expect(hydrate(stable, '')).resolves.toMatchObject(mismatch);
+    await expect(hydrate(stable, legacy)).resolves.toMatchObject(mismatch);
     expect(queries.getAllFilePaths()).toEqual([]);
     vi.stubEnv('SPANNERCG_STABLE_IDS', '0');
-    await expect(hydrate(stable)).rejects.toMatchObject(mismatch);
+    await expect(hydrate(stable)).resolves.toMatchObject(mismatch);
     vi.stubEnv('SPANNERCG_STABLE_IDS', '1');
     await hydrate();
     expect(queries.getMetadata('symbol_identity')).toBe('semantic-v1');
