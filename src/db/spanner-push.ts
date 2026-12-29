@@ -44,6 +44,7 @@ import { shouldStoreSource, type SpannerBackendConfig } from './spanner-config';
 import { chunkByBudget } from './batch-budget';
 import { tlog } from '../ui/timing-log';
 import { validatePathWithinRoot } from '../utils';
+import { cleanCheckout } from './git-snapshot';
 
 /** Rows the push reads straight off the local SQLite handle. */
 interface RawSqlite {
@@ -286,11 +287,11 @@ export async function pushGraphToSpanner(opts: {
       getMetadata: (key: string) => store.getMetadata(key),
       async stampMetadataAtomic(values: Record<string, string>) { Object.assign(pending, values); return true; },
     };
-    await stampMetadata(sink, queries, projectRoot, [...allChanged, ...removed], opts);
+    await stampMetadata(sink, queries, projectRoot, [...allChanged, ...removed], { ...opts, diff });
   }
 
   if (allChanged.length === 0 && removed.length === 0) {
-    if (isSingleton) await stampMetadata(store, queries, projectRoot, [], opts);
+    if (isSingleton) await stampMetadata(store, queries, projectRoot, [], { ...opts, diff });
     return { filesPushed: 0, filesDeleted: removed.length, edgesRestored: 0, unchanged, splitPointsAdded: 0 };
   }
 
@@ -475,7 +476,7 @@ export async function pushGraphToSpanner(opts: {
   //    shards land, and the stamp values are identical across workers.
   if (isSingleton) {
     clearPublishedDirtySet(raw, diff);
-    await stampMetadata(store, queries, projectRoot, [...allChanged, ...removed], opts);
+    await stampMetadata(store, queries, projectRoot, [...allChanged, ...removed], { ...opts, diff });
   }
 
   // filesDeleted reports files REMOVED FROM DISK — a user fact. Changed
@@ -860,7 +861,7 @@ export async function stampMetadata(
     if (key === 'git_revision' || key === 'git_inputs' || key === 'git_frameworks') continue;
     if (key === 'push_manifest_job' || key.startsWith('writer_epoch:')) continue;
     if (key === 'push_dirty_files' || key === 'push_dirty_deleted' || key === 'resolution_inputs') continue; // Local work queues.
-    if (key.startsWith('agg_') || key === 'publication_id') continue;
+    if (key.startsWith('agg_') || key === 'publication_id' || key === 'clean_git_base') continue;
     await store.setMetadata(key, value);
   }
   await store.setMetadata('schema_version', String(SPANNER_GRAPH_SCHEMA_VERSION));
@@ -868,6 +869,9 @@ export async function stampMetadata(
   await store.setMetadata('store_source', shouldStoreSource(projectRoot, opts?.storeSource) ? '1' : '0');
   const head = opts?.git?.sha ?? gitHead(projectRoot);
   if (head) await store.setMetadata('indexed_commit_sha', head);
+  const clean = head && !opts?.git && opts?.diff && !opts.diff.paths &&
+    cleanCheckout(projectRoot, opts.diff.localByPath.values());
+  await store.setMetadata('clean_git_base', clean && clean === head ? clean : '');
   // Per-graph aggregate constants, precomputed from the LOCAL graph (the
   // reference implementation) so attached readers never run the expensive
   // server-side aggregates: the dominant-file self-join alone measured 41s
