@@ -1,0 +1,686 @@
+{
+  "config": {
+    "node": "v24.24.0",
+    "grpc": "1.14.4",
+    "candidate": "ba4dda44368fba66b27d10fef0edf73a2da57e7ccedf3b402b25eacae777c86e",
+    "boundaries": [
+      "start",
+      "sdk",
+      "grpc",
+      "write",
+      "headers",
+      "firstData",
+      "firstResult",
+      "finish",
+      "sdkReturn",
+      "apiReturn"
+    ],
+    "specs": {
+      "zod.base": {
+        "op": "outgoing",
+        "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+        "count": 1,
+        "results": "a6ec606d2e26c71b4e9d3125c36bdbc39e9e30a5027618b3029ef48fbd3d9805",
+        "sqlHash": "d6b5b5f9703caf1ff8a2d5d53c16687cfd291ba2ed8c7c61658d7c1b7e3ad942"
+      },
+      "zod.candidate": {
+        "op": "outgoing",
+        "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+        "count": 1,
+        "results": "a6ec606d2e26c71b4e9d3125c36bdbc39e9e30a5027618b3029ef48fbd3d9805",
+        "sqlHash": "d6b5b5f9703caf1ff8a2d5d53c16687cfd291ba2ed8c7c61658d7c1b7e3ad942"
+      },
+      "guava.base": {
+        "op": "callers",
+        "revision": "5e4996d32b1dc3f9b009606376045442d7666649",
+        "count": 1,
+        "results": "3090e410cbdef502a4f8157c2b2578dde0f54f69ca4aaa73c0f058db1efcbe6b",
+        "sqlHash": "d85514aa9e09ec24318cb8b6c7f434c0b5b34926d70c5531612094971c80c7f8"
+      },
+      "guava.candidate": {
+        "op": "callers",
+        "revision": "5e4996d32b1dc3f9b009606376045442d7666649",
+        "count": 1,
+        "results": "3090e410cbdef502a4f8157c2b2578dde0f54f69ca4aaa73c0f058db1efcbe6b",
+        "sqlHash": "d85514aa9e09ec24318cb8b6c7f434c0b5b34926d70c5531612094971c80c7f8"
+      }
+    },
+    "control": "20bae45296af517ed6662c68e80d5fa35c8ea7a8e8a73427a732ff8eb464228a"
+  },
+  "zod.base": {
+    "n": 100,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.07349,
+        "p95": 0.22603,
+        "max": 1.14441,
+        "mean": 0.12886,
+        "fractionOfSum": 0.00331,
+        "fractionOfSlowest5pct": 0.00087
+      },
+      "sdk-grpc": {
+        "median": 0.78325,
+        "p95": 3.15275,
+        "max": 10.88312,
+        "mean": 1.19458,
+        "fractionOfSum": 0.03068,
+        "fractionOfSlowest5pct": 0.01092
+      },
+      "grpc-write": {
+        "median": 0.6412,
+        "p95": 2.28557,
+        "max": 6.50936,
+        "mean": 0.9745,
+        "fractionOfSum": 0.02503,
+        "fractionOfSlowest5pct": 0.00537
+      },
+      "write-headers": {
+        "median": 30.44952,
+        "p95": 52.84402,
+        "max": 124.68008,
+        "mean": 33.8037,
+        "fractionOfSum": 0.86816,
+        "fractionOfSlowest5pct": 0.7468
+      },
+      "headers-firstData": {
+        "median": 0.20434,
+        "p95": 0.81823,
+        "max": 3.64927,
+        "mean": 0.32741,
+        "fractionOfSum": 0.00841,
+        "fractionOfSlowest5pct": 0.00716
+      },
+      "firstData-firstResult": {
+        "median": 0.26555,
+        "p95": 1.14299,
+        "max": 2.89021,
+        "mean": 0.40193,
+        "fractionOfSum": 0.01032,
+        "fractionOfSlowest5pct": 0.00826
+      },
+      "firstResult-finish": {
+        "median": 0.36736,
+        "p95": 1.04853,
+        "max": 5.74812,
+        "mean": 0.5275,
+        "fractionOfSum": 0.01355,
+        "fractionOfSlowest5pct": 0.00667
+      },
+      "finish-sdkReturn": {
+        "median": 0.53305,
+        "p95": 2.98827,
+        "max": 63.3149,
+        "mean": 1.4009,
+        "fractionOfSum": 0.03598,
+        "fractionOfSlowest5pct": 0.18726
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.051,
+        "p95": 0.25738,
+        "max": 9.45023,
+        "mean": 0.17792,
+        "fractionOfSum": 0.00457,
+        "fractionOfSlowest5pct": 0.02668
+      },
+      "sdk-write": {
+        "median": 1.49018,
+        "p95": 6.78382,
+        "max": 14.49285,
+        "mean": 2.16908,
+        "fractionOfSum": 0.05571,
+        "fractionOfSlowest5pct": 0.01629
+      },
+      "write-firstData": {
+        "median": 30.6969,
+        "p95": 53.48316,
+        "max": 124.84083,
+        "mean": 34.13111,
+        "fractionOfSum": 0.87657,
+        "fractionOfSlowest5pct": 0.75396
+      },
+      "firstData-finish": {
+        "median": 0.6581,
+        "p95": 2.14322,
+        "max": 7.62876,
+        "mean": 0.92943,
+        "fractionOfSum": 0.02387,
+        "fractionOfSlowest5pct": 0.01494
+      },
+      "sdk-sdkReturn": {
+        "median": 34.12332,
+        "p95": 60.31362,
+        "max": 128.94825,
+        "mean": 38.63052,
+        "fractionOfSum": 0.99212,
+        "fractionOfSlowest5pct": 0.97245
+      },
+      "start-apiReturn": {
+        "median": 34.34571,
+        "p95": 61.36135,
+        "max": 129.79468,
+        "mean": 38.9373,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 28.8365,
+      "p95": 48.77,
+      "max": 123.724,
+      "mean": 32.06139
+    },
+    "handlerTotalMs": {
+      "median": 29.1315,
+      "p95": 50.668,
+      "max": 124.06,
+      "mean": 32.43519
+    },
+    "clientCpuMs": {
+      "median": 5.394,
+      "p95": 16.058,
+      "max": 71.106,
+      "mean": 7.63
+    },
+    "activeMs": {
+      "median": 4.51963,
+      "p95": 14.62721,
+      "max": 81.20794,
+      "mean": 6.76206
+    },
+    "idleMs": {
+      "median": 29.53754,
+      "p95": 51.13187,
+      "max": 123.67978,
+      "mean": 32.67259
+    },
+    "maxTickMs": {
+      "median": 2.11558,
+      "p95": 5.93101,
+      "max": 58.72026,
+      "mean": 3.70856
+    }
+  },
+  "zod.candidate": {
+    "n": 100,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.08079,
+        "p95": 0.66798,
+        "max": 2.82939,
+        "mean": 0.18035,
+        "fractionOfSum": 0.00454,
+        "fractionOfSlowest5pct": 0.00226
+      },
+      "sdk-grpc": {
+        "median": 0.76297,
+        "p95": 3.40505,
+        "max": 5.78476,
+        "mean": 1.08959,
+        "fractionOfSum": 0.02741,
+        "fractionOfSlowest5pct": 0.02172
+      },
+      "grpc-write": {
+        "median": 0.59702,
+        "p95": 2.16895,
+        "max": 117.08939,
+        "mean": 2.04168,
+        "fractionOfSum": 0.05137,
+        "fractionOfSlowest5pct": 0.24831
+      },
+      "write-headers": {
+        "median": 29.71874,
+        "p95": 53.19484,
+        "max": 130.63784,
+        "mean": 33.67836,
+        "fractionOfSum": 0.84734,
+        "fractionOfSlowest5pct": 0.60912
+      },
+      "headers-firstData": {
+        "median": 0.20796,
+        "p95": 0.73151,
+        "max": 12.82772,
+        "mean": 0.41809,
+        "fractionOfSum": 0.01052,
+        "fractionOfSlowest5pct": 0.02654
+      },
+      "firstData-firstResult": {
+        "median": 0.24631,
+        "p95": 0.69451,
+        "max": 15.69033,
+        "mean": 0.56665,
+        "fractionOfSum": 0.01426,
+        "fractionOfSlowest5pct": 0.03432
+      },
+      "firstResult-finish": {
+        "median": 0.3678,
+        "p95": 0.93611,
+        "max": 10.10815,
+        "mean": 0.58038,
+        "fractionOfSum": 0.0146,
+        "fractionOfSlowest5pct": 0.02516
+      },
+      "finish-sdkReturn": {
+        "median": 0.53472,
+        "p95": 1.9833,
+        "max": 8.43891,
+        "mean": 0.78264,
+        "fractionOfSum": 0.01969,
+        "fractionOfSlowest5pct": 0.02355
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.05559,
+        "p95": 0.31441,
+        "max": 27.70361,
+        "mean": 0.4083,
+        "fractionOfSum": 0.01027,
+        "fractionOfSlowest5pct": 0.00903
+      },
+      "sdk-write": {
+        "median": 1.38134,
+        "p95": 4.88488,
+        "max": 121.86493,
+        "mean": 3.13127,
+        "fractionOfSum": 0.07878,
+        "fractionOfSlowest5pct": 0.27003
+      },
+      "write-firstData": {
+        "median": 29.8793,
+        "p95": 53.35437,
+        "max": 143.46556,
+        "mean": 34.09645,
+        "fractionOfSum": 0.85786,
+        "fractionOfSlowest5pct": 0.63566
+      },
+      "firstData-finish": {
+        "median": 0.66584,
+        "p95": 1.87457,
+        "max": 25.79848,
+        "mean": 1.14704,
+        "fractionOfSum": 0.02886,
+        "fractionOfSlowest5pct": 0.05947
+      },
+      "sdk-sdkReturn": {
+        "median": 32.96436,
+        "p95": 55.8904,
+        "max": 204.18537,
+        "mean": 39.1574,
+        "fractionOfSum": 0.98519,
+        "fractionOfSlowest5pct": 0.98872
+      },
+      "start-apiReturn": {
+        "median": 33.54983,
+        "p95": 60.06553,
+        "max": 205.04768,
+        "mean": 39.74605,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 28.134,
+      "p95": 45.178,
+      "max": 118.376,
+      "mean": 31.51683
+    },
+    "handlerTotalMs": {
+      "median": 28.537,
+      "p95": 45.879,
+      "max": 122.846,
+      "mean": 31.93775
+    },
+    "clientCpuMs": {
+      "median": 5.498,
+      "p95": 15.043,
+      "max": 139.907,
+      "mean": 8.74504
+    },
+    "activeMs": {
+      "median": 4.72479,
+      "p95": 14.37813,
+      "max": 140.32602,
+      "mean": 7.87336
+    },
+    "idleMs": {
+      "median": 28.60912,
+      "p95": 45.52372,
+      "max": 118.68783,
+      "mean": 32.31877
+    },
+    "maxTickMs": {
+      "median": 2.20877,
+      "p95": 7.79469,
+      "max": 54.29657,
+      "mean": 3.3854
+    }
+  },
+  "guava.base": {
+    "n": 100,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.07301,
+        "p95": 0.36923,
+        "max": 3.56079,
+        "mean": 0.16104,
+        "fractionOfSum": 0.00428,
+        "fractionOfSlowest5pct": 0.01559
+      },
+      "sdk-grpc": {
+        "median": 0.7877,
+        "p95": 2.40609,
+        "max": 12.85574,
+        "mean": 1.11618,
+        "fractionOfSum": 0.02969,
+        "fractionOfSlowest5pct": 0.05456
+      },
+      "grpc-write": {
+        "median": 0.61265,
+        "p95": 3.08363,
+        "max": 11.08546,
+        "mean": 1.04041,
+        "fractionOfSum": 0.02768,
+        "fractionOfSlowest5pct": 0.0494
+      },
+      "write-headers": {
+        "median": 29.77285,
+        "p95": 49.1561,
+        "max": 211.89292,
+        "mean": 33.07395,
+        "fractionOfSum": 0.8798,
+        "fractionOfSlowest5pct": 0.81907
+      },
+      "headers-firstData": {
+        "median": 0.19807,
+        "p95": 0.57499,
+        "max": 5.63724,
+        "mean": 0.31317,
+        "fractionOfSum": 0.00833,
+        "fractionOfSlowest5pct": 0.01621
+      },
+      "firstData-firstResult": {
+        "median": 0.25559,
+        "p95": 0.89313,
+        "max": 4.82969,
+        "mean": 0.39125,
+        "fractionOfSum": 0.01041,
+        "fractionOfSlowest5pct": 0.01406
+      },
+      "firstResult-finish": {
+        "median": 0.36603,
+        "p95": 1.8679,
+        "max": 8.34198,
+        "mean": 0.61699,
+        "fractionOfSum": 0.01641,
+        "fractionOfSlowest5pct": 0.01395
+      },
+      "finish-sdkReturn": {
+        "median": 0.55027,
+        "p95": 2.4565,
+        "max": 9.32692,
+        "mean": 0.84082,
+        "fractionOfSum": 0.02237,
+        "fractionOfSlowest5pct": 0.01626
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.01826,
+        "p95": 0.05197,
+        "max": 0.92806,
+        "mean": 0.03857,
+        "fractionOfSum": 0.00103,
+        "fractionOfSlowest5pct": 0.00089
+      },
+      "sdk-write": {
+        "median": 1.49877,
+        "p95": 4.80398,
+        "max": 16.93454,
+        "mean": 2.15659,
+        "fractionOfSum": 0.05737,
+        "fractionOfSlowest5pct": 0.10396
+      },
+      "write-firstData": {
+        "median": 29.95582,
+        "p95": 49.55352,
+        "max": 217.53016,
+        "mean": 33.38713,
+        "fractionOfSum": 0.88814,
+        "fractionOfSlowest5pct": 0.83528
+      },
+      "firstData-finish": {
+        "median": 0.65746,
+        "p95": 3.06693,
+        "max": 9.54606,
+        "mean": 1.00824,
+        "fractionOfSum": 0.02682,
+        "fractionOfSlowest5pct": 0.02802
+      },
+      "sdk-sdkReturn": {
+        "median": 33.83852,
+        "p95": 61.55313,
+        "max": 245.47957,
+        "mean": 37.39278,
+        "fractionOfSum": 0.99469,
+        "fractionOfSlowest5pct": 0.98352
+      },
+      "start-apiReturn": {
+        "median": 33.93745,
+        "p95": 61.90632,
+        "max": 247.11005,
+        "mean": 37.59238,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 28.375,
+      "p95": 46.917,
+      "max": 204.562,
+      "mean": 31.38957
+    },
+    "handlerTotalMs": {
+      "median": 28.813,
+      "p95": 47.33,
+      "max": 210.352,
+      "mean": 31.81859
+    },
+    "clientCpuMs": {
+      "median": 5.606,
+      "p95": 14.746,
+      "max": 62.898,
+      "mean": 7.3079
+    },
+    "activeMs": {
+      "median": 4.65312,
+      "p95": 12.19096,
+      "max": 54.38117,
+      "mean": 6.23491
+    },
+    "idleMs": {
+      "median": 28.87749,
+      "p95": 47.48898,
+      "max": 193.05918,
+      "mean": 31.98847
+    },
+    "maxTickMs": {
+      "median": 2.12992,
+      "p95": 7.0656,
+      "max": 16.55603,
+      "mean": 2.77151
+    }
+  },
+  "guava.candidate": {
+    "n": 100,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.08993,
+        "p95": 0.33244,
+        "max": 0.87272,
+        "mean": 0.13284,
+        "fractionOfSum": 0.0034,
+        "fractionOfSlowest5pct": 0.00064
+      },
+      "sdk-grpc": {
+        "median": 0.756,
+        "p95": 3.19436,
+        "max": 7.82841,
+        "mean": 1.12754,
+        "fractionOfSum": 0.02885,
+        "fractionOfSlowest5pct": 0.0148
+      },
+      "grpc-write": {
+        "median": 0.6456,
+        "p95": 1.82945,
+        "max": 4.81264,
+        "mean": 0.84982,
+        "fractionOfSum": 0.02174,
+        "fractionOfSlowest5pct": 0.01463
+      },
+      "write-headers": {
+        "median": 29.65378,
+        "p95": 55.79467,
+        "max": 187.3889,
+        "mean": 33.5955,
+        "fractionOfSum": 0.85951,
+        "fractionOfSlowest5pct": 0.64097
+      },
+      "headers-firstData": {
+        "median": 0.18664,
+        "p95": 0.73932,
+        "max": 38.83407,
+        "mean": 0.78393,
+        "fractionOfSum": 0.02006,
+        "fractionOfSlowest5pct": 0.09726
+      },
+      "firstData-firstResult": {
+        "median": 0.25331,
+        "p95": 0.67341,
+        "max": 29.70985,
+        "mean": 0.71547,
+        "fractionOfSum": 0.0183,
+        "fractionOfSlowest5pct": 0.08249
+      },
+      "firstResult-finish": {
+        "median": 0.37707,
+        "p95": 1.28336,
+        "max": 49.23108,
+        "mean": 1.00407,
+        "fractionOfSum": 0.02569,
+        "fractionOfSlowest5pct": 0.11121
+      },
+      "finish-sdkReturn": {
+        "median": 0.53021,
+        "p95": 1.41803,
+        "max": 10.91954,
+        "mean": 0.80579,
+        "fractionOfSum": 0.02062,
+        "fractionOfSlowest5pct": 0.03536
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.01947,
+        "p95": 0.14237,
+        "max": 3.08778,
+        "mean": 0.07196,
+        "fractionOfSum": 0.00184,
+        "fractionOfSlowest5pct": 0.00263
+      },
+      "sdk-write": {
+        "median": 1.45308,
+        "p95": 4.13439,
+        "max": 12.52357,
+        "mean": 1.97736,
+        "fractionOfSum": 0.05059,
+        "fractionOfSlowest5pct": 0.02943
+      },
+      "write-firstData": {
+        "median": 29.99231,
+        "p95": 55.97151,
+        "max": 197.90515,
+        "mean": 34.37943,
+        "fractionOfSum": 0.87956,
+        "fractionOfSlowest5pct": 0.73823
+      },
+      "firstData-finish": {
+        "median": 0.65911,
+        "p95": 1.62528,
+        "max": 78.94093,
+        "mean": 1.71954,
+        "fractionOfSum": 0.04399,
+        "fractionOfSlowest5pct": 0.19371
+      },
+      "sdk-sdkReturn": {
+        "median": 32.71529,
+        "p95": 62.98112,
+        "max": 225.92817,
+        "mean": 38.88213,
+        "fractionOfSum": 0.99476,
+        "fractionOfSlowest5pct": 0.99673
+      },
+      "start-apiReturn": {
+        "median": 32.94698,
+        "p95": 63.08491,
+        "max": 226.97722,
+        "mean": 39.08693,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 28.2575,
+      "p95": 52.765,
+      "max": 163.759,
+      "mean": 31.67613
+    },
+    "handlerTotalMs": {
+      "median": 28.509,
+      "p95": 53.094,
+      "max": 167.361,
+      "mean": 32.09753
+    },
+    "clientCpuMs": {
+      "median": 5.191,
+      "p95": 19.043,
+      "max": 143.938,
+      "mean": 8.69407
+    },
+    "activeMs": {
+      "median": 4.55884,
+      "p95": 16.19312,
+      "max": 143.35774,
+      "mean": 8.13575
+    },
+    "idleMs": {
+      "median": 28.79838,
+      "p95": 53.50392,
+      "max": 118.00577,
+      "mean": 31.46312
+    },
+    "maxTickMs": {
+      "median": 2.0951,
+      "p95": 8.47872,
+      "max": 135.65952,
+      "mean": 4.59993
+    }
+  }
+}

@@ -1,0 +1,1189 @@
+[
+  {
+    "folder": "work/case0",
+    "version": "7.18.3",
+    "before": {
+      "tsc_ms": 985.53,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1120.78,
+      "diagnostics": []
+    },
+    "status": "clean"
+  },
+  {
+    "folder": "work/case0",
+    "version": "9.1.1",
+    "before": {
+      "tsc_ms": 985.53,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 986.72,
+      "diagnostics": [
+        {
+          "file": "src/index.ts",
+          "line": 207,
+          "column": 35,
+          "code": 2507,
+          "message": "Type 'typeof import(\"node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 229,
+          "column": 36,
+          "code": 2507,
+          "message": "Type 'typeof import(\"node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 234,
+          "column": 24,
+          "code": 7006,
+          "message": "Parameter 'a' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 486,
+          "column": 35,
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ChildrenCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 491,
+          "column": 20,
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ChildrenCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 1605,
+          "column": 39,
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ResolveCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 1610,
+          "column": 24,
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ResolveCache'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case0-fixed",
+    "version": "9.1.1",
+    "before": {
+      "tsc_ms": 2005.94,
+      "diagnostics": [
+        {
+          "file": "src/index.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2616,
+          "message": "'LRUCache' can only be imported by using 'import LRUCache = require(\"lru-cache\")' or a default import."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 234,
+          "column": 24,
+          "code": 7006,
+          "message": "Parameter 'a' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 486,
+          "column": 35,
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ChildrenCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 491,
+          "column": 20,
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ChildrenCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 1605,
+          "column": 39,
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ResolveCache'."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 1610,
+          "column": 24,
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ResolveCache'."
+        }
+      ]
+    },
+    "after": {
+      "tsc_ms": 1653.6,
+      "diagnostics": []
+    },
+    "status": "unknown"
+  },
+  {
+    "folder": "work/case1",
+    "version": "9.1.1",
+    "before": {
+      "tsc_ms": 1389.65,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1267.42,
+      "diagnostics": []
+    },
+    "status": "clean"
+  },
+  {
+    "folder": "work/case2",
+    "version": "5.0.0",
+    "before": {
+      "tsc_ms": 1239.02,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1766.1,
+      "diagnostics": [
+        {
+          "file": "src/index.ts",
+          "line": 2236,
+          "column": 13,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2239,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2240,
+          "column": 48,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2241,
+          "column": 30,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2242,
+          "column": 37,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2246,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2250,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2254,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2254,
+          "column": 25,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2258,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2258,
+          "column": 25,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2271,
+          "column": 25,
+          "code": 2351,
+          "message": "This expression is not constructable.\n  Type 'typeof import(\"node_modules/minipass/index\")' has no construct signatures."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2348,
+          "column": 23,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2348,
+          "column": 42,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2360,
+          "column": 17,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2363,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2364,
+          "column": 52,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2365,
+          "column": 34,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2366,
+          "column": 41,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2370,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2374,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2378,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2378,
+          "column": 25,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2382,
+          "column": 6,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2382,
+          "column": 25,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2395,
+          "column": 25,
+          "code": 2351,
+          "message": "This expression is not constructable.\n  Type 'typeof import(\"node_modules/minipass/index\")' has no construct signatures."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2436,
+          "column": 23,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        },
+        {
+          "file": "src/index.ts",
+          "line": 2436,
+          "column": 42,
+          "code": 2709,
+          "message": "Cannot use namespace 'Minipass' as a type."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.3",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 3750.13,
+      "diagnostics": []
+    },
+    "status": "clean"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.4",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1429.27,
+      "diagnostics": []
+    },
+    "status": "clean"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.5",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1284.85,
+      "diagnostics": [
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5,
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.6",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1493.73,
+      "diagnostics": [
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5,
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.7",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 4346.01,
+      "diagnostics": [
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5,
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.8",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1810.5,
+      "diagnostics": [
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5,
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.24.4",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 1642.33,
+      "diagnostics": [
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 11,
+          "column": 5,
+          "code": 4104,
+          "message": "The type 'EnumValues<string>' is 'readonly' and cannot be assigned to the mutable type 'string[]'."
+        },
+        {
+          "file": "src/parsers/string.ts",
+          "line": 263,
+          "column": 30,
+          "code": 2345,
+          "message": "Argument of type '{ kind: \"jwt\"; alg?: string | undefined; message?: string | undefined; } | { kind: \"cidr\"; version?: IpVersion | undefined; message?: string | undefined; } | { kind: \"base64url\"; message?: string | undefined; }' is not assignable to parameter of type 'never'.\n  Type '{ kind: \"jwt\"; alg?: string | undefined; message?: string | undefined; }' is not assignable to type 'never'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3",
+    "version": "4.0.0",
+    "before": {
+      "tsc_ms": 2255.33,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 4192.29,
+      "diagnostics": [
+        {
+          "file": "src/Options.ts",
+          "line": 1,
+          "column": 21,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodTypeDef'. Did you mean 'ZodType'?"
+        },
+        {
+          "file": "src/Refs.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodTypeDef'. Did you mean 'ZodType'?"
+        },
+        {
+          "file": "src/parseDef.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodFirstPartyTypeKind'. Did you mean to use 'import ZodFirstPartyTypeKind from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parseDef.ts",
+          "line": 1,
+          "column": 33,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodTypeDef'. Did you mean 'ZodType'?"
+        },
+        {
+          "file": "src/parseDef.ts",
+          "line": 239,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type 'ZodFirstPartyTypeKind' is not assignable to parameter of type 'never'."
+        },
+        {
+          "file": "src/parsers/array.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodArrayDef'. Did you mean 'ZodArray'?"
+        },
+        {
+          "file": "src/parsers/array.ts",
+          "line": 1,
+          "column": 23,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodFirstPartyTypeKind'. Did you mean to use 'import ZodFirstPartyTypeKind from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/bigint.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodBigIntDef'. Did you mean 'ZodBigInt'?"
+        },
+        {
+          "file": "src/parsers/branded.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodBrandedDef'. Did you mean to use 'import ZodBrandedDef from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/catch.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodCatchDef'. Did you mean 'ZodCatch'?"
+        },
+        {
+          "file": "src/parsers/date.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodDateDef'. Did you mean 'ZodDate'?"
+        },
+        {
+          "file": "src/parsers/default.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodDefaultDef'. Did you mean 'ZodDefault'?"
+        },
+        {
+          "file": "src/parsers/effects.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodEffectsDef'. Did you mean to use 'import ZodEffectsDef from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/enum.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodEnumDef'. Did you mean 'ZodEnum'?"
+        },
+        {
+          "file": "src/parsers/intersection.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodIntersectionDef'. Did you mean 'ZodIntersection'?"
+        },
+        {
+          "file": "src/parsers/literal.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodLiteralDef'. Did you mean 'ZodLiteral'?"
+        },
+        {
+          "file": "src/parsers/map.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodMapDef'. Did you mean 'ZodMap'?"
+        },
+        {
+          "file": "src/parsers/nativeEnum.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodNativeEnumDef'. Did you mean to use 'import ZodNativeEnumDef from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/nullable.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodNullableDef'. Did you mean 'ZodNullable'?"
+        },
+        {
+          "file": "src/parsers/number.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodNumberDef'. Did you mean 'ZodNumber'?"
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodObjectDef'. Did you mean 'ZodObject'?"
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 41,
+          "column": 38,
+          "code": 18047,
+          "message": "'propDef' is possibly 'null'."
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 41,
+          "column": 46,
+          "code": 2339,
+          "message": "Property '_def' does not exist on type '{}'."
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 42,
+          "column": 36,
+          "code": 18047,
+          "message": "'propDef' is possibly 'null'."
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 42,
+          "column": 44,
+          "code": 2339,
+          "message": "Property '_def' does not exist on type '{}'."
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 50,
+          "column": 21,
+          "code": 18047,
+          "message": "'propDef' is possibly 'null'."
+        },
+        {
+          "file": "src/parsers/object.ts",
+          "line": 50,
+          "column": 29,
+          "code": 2339,
+          "message": "Property 'isOptional' does not exist on type '{}'."
+        },
+        {
+          "file": "src/parsers/optional.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodOptionalDef'. Did you mean 'ZodOptional'?"
+        },
+        {
+          "file": "src/parsers/pipeline.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodPipelineDef'. Did you mean to use 'import ZodPipelineDef from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/promise.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodPromiseDef'. Did you mean 'ZodPromise'?"
+        },
+        {
+          "file": "src/parsers/readonly.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodReadonlyDef'. Did you mean 'ZodReadonly'?"
+        },
+        {
+          "file": "src/parsers/record.ts",
+          "line": 2,
+          "column": 3,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodFirstPartyTypeKind'. Did you mean to use 'import ZodFirstPartyTypeKind from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/record.ts",
+          "line": 3,
+          "column": 3,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodMapDef'. Did you mean 'ZodMap'?"
+        },
+        {
+          "file": "src/parsers/record.ts",
+          "line": 4,
+          "column": 3,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodRecordDef'. Did you mean 'ZodRecord'?"
+        },
+        {
+          "file": "src/parsers/set.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodSetDef'. Did you mean 'ZodSet'?"
+        },
+        {
+          "file": "src/parsers/string.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodStringDef'. Did you mean 'ZodString'?"
+        },
+        {
+          "file": "src/parsers/string.ts",
+          "line": 263,
+          "column": 30,
+          "code": 2345,
+          "message": "Argument of type 'any' is not assignable to parameter of type 'never'."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 1,
+          "column": 10,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodTupleDef'. Did you mean 'ZodTuple'?"
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 1,
+          "column": 23,
+          "code": 2614,
+          "message": "Module '\"zod\"' has no exported member 'ZodTupleItems'. Did you mean to use 'import ZodTupleItems from \"zod\"' instead?"
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 27,
+          "column": 15,
+          "code": 7006,
+          "message": "Parameter 'x' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 27,
+          "column": 18,
+          "code": 7006,
+          "message": "Parameter 'i' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 34,
+          "column": 36,
+          "code": 7006,
+          "message": "Parameter 'x' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 48,
+          "column": 15,
+          "code": 7006,
+          "message": "Parameter 'x' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 48,
+          "column": 18,
+          "code": 7006,
+          "message": "Parameter 'i' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/tuple.ts",
+          "line": 55,
+          "column": 36,
+          "code": 7006,
+          "message": "Parameter 'x' implicitly has an 'any' type."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 2,
+          "column": 3,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodDiscriminatedUnionDef'. Did you mean 'ZodDiscriminatedUnion'?"
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 3,
+          "column": 3,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodLiteralDef'. Did you mean 'ZodLiteral'?"
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 5,
+          "column": 3,
+          "code": 2724,
+          "message": "'\"zod\"' has no exported member named 'ZodUnionDef'. Did you mean 'ZodUnion'?"
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 51,
+          "column": 16,
+          "code": 2339,
+          "message": "Property 'typeName' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 58,
+          "column": 45,
+          "code": 2339,
+          "message": "Property 'typeName' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 66,
+          "column": 33,
+          "code": 2339,
+          "message": "Property 'typeName' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 100,
+          "column": 40,
+          "code": 2339,
+          "message": "Property 'value' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 100,
+          "column": 71,
+          "code": 2339,
+          "message": "Property 'value' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 106,
+          "column": 42,
+          "code": 2339,
+          "message": "Property 'typeName' does not exist on type '$ZodTypeDef'."
+        },
+        {
+          "file": "src/parsers/union.ts",
+          "line": 112,
+          "column": 21,
+          "code": 2339,
+          "message": "Property 'values' does not exist on type '$ZodTypeDef'."
+        }
+      ]
+    },
+    "status": "regression"
+  },
+  {
+    "folder": "work/case3-fixed",
+    "version": "3.23.5",
+    "before": {
+      "tsc_ms": 2575.89,
+      "diagnostics": []
+    },
+    "after": {
+      "tsc_ms": 3727.08,
+      "diagnostics": []
+    },
+    "status": "clean"
+  },
+  {
+    "folder": "work/case4",
+    "version": "3.24.4",
+    "before": {
+      "tsc_ms": 4207.01,
+      "diagnostics": [
+        {
+          "file": "node_modules/@types/node/buffer.d.ts",
+          "line": 646,
+          "column": 19,
+          "code": 2430,
+          "message": "Interface 'Buffer' incorrectly extends interface 'Uint8Array<ArrayBufferLike>'.\n  The types of 'slice(...).buffer' are incompatible between these types.\n    Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n      Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 56,
+          "column": 66,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 238,
+          "column": 49,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        }
+      ]
+    },
+    "after": {
+      "tsc_ms": 3264.33,
+      "diagnostics": [
+        {
+          "file": "node_modules/@types/node/buffer.d.ts",
+          "line": 646,
+          "column": 19,
+          "code": 2430,
+          "message": "Interface 'Buffer' incorrectly extends interface 'Uint8Array<ArrayBufferLike>'.\n  The types of 'slice(...).buffer' are incompatible between these types.\n    Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n      Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 56,
+          "column": 66,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 238,
+          "column": 49,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        }
+      ]
+    },
+    "status": "unknown"
+  },
+  {
+    "folder": "work/case4",
+    "version": "4.0.0",
+    "before": {
+      "tsc_ms": 4207.01,
+      "diagnostics": [
+        {
+          "file": "node_modules/@types/node/buffer.d.ts",
+          "line": 646,
+          "column": 19,
+          "code": 2430,
+          "message": "Interface 'Buffer' incorrectly extends interface 'Uint8Array<ArrayBufferLike>'.\n  The types of 'slice(...).buffer' are incompatible between these types.\n    Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n      Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 56,
+          "column": 66,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 238,
+          "column": 49,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        }
+      ]
+    },
+    "after": {
+      "tsc_ms": 3368.42,
+      "diagnostics": [
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 105,
+          "column": 11,
+          "code": 2353,
+          "message": "Object literal may only specify known properties, and 'path' does not exist in type 'ParseContext<$ZodIssue>'."
+        },
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 215,
+          "column": 8,
+          "code": 2339,
+          "message": "Property 'args' does not exist on type '$ZodFunction<$ZodFunctionArgs, $ZodFunctionOut>'."
+        },
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 216,
+          "column": 19,
+          "code": 7006,
+          "message": "Parameter 'num' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 221,
+          "column": 7,
+          "code": 2578,
+          "message": "Unused '@ts-expect-error' directive."
+        },
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 236,
+          "column": 8,
+          "code": 2339,
+          "message": "Property 'returns' does not exist on type '$ZodFunction<$ZodFunctionArgs, $ZodFunctionOut>'."
+        },
+        {
+          "file": "lib/MessageBuilder.test.ts",
+          "line": 237,
+          "column": 7,
+          "code": 2578,
+          "message": "Unused '@ts-expect-error' directive."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 65,
+          "column": 18,
+          "code": 2339,
+          "message": "Property 'unionErrors' does not exist on type '$ZodIssueInvalidUnion'."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 66,
+          "column": 26,
+          "code": 7006,
+          "message": "Parameter 'acc' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 66,
+          "column": 31,
+          "code": 7006,
+          "message": "Parameter 'zodError' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 68,
+          "column": 17,
+          "code": 7006,
+          "message": "Parameter 'issue' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 87,
+          "column": 39,
+          "code": 2339,
+          "message": "Property 'invalid_arguments' does not exist on type '{ readonly invalid_type: \"invalid_type\"; readonly too_big: \"too_big\"; readonly too_small: \"too_small\"; readonly invalid_format: \"invalid_format\"; readonly not_multiple_of: \"not_multiple_of\"; ... 5 more ...; readonly custom: \"custom\"; }'."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 90,
+          "column": 16,
+          "code": 2339,
+          "message": "Property 'argumentsError' does not exist on type '$ZodIssueInvalidType<unknown> | $ZodIssueTooBig<unknown> | $ZodIssueTooSmall<unknown> | $ZodIssueInvalidStringFormat | ... 5 more ... | $ZodIssueCustom'.\n  Property 'argumentsError' does not exist on type '$ZodIssueInvalidType<unknown>'."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 90,
+          "column": 43,
+          "code": 7006,
+          "message": "Parameter 'issue' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 101,
+          "column": 39,
+          "code": 2339,
+          "message": "Property 'invalid_return_type' does not exist on type '{ readonly invalid_type: \"invalid_type\"; readonly too_big: \"too_big\"; readonly too_small: \"too_small\"; readonly invalid_format: \"invalid_format\"; readonly not_multiple_of: \"not_multiple_of\"; ... 5 more ...; readonly custom: \"custom\"; }'."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 104,
+          "column": 16,
+          "code": 2339,
+          "message": "Property 'returnTypeError' does not exist on type '$ZodIssueInvalidType<unknown> | $ZodIssueTooBig<unknown> | $ZodIssueTooSmall<unknown> | $ZodIssueInvalidStringFormat | ... 5 more ... | $ZodIssueCustom'.\n  Property 'returnTypeError' does not exist on type '$ZodIssueInvalidType<unknown>'."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 104,
+          "column": 44,
+          "code": 7006,
+          "message": "Parameter 'issue' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/MessageBuilder.ts",
+          "line": 125,
+          "column": 45,
+          "code": 2345,
+          "message": "Argument of type 'NonEmptyArray<PropertyKey>' is not assignable to parameter of type 'NonEmptyArray<string | number>'.\n  Type at position 0 in source is not compatible with type at position 0 in target.\n    Type 'PropertyKey' is not assignable to type 'string | number'.\n      Type 'symbol' is not assignable to type 'string | number'."
+        },
+        {
+          "file": "lib/ValidationError.test.ts",
+          "line": 31,
+          "column": 11,
+          "code": 2322,
+          "message": "Type '\"invalid_string\"' is not assignable to type '\"custom\" | \"invalid_type\" | \"unrecognized_keys\" | \"invalid_union\" | \"too_big\" | \"too_small\" | \"invalid_key\" | \"invalid_element\" | \"invalid_value\" | \"invalid_format\" | \"not_multiple_of\"'."
+        },
+        {
+          "file": "lib/errorMap.ts",
+          "line": 4,
+          "column": 14,
+          "code": 2322,
+          "message": "Type '(issue: any, ctx: any) => { message: string; }' is not assignable to type '$ZodErrorMap<$ZodIssue>'.\n  Target signature provides too few arguments. Expected 2 or more, but got 1."
+        },
+        {
+          "file": "lib/errorMap.ts",
+          "line": 4,
+          "column": 43,
+          "code": 7006,
+          "message": "Parameter 'issue' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/errorMap.ts",
+          "line": 4,
+          "column": 50,
+          "code": 7006,
+          "message": "Parameter 'ctx' implicitly has an 'any' type."
+        },
+        {
+          "file": "lib/fromZodError.ts",
+          "line": 40,
+          "column": 30,
+          "code": 2339,
+          "message": "Property 'errors' does not exist on type 'ZodError'."
+        },
+        {
+          "file": "lib/fromZodError.ts",
+          "line": 45,
+          "column": 30,
+          "code": 2345,
+          "message": "Argument of type 'NonEmptyArray<unknown>' is not assignable to parameter of type 'NonEmptyArray<$ZodIssue>'.\n  Type at position 0 in source is not compatible with type at position 0 in target.\n    Type 'unknown' is not assignable to type '$ZodIssue'."
+        },
+        {
+          "file": "lib/isZodErrorLike.test.ts",
+          "line": 21,
+          "column": 9,
+          "code": 2353,
+          "message": "Object literal may only specify known properties, and 'fatal' does not exist in type '$ZodIssueCustom'."
+        },
+        {
+          "file": "node_modules/@types/node/buffer.d.ts",
+          "line": 646,
+          "column": 19,
+          "code": 2430,
+          "message": "Interface 'Buffer' incorrectly extends interface 'Uint8Array<ArrayBufferLike>'.\n  The types of 'slice(...).buffer' are incompatible between these types.\n    Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n      Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 56,
+          "column": 66,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        },
+        {
+          "file": "node_modules/@types/node/fs/promises.d.ts",
+          "line": 238,
+          "column": 49,
+          "code": 2344,
+          "message": "Type 'Buffer' does not satisfy the constraint 'ArrayBufferView'.\n  Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike> | DataView<ArrayBufferLike>'.\n    Type 'Buffer' is not assignable to type 'Uint8Array<ArrayBufferLike>'.\n      The types of 'slice(...).buffer' are incompatible between these types.\n        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n          Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength"
+        }
+      ]
+    },
+    "status": "unknown"
+  }
+]

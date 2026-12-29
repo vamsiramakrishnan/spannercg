@@ -1,0 +1,44 @@
+[
+  {
+    "folder": "work/case4",
+    "checks": 2,
+    "cpu_ms": 12747.397,
+    "wall_ms": 6156.51307
+  },
+  {
+    "folder": "work/case3-fixed",
+    "checks": 1,
+    "cpu_ms": 2751.51,
+    "wall_ms": 1558.2206649999998
+  },
+  {
+    "folder": "work/case3",
+    "checks": 8,
+    "cpu_ms": 19814.592,
+    "wall_ms": 13337.101792
+  },
+  {
+    "folder": "work/case2",
+    "checks": 1,
+    "cpu_ms": 3748.218,
+    "wall_ms": 2951.1090719999993
+  },
+  {
+    "folder": "work/case1",
+    "checks": 1,
+    "cpu_ms": 3684.641,
+    "wall_ms": 3038.9733940000006
+  },
+  {
+    "folder": "work/case0-fixed",
+    "checks": 1,
+    "cpu_ms": 977.846,
+    "wall_ms": 752.2416279999998
+  },
+  {
+    "folder": "work/case0",
+    "checks": 2,
+    "cpu_ms": 6263.047,
+    "wall_ms": 5192.026141999999
+  }
+]

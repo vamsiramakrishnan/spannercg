@@ -1,0 +1,939 @@
+{
+  "overall": {
+    "pairs": 35,
+    "gain": 1.3250864379895069,
+    "base": {
+      "ms": 63058.06211400004,
+      "checkout": 23.079149000017424,
+      "index": 34535.36472499996,
+      "push": 28499.61824000005,
+      "transactions": 120,
+      "walWorkers": 6,
+      "compilerCalls": 29034,
+      "cpuMs": 75719.041,
+      "graphGroups": 69,
+      "registryGroups": 0,
+      "graphRequests": 36,
+      "registryRequests": 0,
+      "plannedBytes": 22216716,
+      "publicationBytes": 22421893,
+      "transactionRetries": 0,
+      "localMs": 34558.44387399998,
+      "pushSdkReads": 211,
+      "gitBytes": 6889215,
+      "blobs": 238,
+      "medianMs": 964.718945999979,
+      "p95Ms": 6273.03897899999,
+      "firstReadMs": 2058.704953000126,
+      "firstReadCpuMs": 957.572,
+      "ingestAndFirstReadMs": 65116.76706700016,
+      "ingestAndFirstReadCpuMs": 76676.613
+    },
+    "candidate": {
+      "ms": 47587.885820999836,
+      "checkout": 18.078967999994347,
+      "index": 38845.74748499996,
+      "push": 8724.05936799988,
+      "transactions": 105,
+      "walWorkers": 6,
+      "compilerCalls": 29034,
+      "cpuMs": 79922.298,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 3382709,
+      "publicationBytes": 3488621,
+      "transactionRetries": 0,
+      "localMs": 38863.82645299996,
+      "pushSdkReads": 196,
+      "gitBytes": 6889215,
+      "blobs": 238,
+      "medianMs": 798.5855089999968,
+      "p95Ms": 6230.348364999998,
+      "firstReadMs": 6099.902073000005,
+      "firstReadCpuMs": 5213.795,
+      "ingestAndFirstReadMs": 53687.78789399984,
+      "ingestAndFirstReadCpuMs": 85136.09300000001
+    },
+    "withFirstReadGain": 1.212878563660799,
+    "transport": {
+      "base": {
+        "graphBatchBytes": 19792563,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 2424153,
+        "metadataBytes": 82621,
+        "registryTxnBytes": 122556,
+        "graphTransactions": 44,
+        "registryTransactions": 76,
+        "inlineGraphCommits": 23,
+        "transactionAttempts": 120
+      },
+      "candidate": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 3382709,
+        "metadataBytes": 0,
+        "registryTxnBytes": 105912,
+        "graphTransactions": 35,
+        "registryTransactions": 70,
+        "inlineGraphCommits": 35,
+        "transactionAttempts": 105
+      }
+    },
+    "tables": {
+      "base": {
+        "pool_nodes.insertOrUpdate": 2807,
+        "pool_name_segment_vocab.insertOrUpdate": 5789,
+        "pool_unresolved_refs.insertOrUpdate": 33741,
+        "pool_edges.insertOrUpdate": 7205,
+        "pool_files.insertOrUpdate": 106,
+        "pool_file_contents.insertOrUpdate": 105,
+        "pool_unresolved_refs.delete": 1963,
+        "pool_nodes.update": 628,
+        "pool_edges.delete": 174,
+        "pool_edges.update": 149,
+        "pool_nodes.delete": 55,
+        "pool_files.delete": 9
+      },
+      "candidate": {
+        "pool_graph_segments.insertOrUpdate": 345
+      }
+    },
+    "segments": {
+      "manifestBytes": 129268,
+      "added": 345,
+      "addedBytes": 3340884,
+      "active": 1103,
+      "activeBytes": 7048524,
+      "byType": {
+        "graph": {
+          "active": 356,
+          "added": 100,
+          "bytes": 1334680
+        },
+        "sites": {
+          "active": 356,
+          "added": 106,
+          "bytes": 370540
+        },
+        "body": {
+          "active": 356,
+          "added": 104,
+          "bytes": 1506396
+        }
+      },
+      "manifestOnly": 3,
+      "sharing": {
+        "owners": 356,
+        "prior": 292,
+        "contentChanges": 41,
+        "stableGraph": 255,
+        "stableGraphWithContentChange": 5,
+        "stableSites": 250,
+        "allReused": 250
+      }
+    },
+    "faster": 23,
+    "leaveOneOut": [
+      1.2613961752337883,
+      1.3730271826608018
+    ]
+  },
+  "cold": {
+    "pairs": 6,
+    "gain": 1.5481486256945969,
+    "base": {
+      "ms": 33859.715145999995,
+      "checkout": 5.625786000009612,
+      "index": 17194.70797599999,
+      "push": 16659.38138399999,
+      "transactions": 30,
+      "walWorkers": 6,
+      "compilerCalls": 14500,
+      "cpuMs": 51463.231,
+      "graphGroups": 47,
+      "registryGroups": 0,
+      "graphRequests": 24,
+      "registryRequests": 0,
+      "plannedBytes": 17808416,
+      "publicationBytes": 17852865,
+      "transactionRetries": 0,
+      "localMs": 17200.333762000002,
+      "pushSdkReads": 66,
+      "gitBytes": 4411614,
+      "blobs": 179,
+      "medianMs": 2764.5589340000006,
+      "p95Ms": 17914.845531,
+      "firstReadMs": 357.13150300001325,
+      "firstReadCpuMs": 174.234,
+      "ingestAndFirstReadMs": 34216.84664900001,
+      "ingestAndFirstReadCpuMs": 51637.465000000004
+    },
+    "candidate": {
+      "ms": 21871.101122999993,
+      "checkout": 4.247678000006999,
+      "index": 19544.075569,
+      "push": 2322.7778759999874,
+      "transactions": 18,
+      "walWorkers": 6,
+      "compilerCalls": 14500,
+      "cpuMs": 54755.07,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 1581126,
+      "publicationBytes": 1603957,
+      "transactionRetries": 0,
+      "localMs": 19548.323247000008,
+      "pushSdkReads": 54,
+      "gitBytes": 4411614,
+      "blobs": 179,
+      "medianMs": 1729.6799949999986,
+      "p95Ms": 12611.789476,
+      "firstReadMs": 1223.0267460000032,
+      "firstReadCpuMs": 1182.379,
+      "ingestAndFirstReadMs": 23094.127868999996,
+      "ingestAndFirstReadCpuMs": 55937.449
+    },
+    "withFirstReadGain": 1.4816254089824452,
+    "transport": {
+      "base": {
+        "graphBatchBytes": 17808416,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 0,
+        "metadataBytes": 13947,
+        "registryTxnBytes": 30502,
+        "graphTransactions": 12,
+        "registryTransactions": 18,
+        "inlineGraphCommits": 0,
+        "transactionAttempts": 30
+      },
+      "candidate": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 1581126,
+        "metadataBytes": 0,
+        "registryTxnBytes": 22831,
+        "graphTransactions": 6,
+        "registryTransactions": 12,
+        "inlineGraphCommits": 6,
+        "transactionAttempts": 18
+      }
+    },
+    "tables": {
+      "base": {
+        "pool_nodes.insertOrUpdate": 2593,
+        "pool_name_segment_vocab.insertOrUpdate": 5589,
+        "pool_unresolved_refs.insertOrUpdate": 30265,
+        "pool_edges.insertOrUpdate": 6505,
+        "pool_files.insertOrUpdate": 48,
+        "pool_file_contents.insertOrUpdate": 48
+      },
+      "candidate": {
+        "pool_graph_segments.insertOrUpdate": 150
+      }
+    },
+    "segments": {
+      "manifestBytes": 18652,
+      "added": 150,
+      "addedBytes": 1563780,
+      "active": 150,
+      "activeBytes": 1563780,
+      "byType": {
+        "graph": {
+          "active": 48,
+          "added": 48,
+          "bytes": 640100
+        },
+        "sites": {
+          "active": 48,
+          "added": 48,
+          "bytes": 177576
+        },
+        "body": {
+          "active": 48,
+          "added": 48,
+          "bytes": 727452
+        }
+      },
+      "manifestOnly": 0,
+      "sharing": {
+        "owners": 48,
+        "prior": 0,
+        "contentChanges": 0,
+        "stableGraph": 0,
+        "stableGraphWithContentChange": 0,
+        "stableSites": 0,
+        "allReused": 0
+      }
+    },
+    "faster": 5,
+    "leaveOneOut": [
+      1.422293803498094,
+      1.7220361753528532
+    ]
+  },
+  "updates": {
+    "pairs": 29,
+    "gain": 1.1353809315933256,
+    "base": {
+      "ms": 29198.34696800004,
+      "checkout": 17.453363000007812,
+      "index": 17340.656748999972,
+      "push": 11840.236856000061,
+      "transactions": 90,
+      "walWorkers": 0,
+      "compilerCalls": 14534,
+      "cpuMs": 24255.81,
+      "graphGroups": 22,
+      "registryGroups": 0,
+      "graphRequests": 12,
+      "registryRequests": 0,
+      "plannedBytes": 4408300,
+      "publicationBytes": 4569028,
+      "transactionRetries": 0,
+      "localMs": 17358.11011199998,
+      "pushSdkReads": 145,
+      "gitBytes": 2477601,
+      "blobs": 59,
+      "medianMs": 723.9861819999933,
+      "p95Ms": 2372.6437429999933,
+      "firstReadMs": 1701.5734500001126,
+      "firstReadCpuMs": 783.338,
+      "ingestAndFirstReadMs": 30899.920418000154,
+      "ingestAndFirstReadCpuMs": 25039.148
+    },
+    "candidate": {
+      "ms": 25716.784697999843,
+      "checkout": 13.831289999987348,
+      "index": 19301.671915999963,
+      "push": 6401.281491999893,
+      "transactions": 87,
+      "walWorkers": 0,
+      "compilerCalls": 14534,
+      "cpuMs": 25167.228,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 1801583,
+      "publicationBytes": 1884664,
+      "transactionRetries": 0,
+      "localMs": 19315.50320599995,
+      "pushSdkReads": 142,
+      "gitBytes": 2477601,
+      "blobs": 59,
+      "medianMs": 446.47419399998034,
+      "p95Ms": 2001.7392560000008,
+      "firstReadMs": 4876.875327000002,
+      "firstReadCpuMs": 4031.416,
+      "ingestAndFirstReadMs": 30593.660024999845,
+      "ingestAndFirstReadCpuMs": 29198.644
+    },
+    "withFirstReadGain": 1.0100105836552424,
+    "transport": {
+      "base": {
+        "graphBatchBytes": 1984147,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 2424153,
+        "metadataBytes": 68674,
+        "registryTxnBytes": 92054,
+        "graphTransactions": 32,
+        "registryTransactions": 58,
+        "inlineGraphCommits": 23,
+        "transactionAttempts": 90
+      },
+      "candidate": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 1801583,
+        "metadataBytes": 0,
+        "registryTxnBytes": 83081,
+        "graphTransactions": 29,
+        "registryTransactions": 58,
+        "inlineGraphCommits": 29,
+        "transactionAttempts": 87
+      }
+    },
+    "tables": {
+      "base": {
+        "pool_unresolved_refs.insertOrUpdate": 3476,
+        "pool_files.insertOrUpdate": 58,
+        "pool_file_contents.insertOrUpdate": 57,
+        "pool_unresolved_refs.delete": 1963,
+        "pool_nodes.insertOrUpdate": 214,
+        "pool_name_segment_vocab.insertOrUpdate": 200,
+        "pool_edges.insertOrUpdate": 700,
+        "pool_nodes.update": 628,
+        "pool_edges.delete": 174,
+        "pool_edges.update": 149,
+        "pool_nodes.delete": 55,
+        "pool_files.delete": 9
+      },
+      "candidate": {
+        "pool_graph_segments.insertOrUpdate": 195
+      }
+    },
+    "segments": {
+      "manifestBytes": 110616,
+      "added": 195,
+      "addedBytes": 1777104,
+      "active": 953,
+      "activeBytes": 5484744,
+      "byType": {
+        "graph": {
+          "active": 308,
+          "added": 52,
+          "bytes": 694580
+        },
+        "sites": {
+          "active": 308,
+          "added": 58,
+          "bytes": 192964
+        },
+        "body": {
+          "active": 308,
+          "added": 56,
+          "bytes": 778944
+        }
+      },
+      "manifestOnly": 3,
+      "sharing": {
+        "owners": 308,
+        "prior": 292,
+        "contentChanges": 41,
+        "stableGraph": 255,
+        "stableGraphWithContentChange": 5,
+        "stableSites": 250,
+        "allReused": 250
+      }
+    },
+    "faster": 18,
+    "leaveOneOut": [
+      1.1045914606933465,
+      1.1764751439018408
+    ]
+  },
+  "changed": {
+    "pairs": 26,
+    "gain": 1.14795108993372,
+    "base": {
+      "ms": 28440.460832000055,
+      "checkout": 17.452162000001408,
+      "index": 17000.704062999997,
+      "push": 11422.304607000056,
+      "transactions": 81,
+      "walWorkers": 0,
+      "compilerCalls": 14534,
+      "cpuMs": 23847.334,
+      "graphGroups": 22,
+      "registryGroups": 0,
+      "graphRequests": 12,
+      "registryRequests": 0,
+      "plannedBytes": 4408300,
+      "publicationBytes": 4554511,
+      "transactionRetries": 0,
+      "localMs": 17018.156225,
+      "pushSdkReads": 139,
+      "gitBytes": 2461733,
+      "blobs": 57,
+      "medianMs": 756.071248000022,
+      "p95Ms": 2372.6437429999933,
+      "firstReadMs": 1377.1422130001301,
+      "firstReadCpuMs": 561.569,
+      "ingestAndFirstReadMs": 29817.603045000185,
+      "ingestAndFirstReadCpuMs": 24408.903
+    },
+    "candidate": {
+      "ms": 24774.97611299985,
+      "checkout": 13.829486999995424,
+      "index": 18905.652160999947,
+      "push": 5855.494464999909,
+      "transactions": 78,
+      "walWorkers": 0,
+      "compilerCalls": 14534,
+      "cpuMs": 24578.435,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 1786954,
+      "publicationBytes": 1862622,
+      "transactionRetries": 0,
+      "localMs": 18919.481647999943,
+      "pushSdkReads": 130,
+      "gitBytes": 2461733,
+      "blobs": 57,
+      "medianMs": 686.1224480000092,
+      "p95Ms": 2001.7392560000008,
+      "firstReadMs": 4182.811208999992,
+      "firstReadCpuMs": 3428.473,
+      "ingestAndFirstReadMs": 28957.787321999844,
+      "ingestAndFirstReadCpuMs": 28006.908000000003
+    },
+    "withFirstReadGain": 1.0296920380497139,
+    "transport": {
+      "base": {
+        "graphBatchBytes": 1984147,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 2424153,
+        "metadataBytes": 61327,
+        "registryTxnBytes": 84884,
+        "graphTransactions": 29,
+        "registryTransactions": 52,
+        "inlineGraphCommits": 23,
+        "transactionAttempts": 81
+      },
+      "candidate": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 1786954,
+        "metadataBytes": 0,
+        "registryTxnBytes": 75668,
+        "graphTransactions": 26,
+        "registryTransactions": 52,
+        "inlineGraphCommits": 26,
+        "transactionAttempts": 78
+      }
+    },
+    "tables": {
+      "base": {
+        "pool_unresolved_refs.insertOrUpdate": 3476,
+        "pool_files.insertOrUpdate": 58,
+        "pool_file_contents.insertOrUpdate": 57,
+        "pool_unresolved_refs.delete": 1963,
+        "pool_nodes.insertOrUpdate": 214,
+        "pool_name_segment_vocab.insertOrUpdate": 200,
+        "pool_edges.insertOrUpdate": 700,
+        "pool_nodes.update": 628,
+        "pool_edges.delete": 174,
+        "pool_edges.update": 149,
+        "pool_nodes.delete": 55,
+        "pool_files.delete": 9
+      },
+      "candidate": {
+        "pool_graph_segments.insertOrUpdate": 192
+      }
+    },
+    "segments": {
+      "manifestBytes": 96596,
+      "added": 192,
+      "addedBytes": 1763084,
+      "active": 824,
+      "activeBytes": 4902400,
+      "byType": {
+        "graph": {
+          "active": 266,
+          "added": 52,
+          "bytes": 694580
+        },
+        "sites": {
+          "active": 266,
+          "added": 58,
+          "bytes": 192964
+        },
+        "body": {
+          "active": 266,
+          "added": 56,
+          "bytes": 778944
+        }
+      },
+      "manifestOnly": 0,
+      "sharing": {
+        "owners": 266,
+        "prior": 250,
+        "contentChanges": 41,
+        "stableGraph": 213,
+        "stableGraphWithContentChange": 5,
+        "stableSites": 208,
+        "allReused": 208
+      }
+    },
+    "faster": 17,
+    "leaveOneOut": [
+      1.116465160764211,
+      1.1953554503347177
+    ]
+  },
+  "unchanged": {
+    "pairs": 3,
+    "gain": 0.8047135565237954,
+    "base": {
+      "ms": 757.8861359999864,
+      "checkout": 0.001201000006403774,
+      "index": 339.9526859999751,
+      "push": 417.93224900000496,
+      "transactions": 9,
+      "walWorkers": 0,
+      "compilerCalls": 0,
+      "cpuMs": 408.476,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 0,
+      "publicationBytes": 14517,
+      "transactionRetries": 0,
+      "localMs": 339.9538869999815,
+      "pushSdkReads": 6,
+      "gitBytes": 15868,
+      "blobs": 2,
+      "medianMs": 261.1076870000106,
+      "p95Ms": 300.8437120000017,
+      "firstReadMs": 324.4312369999825,
+      "firstReadCpuMs": 221.769,
+      "ingestAndFirstReadMs": 1082.317372999969,
+      "ingestAndFirstReadCpuMs": 630.245
+    },
+    "candidate": {
+      "ms": 941.8085849999916,
+      "checkout": 0.0018029999919235706,
+      "index": 396.0197550000157,
+      "push": 545.7870269999839,
+      "transactions": 9,
+      "walWorkers": 0,
+      "compilerCalls": 0,
+      "cpuMs": 588.793,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 14629,
+      "publicationBytes": 22042,
+      "transactionRetries": 0,
+      "localMs": 396.02155800000764,
+      "pushSdkReads": 12,
+      "gitBytes": 15868,
+      "blobs": 2,
+      "medianMs": 301.1636690000014,
+      "p95Ms": 446.47419399998034,
+      "firstReadMs": 694.0641180000093,
+      "firstReadCpuMs": 602.943,
+      "ingestAndFirstReadMs": 1635.872703000001,
+      "ingestAndFirstReadCpuMs": 1191.7359999999999
+    },
+    "withFirstReadGain": 0.6616146666028012,
+    "transport": {
+      "base": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 0,
+        "metadataBytes": 7347,
+        "registryTxnBytes": 7170,
+        "graphTransactions": 3,
+        "registryTransactions": 6,
+        "inlineGraphCommits": 0,
+        "transactionAttempts": 9
+      },
+      "candidate": {
+        "graphBatchBytes": 0,
+        "registryBatchBytes": 0,
+        "inlineGraphBytes": 14629,
+        "metadataBytes": 0,
+        "registryTxnBytes": 7413,
+        "graphTransactions": 3,
+        "registryTransactions": 6,
+        "inlineGraphCommits": 3,
+        "transactionAttempts": 9
+      }
+    },
+    "tables": {
+      "base": {},
+      "candidate": {
+        "pool_graph_segments.insertOrUpdate": 3
+      }
+    },
+    "segments": {
+      "manifestBytes": 14020,
+      "added": 3,
+      "addedBytes": 14020,
+      "active": 129,
+      "activeBytes": 582344,
+      "byType": {
+        "graph": {
+          "active": 42,
+          "added": 0,
+          "bytes": 0
+        },
+        "sites": {
+          "active": 42,
+          "added": 0,
+          "bytes": 0
+        },
+        "body": {
+          "active": 42,
+          "added": 0,
+          "bytes": 0
+        }
+      },
+      "manifestOnly": 3,
+      "sharing": {
+        "owners": 42,
+        "prior": 42,
+        "contentChanges": 0,
+        "stableGraph": 42,
+        "stableGraphWithContentChange": 0,
+        "stableSites": 42,
+        "allReused": 42
+      }
+    },
+    "faster": 1,
+    "leaveOneOut": [
+      0.7516358210445878,
+      0.9226947135192444
+    ]
+  },
+  "sqliteBytes": [
+    32780288,
+    31928320
+  ],
+  "endingSnapshotSqliteBytes": 11632640,
+  "peakSingleSnapshotSqliteBytes": 4173824,
+  "endingInventory": {
+    "retainedBytes": 3340884,
+    "activeBytes": 1651272,
+    "active": 171,
+    "retained": 345
+  },
+  "reads": {
+    "fresh": {
+      "sql": [
+        35,
+        105
+      ],
+      "native": [
+        0,
+        0
+      ],
+      "ms": [
+        2058.704953000126,
+        6099.902073000005
+      ],
+      "p50": [
+        38.870169000001624,
+        136.301930000016
+      ],
+      "p95": [
+        238.78309399998398,
+        407.2013830000069
+      ],
+      "p99": [
+        372.79742699998314,
+        464.29921200000535
+      ],
+      "pairs": 35
+    },
+    "firstExact": {
+      "sql": [
+        13,
+        0
+      ],
+      "native": [
+        0,
+        0
+      ],
+      "ms": [
+        322.5541149999772,
+        8.792094999967958
+      ],
+      "p50": [
+        45.76080599997658,
+        0.4767789999896195
+      ],
+      "p95": [
+        92.41199699998833,
+        6.42679599999974
+      ],
+      "p99": [
+        92.41199699998833,
+        6.42679599999974
+      ],
+      "pairs": 6
+    },
+    "exact": {
+      "sql": [
+        8,
+        0
+      ],
+      "native": [
+        0,
+        0
+      ],
+      "ms": [
+        313.923203999846,
+        68.65804200008279
+      ],
+      "p50": [
+        0.38756399997510016,
+        0.41414500001701526
+      ],
+      "p95": [
+        17.382282000005944,
+        1.3331210000033025
+      ],
+      "p99": [
+        51.78664000000572,
+        3.1696820000070147
+      ],
+      "pairs": 120
+    },
+    "ranked": {
+      "sql": [
+        11,
+        0
+      ],
+      "native": [
+        6,
+        0
+      ],
+      "ms": [
+        683.3342219998158,
+        324.3848009999201
+      ],
+      "p50": [
+        0.6976120000181254,
+        0.6420689999940805
+      ],
+      "p95": [
+        25.559989000001224,
+        13.217995999992127
+      ],
+      "p99": [
+        70.21043000000645,
+        16.375324000022374
+      ],
+      "pairs": 120
+    },
+    "callers": {
+      "sql": [
+        120,
+        0
+      ],
+      "native": [
+        0,
+        0
+      ],
+      "ms": [
+        4251.83897299986,
+        25.189910999892163
+      ],
+      "p50": [
+        29.4416139999812,
+        0.1296849999926053
+      ],
+      "p95": [
+        58.085556999983964,
+        0.4946559999953024
+      ],
+      "p99": [
+        299.69253500000923,
+        2.0952910000341944
+      ],
+      "pairs": 120
+    },
+    "outgoing": {
+      "sql": [
+        120,
+        0
+      ],
+      "native": [
+        0,
+        0
+      ],
+      "ms": [
+        4636.874132999714,
+        13.05653399975563
+      ],
+      "p50": [
+        29.160508000000846,
+        0.049995999987004325
+      ],
+      "p95": [
+        65.48298999998951,
+        0.31242100000963546
+      ],
+      "p99": [
+        396.8204150000238,
+        0.9975149999954738
+      ],
+      "pairs": 120
+    }
+  },
+  "compilerChecks": [
+    {
+      "sample": "final.jsonl",
+      "arm": "candidate",
+      "files": 5
+    },
+    {
+      "sample": "final.jsonl",
+      "arm": "base",
+      "files": 5
+    },
+    {
+      "sample": "extended.jsonl",
+      "arm": "base",
+      "files": 7
+    },
+    {
+      "sample": "extended.jsonl",
+      "arm": "candidate",
+      "files": 7
+    }
+  ],
+  "compilerAudit": {
+    "outside/noEdge/noEdge": 3065,
+    "selected/matched/matched": 4610,
+    "selected/noEdge/noEdge": 226
+  },
+  "regressions": [
+    "overall.index",
+    "overall.cpuMs",
+    "overall.localMs",
+    "overall.firstReadMs",
+    "overall.firstReadCpuMs",
+    "overall.ingestAndFirstReadCpuMs",
+    "cold.index",
+    "cold.cpuMs",
+    "cold.localMs",
+    "cold.firstReadMs",
+    "cold.firstReadCpuMs",
+    "cold.ingestAndFirstReadCpuMs",
+    "updates.index",
+    "updates.cpuMs",
+    "updates.localMs",
+    "updates.firstReadMs",
+    "updates.firstReadCpuMs",
+    "updates.ingestAndFirstReadCpuMs",
+    "changed.index",
+    "changed.cpuMs",
+    "changed.localMs",
+    "changed.firstReadMs",
+    "changed.firstReadCpuMs",
+    "changed.ingestAndFirstReadCpuMs",
+    "unchanged.ms",
+    "unchanged.checkout",
+    "unchanged.index",
+    "unchanged.push",
+    "unchanged.cpuMs",
+    "unchanged.plannedBytes",
+    "unchanged.publicationBytes",
+    "unchanged.localMs",
+    "unchanged.pushSdkReads",
+    "unchanged.medianMs",
+    "unchanged.p95Ms",
+    "unchanged.firstReadMs",
+    "unchanged.firstReadCpuMs",
+    "unchanged.ingestAndFirstReadMs",
+    "unchanged.ingestAndFirstReadCpuMs",
+    "fresh.sql",
+    "fresh.ms",
+    "fresh.p50",
+    "fresh.p95",
+    "fresh.p99",
+    "exact.p50"
+  ],
+  "pass": false
+}

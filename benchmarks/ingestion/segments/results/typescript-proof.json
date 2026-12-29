@@ -1,0 +1,780 @@
+{
+  "sha": "89f33179f4362995cc4a9d523e49493f52127b31",
+  "typescript": "5.9.3",
+  "config": "packages/typescript/test/tsconfig.json",
+  "conditions": [
+    "@typescript/source"
+  ],
+  "extra": [
+    "packages/typescript/src/api/async/api.ts",
+    "packages/typescript/src/api/sync/api.ts"
+  ],
+  "verified": [
+    {
+      "sample": "final.jsonl",
+      "arm": "candidate",
+      "files": 5
+    },
+    {
+      "sample": "final.jsonl",
+      "arm": "base",
+      "files": 5
+    },
+    {
+      "sample": "extended.jsonl",
+      "arm": "base",
+      "files": 7
+    },
+    {
+      "sample": "extended.jsonl",
+      "arm": "candidate",
+      "files": 7
+    }
+  ],
+  "sites": [
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 2183,
+      "col": 18,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 2295,
+      "col": 14,
+      "receiver": "API",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 3010,
+      "col": 18,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 4199,
+      "col": 14,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 4209,
+      "col": 14,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/async/api.test.ts",
+      "line": 4237,
+      "col": 29,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/async/api.ts",
+      "start": 841,
+      "name": "close",
+      "tokenLine": 841,
+      "tokenCol": 10
+    },
+    {
+      "caller": "packages/typescript/test/sync/api.test.ts",
+      "line": 2091,
+      "col": 8,
+      "receiver": "API",
+      "file": "packages/typescript/src/api/sync/api.ts",
+      "start": 1324,
+      "name": "close",
+      "tokenLine": 1324,
+      "tokenCol": 8
+    },
+    {
+      "caller": "packages/typescript/test/sync/api.test.ts",
+      "line": 2806,
+      "col": 12,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/sync/api.ts",
+      "start": 1324,
+      "name": "close",
+      "tokenLine": 1324,
+      "tokenCol": 8
+    },
+    {
+      "caller": "packages/typescript/test/sync/api.test.ts",
+      "line": 3987,
+      "col": 8,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/sync/api.ts",
+      "start": 1324,
+      "name": "close",
+      "tokenLine": 1324,
+      "tokenCol": 8
+    },
+    {
+      "caller": "packages/typescript/test/sync/api.test.ts",
+      "line": 3997,
+      "col": 8,
+      "receiver": "API<false>",
+      "file": "packages/typescript/src/api/sync/api.ts",
+      "start": 1324,
+      "name": "close",
+      "tokenLine": 1324,
+      "tokenCol": 8
+    }
+  ],
+  "results": [
+    {
+      "arm": "base",
+      "files": 5,
+      "counts": {
+        "exact": 0,
+        "falsePositive": 0,
+        "unresolved": 10,
+        "missingOrDuplicate": 0
+      },
+      "digest": {
+        "nodes": [
+          509,
+          "16f43bd0f07a843b2466ee0802cc799cd77c9a58216957c14979adf1cfc6a58d"
+        ],
+        "edges": [
+          1414,
+          "ac05541be3832573fc4ba35c96ff6bfe0fce3a1f41551cc2d206d48d211245a2"
+        ],
+        "unresolved_refs": [
+          17250,
+          "c1d0175ee5f4ae913a27e2528dd194ae999776c77a8456a67d06be9728a6b938"
+        ],
+        "file_contents": [
+          5,
+          "93ab722d7e87eea4a8390e20d2e3d12d7418010d89204ea1d120b8d28c524740"
+        ],
+        "registry_files": [
+          5,
+          "89c993b7fde34cccf72890121d0b82f7edd431d394f680b6cb6b288a21abf4da"
+        ],
+        "files": [
+          5,
+          "5fbb50af6ff3ed248bd1e0a59555ded3723709e60400b9c83ccace44c5c107fe"
+        ]
+      },
+      "decisions": [
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "candidate",
+      "files": 5,
+      "counts": {
+        "exact": 0,
+        "falsePositive": 0,
+        "unresolved": 10,
+        "missingOrDuplicate": 0
+      },
+      "digest": {
+        "nodes": [
+          509,
+          "16f43bd0f07a843b2466ee0802cc799cd77c9a58216957c14979adf1cfc6a58d"
+        ],
+        "edges": [
+          1414,
+          "ac05541be3832573fc4ba35c96ff6bfe0fce3a1f41551cc2d206d48d211245a2"
+        ],
+        "unresolved_refs": [
+          17250,
+          "c1d0175ee5f4ae913a27e2528dd194ae999776c77a8456a67d06be9728a6b938"
+        ],
+        "file_contents": [
+          5,
+          "93ab722d7e87eea4a8390e20d2e3d12d7418010d89204ea1d120b8d28c524740"
+        ],
+        "registry_files": [
+          5,
+          "89c993b7fde34cccf72890121d0b82f7edd431d394f680b6cb6b288a21abf4da"
+        ],
+        "files": [
+          5,
+          "5fbb50af6ff3ed248bd1e0a59555ded3723709e60400b9c83ccace44c5c107fe"
+        ]
+      },
+      "decisions": [
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        },
+        {
+          "outcome": "unresolved",
+          "targets": [],
+          "pending": [
+            {
+              "status": "failed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "base",
+      "files": 7,
+      "counts": {
+        "exact": 10,
+        "falsePositive": 0,
+        "unresolved": 0,
+        "missingOrDuplicate": 0
+      },
+      "digest": {
+        "nodes": [
+          1913,
+          "09fd886ca463c095bbdbc0a99ca510f22983016e4aa99925822882f81dad6fcd"
+        ],
+        "edges": [
+          9419,
+          "be216d34e49b42cae4384703df38f066dd0b0c148431013f32beb1b4a791c260"
+        ],
+        "unresolved_refs": [
+          20121,
+          "f5c148479f33b4114a2819e92c350759600cd40a906d41fedf58156f3da3b5fa"
+        ],
+        "file_contents": [
+          7,
+          "75d3ac8657cfa6a92c9b4575cbf5fe7a847bfbb0008e7a8dcc42dd3722eab28a"
+        ],
+        "registry_files": [
+          7,
+          "bf3ecd739528e62cea3954f450bf92e84117706dae5a5f5ccceb3c1bb0685565"
+        ],
+        "files": [
+          7,
+          "cb101bf4b2f771ab5905bfdb141df09206648947b3ba1665d06d2e56478a08df"
+        ]
+      },
+      "decisions": [
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        }
+      ]
+    },
+    {
+      "arm": "candidate",
+      "files": 7,
+      "counts": {
+        "exact": 10,
+        "falsePositive": 0,
+        "unresolved": 0,
+        "missingOrDuplicate": 0
+      },
+      "digest": {
+        "nodes": [
+          1913,
+          "09fd886ca463c095bbdbc0a99ca510f22983016e4aa99925822882f81dad6fcd"
+        ],
+        "edges": [
+          9419,
+          "be216d34e49b42cae4384703df38f066dd0b0c148431013f32beb1b4a791c260"
+        ],
+        "unresolved_refs": [
+          20121,
+          "f5c148479f33b4114a2819e92c350759600cd40a906d41fedf58156f3da3b5fa"
+        ],
+        "file_contents": [
+          7,
+          "75d3ac8657cfa6a92c9b4575cbf5fe7a847bfbb0008e7a8dcc42dd3722eab28a"
+        ],
+        "registry_files": [
+          7,
+          "bf3ecd739528e62cea3954f450bf92e84117706dae5a5f5ccceb3c1bb0685565"
+        ],
+        "files": [
+          7,
+          "cb101bf4b2f771ab5905bfdb141df09206648947b3ba1665d06d2e56478a08df"
+        ]
+      },
+      "decisions": [
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/async/api.ts",
+              "name": "close",
+              "start": 841,
+              "startCol": 4,
+              "end": 871,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        },
+        {
+          "outcome": "exact",
+          "targets": [
+            {
+              "file": "packages/typescript/src/api/sync/api.ts",
+              "name": "close",
+              "start": 1324,
+              "startCol": 4,
+              "end": 1375,
+              "endCol": 5,
+              "resolver": "typescript"
+            }
+          ],
+          "pending": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "hono": [
+    "How does Hono handle an incoming request and dispatch middleware?",
+    "HonoBase dispatch compose",
+    "compose dispatch onError",
+    "context.ts json newResponse"
+  ],
+  "ky": [
+    "How does Ky decide when to retry a failed HTTP request?",
+    "Ky retry calculateRetryDelay",
+    "calculateRetryDelay retryAfter",
+    "normalizeRetryOptions beforeRetry"
+  ],
+  "zod": [
+    "How does safeParse produce a ZodError from a failed parse?",
+    "safeParse parse ZodError",
+    "ZodError flattenError treeifyError",
+    "flattenError formatError"
+  ]
+}

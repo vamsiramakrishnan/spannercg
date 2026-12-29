@@ -1,0 +1,10 @@
+642b271deaa59276126c1a8fb61f5d8952d3feebbb9a7363c4540a1acc9e6f36  scg/dist/index.js
+12f969d75edf94fd4aa1e841483c9ba7ca92d3b4339153150b4f2943378c669a  scg/dist/db/graph-segments.js
+3ed5d3a55c76915aaef428f841293cf420beadd97368c2ff758769caf4d8ae66  scg/dist/db/segment-codec.js
+c264b652c3121d87effb8180391ce7758c273f6b86b2ceb7d1b37b6cac1e6bd2  scg/dist/db/spanner-store.js
+1bc8c4d9388eeab56c4db41ae686698e79b67c4e3989fc3c89d40e5329f1f703  scg/dist/db/spanner-push.js
+1213c2fbefea610c0090def5f7bbe11d2834da2e99d87ea5e0abfd0831aa5d62  scg/dist/registry/job-ledger.js
+95c4f26509a8dc90ed31544009c5dceb29707d518f7f674838476ff033a1a12c  scg/dist/registry/registry-store.js
+e9333302d6915f6889d6a1aebc26ff710ccadd96d10f6b9e2fb8d6181d96673e  scg/dist/registry/registry-push.js
+b4f5a12f6cbfa7a4817e4a612c82c15f742bb6d460f0b95e767b3b11adb4be95  frozen/dist/index.js
+6a43d3abfbfed15d886d66c1a54058b9f88e6ca005ed01a0bf89153f5aa23972  scg/dist/registry/drop-repo.js

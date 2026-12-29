@@ -1,0 +1,196 @@
+{
+  "consumer": "StefanTerdell/zod-to-json-schema@819447de70076ad106a9a4b911adcb27c3e04ec0",
+  "node": "v24.24.0",
+  "esbuild": "0.21.5",
+  "baseline": "zod@3.23.3",
+  "proposed": "zod@3.23.5",
+  "fixed": "zod@3.23.5 and Array.from(def.values)",
+  "runs": {
+    "baseline/test/allParsers.test.js": {
+      "ms": [
+        121.99,
+        114.8,
+        103.1
+      ],
+      "passed": 3,
+      "suites": 1,
+      "median_ms": 114.8
+    },
+    "baseline/test/index.js": {
+      "ms": [
+        310.67,
+        406.27,
+        573.89
+      ],
+      "passed": 187,
+      "suites": 31,
+      "median_ms": 406.27
+    },
+    "proposed/test/allParsers.test.js": {
+      "ms": [
+        100.85,
+        492.21,
+        114.11
+      ],
+      "passed": 3,
+      "suites": 1,
+      "median_ms": 114.11
+    },
+    "proposed/test/index.js": {
+      "ms": [
+        310.8,
+        350.86,
+        344.61
+      ],
+      "passed": 187,
+      "suites": 31,
+      "median_ms": 344.61
+    },
+    "fixed/test/allParsers.test.js": {
+      "ms": [
+        107.88,
+        90.72,
+        90.56
+      ],
+      "passed": 3,
+      "suites": 1,
+      "median_ms": 90.72
+    },
+    "fixed/test/index.js": {
+      "ms": [
+        348.17,
+        320.73,
+        300.11
+      ],
+      "passed": 187,
+      "suites": 31,
+      "median_ms": 320.73
+    }
+  },
+  "baseline_coverage": {
+    "test/allParsers.test.ts": {
+      "passed": 3,
+      "calls": 3
+    },
+    "test/issues.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/meta.test.ts": {
+      "passed": 3,
+      "calls": 0
+    },
+    "test/openApiMode.test.ts": {
+      "passed": 7,
+      "calls": 1
+    },
+    "test/override.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/parseDef.test.ts": {
+      "passed": 8,
+      "calls": 1
+    },
+    "test/parsers/array.test.ts": {
+      "passed": 10,
+      "calls": 0
+    },
+    "test/parsers/bigint.test.ts": {
+      "passed": 6,
+      "calls": 0
+    },
+    "test/parsers/branded.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/parsers/catch.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/parsers/date.test.ts": {
+      "passed": 7,
+      "calls": 0
+    },
+    "test/parsers/default.test.ts": {
+      "passed": 3,
+      "calls": 0
+    },
+    "test/parsers/effects.test.ts": {
+      "passed": 3,
+      "calls": 0
+    },
+    "test/parsers/intersection.test.ts": {
+      "passed": 7,
+      "calls": 0
+    },
+    "test/parsers/map.test.ts": {
+      "passed": 2,
+      "calls": 0
+    },
+    "test/parsers/nativeEnum.test.ts": {
+      "passed": 6,
+      "calls": 0
+    },
+    "test/parsers/nullable.test.ts": {
+      "passed": 2,
+      "calls": 0
+    },
+    "test/parsers/number.test.ts": {
+      "passed": 11,
+      "calls": 0
+    },
+    "test/parsers/object.test.ts": {
+      "passed": 4,
+      "calls": 0
+    },
+    "test/parsers/optional.test.ts": {
+      "passed": 7,
+      "calls": 0
+    },
+    "test/parsers/pipe.test.ts": {
+      "passed": 3,
+      "calls": 0
+    },
+    "test/parsers/promise.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/parsers/readonly.test.ts": {
+      "passed": 1,
+      "calls": 0
+    },
+    "test/parsers/record.test.ts": {
+      "passed": 6,
+      "calls": 0
+    },
+    "test/parsers/set.test.ts": {
+      "passed": 3,
+      "calls": 0
+    },
+    "test/parsers/string.test.ts": {
+      "passed": 36,
+      "calls": 0
+    },
+    "test/parsers/tuple.test.ts": {
+      "passed": 2,
+      "calls": 0
+    },
+    "test/parsers/union.test.ts": {
+      "passed": 9,
+      "calls": 0
+    },
+    "test/readme.test.ts": {
+      "passed": 2,
+      "calls": 0
+    },
+    "test/references.test.ts": {
+      "passed": 23,
+      "calls": 0
+    },
+    "test/zodToJsonSchema.test.ts": {
+      "passed": 8,
+      "calls": 0
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "candidate": {
+    "name": "lru-cache",
+    "version": "9.1.1"
+  },
+  "typescript": "5.9.3",
+  "consumers": [
+    {
+      "project": "shadow/scurry",
+      "status": "regression",
+      "imports": [
+        "src/index.ts"
+      ],
+      "diagnostics": [
+        {
+          "code": 2507,
+          "message": "Type 'typeof import(\"node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+          "file": "src/index.ts",
+          "line": 207,
+          "column": 35
+        },
+        {
+          "code": 2507,
+          "message": "Type 'typeof import(\"node_modules/lru-cache/dist/cjs/index\")' is not a constructor function type.",
+          "file": "src/index.ts",
+          "line": 229,
+          "column": 36
+        },
+        {
+          "code": 7006,
+          "message": "Parameter 'a' implicitly has an 'any' type.",
+          "file": "src/index.ts",
+          "line": 234,
+          "column": 24
+        },
+        {
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ChildrenCache'.",
+          "file": "src/index.ts",
+          "line": 486,
+          "column": 35
+        },
+        {
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ChildrenCache'.",
+          "file": "src/index.ts",
+          "line": 491,
+          "column": 20
+        },
+        {
+          "code": 2339,
+          "message": "Property 'get' does not exist on type 'ResolveCache'.",
+          "file": "src/index.ts",
+          "line": 1605,
+          "column": 39
+        },
+        {
+          "code": 2339,
+          "message": "Property 'set' does not exist on type 'ResolveCache'.",
+          "file": "src/index.ts",
+          "line": 1610,
+          "column": 24
+        }
+      ],
+      "installed": "7.14.1",
+      "plan": {
+        "graph": "available",
+        "depth": 5,
+        "fullCI": true,
+        "tests": [
+          {
+            "file": "test/index.ts",
+            "reasons": [
+              "depends-on-diagnostic",
+              "depends-on-import"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "project": "shadow/updated",
+      "status": "clean",
+      "imports": [
+        "src/index.ts"
+      ],
+      "diagnostics": [],
+      "installed": "9.0.0",
+      "plan": {
+        "graph": "available",
+        "depth": 5,
+        "fullCI": true,
+        "tests": [
+          {
+            "file": "test/index.ts",
+            "reasons": [
+              "depends-on-import"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

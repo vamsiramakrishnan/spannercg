@@ -1,0 +1,134 @@
+[
+  {
+    "repo": "hono",
+    "query": "How does Hono handle an incoming request and dispatch middleware?",
+    "standard": 4877,
+    "labeled": 4896,
+    "response": 4896,
+    "args": 16,
+    "list": 21,
+    "hold": 25,
+    "reused": 0
+  },
+  {
+    "repo": "hono",
+    "query": "HonoBase dispatch compose",
+    "standard": 2848,
+    "labeled": 2870,
+    "response": 2870,
+    "args": 9,
+    "list": 14,
+    "hold": 96,
+    "reused": 0
+  },
+  {
+    "repo": "hono",
+    "query": "compose dispatch onError",
+    "standard": 6275,
+    "labeled": 6248,
+    "response": 5555,
+    "args": 8,
+    "list": 13,
+    "hold": 174,
+    "reused": 1
+  },
+  {
+    "repo": "hono",
+    "query": "context.ts json newResponse",
+    "standard": 3900,
+    "labeled": 3933,
+    "response": 3933,
+    "args": 9,
+    "list": 14,
+    "hold": 222,
+    "reused": 0
+  },
+  {
+    "repo": "ky",
+    "query": "How does Ky decide when to retry a failed HTTP request?",
+    "standard": 4019,
+    "labeled": 4020,
+    "response": 4020,
+    "args": 16,
+    "list": 21,
+    "hold": 25,
+    "reused": 0
+  },
+  {
+    "repo": "ky",
+    "query": "Ky retry calculateRetryDelay",
+    "standard": 2801,
+    "labeled": 2803,
+    "response": 996,
+    "args": 9,
+    "list": 14,
+    "hold": 79,
+    "reused": 1
+  },
+  {
+    "repo": "ky",
+    "query": "calculateRetryDelay retryAfter",
+    "standard": 3075,
+    "labeled": 3081,
+    "response": 2784,
+    "args": 9,
+    "list": 14,
+    "hold": 126,
+    "reused": 2
+  },
+  {
+    "repo": "ky",
+    "query": "normalizeRetryOptions beforeRetry",
+    "standard": 4892,
+    "labeled": 4849,
+    "response": 3610,
+    "args": 9,
+    "list": 14,
+    "hold": 159,
+    "reused": 1
+  },
+  {
+    "repo": "zod",
+    "query": "How does safeParse produce a ZodError from a failed parse?",
+    "standard": 7147,
+    "labeled": 7121,
+    "response": 7121,
+    "args": 18,
+    "list": 23,
+    "hold": 27,
+    "reused": 0
+  },
+  {
+    "repo": "zod",
+    "query": "safeParse parse ZodError",
+    "standard": 6319,
+    "labeled": 6295,
+    "response": 3139,
+    "args": 10,
+    "list": 15,
+    "hold": 84,
+    "reused": 2
+  },
+  {
+    "repo": "zod",
+    "query": "ZodError flattenError treeifyError",
+    "standard": 6310,
+    "labeled": 6602,
+    "response": 6602,
+    "args": 12,
+    "list": 17,
+    "hold": 120,
+    "reused": 0
+  },
+  {
+    "repo": "zod",
+    "query": "flattenError formatError",
+    "standard": 6582,
+    "labeled": 6570,
+    "response": 6570,
+    "args": 8,
+    "list": 13,
+    "hold": 149,
+    "reused": 0
+  }
+]

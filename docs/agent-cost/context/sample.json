@@ -1,0 +1,602 @@
+{
+  "hono": {
+    "revision": "ade16fef0ec849049ccb44bd07d6df16e65b0441",
+    "eligible": 381,
+    "targets": [
+      {
+        "name": "readContextValueIn",
+        "path": "src/jsx/context.ts",
+        "start": 100,
+        "end": 107
+      },
+      {
+        "name": "captureRenderContext",
+        "path": "src/jsx/context.ts",
+        "start": 196,
+        "end": 200
+      },
+      {
+        "name": "reportCacheNotAvailable",
+        "path": "src/middleware/cache/index.ts",
+        "start": 82,
+        "end": 93
+      },
+      {
+        "name": "toResponse",
+        "path": "src/helper/handler/define-handler.ts",
+        "start": 257,
+        "end": 268
+      },
+      {
+        "name": "flushSync",
+        "path": "src/jsx/dom/render.ts",
+        "start": 960,
+        "end": 972
+      },
+      {
+        "name": "perComponent",
+        "path": "src/jsx/signal/index.ts",
+        "start": 53,
+        "end": 65
+      },
+      {
+        "name": "generateRoutes",
+        "path": "perf-measures/type-check/scripts/generate-app.ts",
+        "start": 6,
+        "end": 18
+      },
+      {
+        "name": "startViewTransition",
+        "path": "src/jsx/hooks/index.ts",
+        "start": 79,
+        "end": 87
+      },
+      {
+        "name": "write",
+        "path": "src/utils/stream.ts",
+        "start": 48,
+        "end": 58
+      },
+      {
+        "name": "#pushHandlerSets",
+        "path": "src/router/trie-router/node.ts",
+        "start": 62,
+        "end": 82
+      },
+      {
+        "name": "tryDecode",
+        "path": "src/utils/url.ts",
+        "start": 81,
+        "end": 93
+      },
+      {
+        "name": "getNextAcceptValue",
+        "path": "src/utils/accept.ts",
+        "start": 159,
+        "end": 209
+      },
+      {
+        "name": "isProxyEventV2",
+        "path": "adapters/aws-lambda/src/handler.ts",
+        "start": 652,
+        "end": 657
+      },
+      {
+        "name": "cssCommon",
+        "path": "src/helper/css/common.ts",
+        "start": 202,
+        "end": 239
+      },
+      {
+        "name": "pipe",
+        "path": "src/utils/stream.ts",
+        "start": 78,
+        "end": 85
+      },
+      {
+        "name": "throwOrderError",
+        "path": "src/jsx/signal/index.ts",
+        "start": 43,
+        "end": 49
+      },
+      {
+        "name": "parseVaryDirectives",
+        "path": "src/middleware/cache/index.ts",
+        "start": 42,
+        "end": 49
+      },
+      {
+        "name": "attributeToBuffer",
+        "path": "src/jsx/base.ts",
+        "start": 178,
+        "end": 235
+      },
+      {
+        "name": "checkUserAgentEquals",
+        "path": "src/helper/adapter/index.ts",
+        "start": 96,
+        "end": 100
+      },
+      {
+        "name": "extractGroupsFromPath",
+        "path": "src/utils/url.ts",
+        "start": 23,
+        "end": 33
+      },
+      {
+        "name": "signing",
+        "path": "src/utils/jwt/jws.ts",
+        "start": 29,
+        "end": 37
+      },
+      {
+        "name": "replaceUrlParam",
+        "path": "src/client/utils.ts",
+        "start": 22,
+        "end": 31
+      },
+      {
+        "name": "getCurrentStore",
+        "path": "src/jsx/context.ts",
+        "start": 69,
+        "end": 71
+      },
+      {
+        "name": "setDefaultContentType",
+        "path": "src/context.ts",
+        "start": 326,
+        "end": 331
+      }
+    ]
+  },
+  "ky": {
+    "revision": "a5ed57b1898d5eba75f1b0ffc8752518a75e0f07",
+    "eligible": 82,
+    "targets": [
+      {
+        "name": "isForceRetryError",
+        "path": "source/utils/type-guards.ts",
+        "start": 130,
+        "end": 132
+      },
+      {
+        "name": "createTimestamp",
+        "path": "source/core/retry-timing.ts",
+        "start": 51,
+        "end": 84
+      },
+      {
+        "name": "resolveReplaceMarkers",
+        "path": "source/utils/merge.ts",
+        "start": 256,
+        "end": 271
+      },
+      {
+        "name": "isResponseSizeError",
+        "path": "source/utils/type-guards.ts",
+        "start": 153,
+        "end": 155
+      },
+      {
+        "name": "abortHandler",
+        "path": "source/utils/delay.ts",
+        "start": 19,
+        "end": 22
+      },
+      {
+        "name": "#limitResponseSize",
+        "path": "source/core/Ky.ts",
+        "start": 1340,
+        "end": 1343
+      },
+      {
+        "name": "createInstance",
+        "path": "source/index.ts",
+        "start": 33,
+        "end": 56
+      },
+      {
+        "name": "#retry",
+        "path": "source/core/Ky.ts",
+        "start": 1118,
+        "end": 1124
+      },
+      {
+        "name": "resolveInput",
+        "path": "source/core/Ky.ts",
+        "start": 242,
+        "end": 266
+      },
+      {
+        "name": "streamRequest",
+        "path": "source/utils/body.ts",
+        "start": 217,
+        "end": 242
+      },
+      {
+        "name": "validateTimeoutOption",
+        "path": "source/core/Ky.ts",
+        "start": 201,
+        "end": 214
+      },
+      {
+        "name": "isJsonContentType",
+        "path": "source/core/Ky.ts",
+        "start": 112,
+        "end": 132
+      },
+      {
+        "name": "isHTTPError",
+        "path": "source/utils/type-guards.ts",
+        "start": 59,
+        "end": 61
+      },
+      {
+        "name": "validateJsonWithSchema",
+        "path": "source/core/Ky.ts",
+        "start": 325,
+        "end": 342
+      },
+      {
+        "name": "newHookValue",
+        "path": "source/utils/merge.ts",
+        "start": 198,
+        "end": 216
+      },
+      {
+        "name": "validateAndMerge",
+        "path": "source/utils/merge.ts",
+        "start": 63,
+        "end": 71
+      },
+      {
+        "name": "deleteSearchParameter",
+        "path": "source/core/Ky.ts",
+        "start": 269,
+        "end": 273
+      },
+      {
+        "name": "#runAfterResponseHooks",
+        "path": "source/core/Ky.ts",
+        "start": 1066,
+        "end": 1116
+      },
+      {
+        "name": "mergeHeaders",
+        "path": "source/utils/merge.ts",
+        "start": 73,
+        "end": 86
+      },
+      {
+        "name": "isTimeoutError",
+        "path": "source/utils/type-guards.ts",
+        "start": 103,
+        "end": 105
+      },
+      {
+        "name": "#getNormalizedOptions",
+        "path": "source/core/Ky.ts",
+        "start": 1283,
+        "end": 1304
+      },
+      {
+        "name": "#calculateRetryDelay",
+        "path": "source/core/Ky.ts",
+        "start": 689,
+        "end": 764
+      },
+      {
+        "name": "#raceWithTotalTimeout",
+        "path": "source/core/Ky.ts",
+        "start": 932,
+        "end": 1006
+      },
+      {
+        "name": "#runBeforeRequestHooks",
+        "path": "source/core/Ky.ts",
+        "start": 1042,
+        "end": 1064
+      }
+    ]
+  },
+  "middleware": {
+    "revision": "fb321c856f3b875903478909b5c5a31f403a136d",
+    "eligible": 232,
+    "targets": [
+      {
+        "name": "revokeSession",
+        "path": "packages/oidc-auth/src/index.ts",
+        "start": 366,
+        "end": 398
+      },
+      {
+        "name": "storeEvent",
+        "path": "packages/mcp/src/stores/memory.ts",
+        "start": 54,
+        "end": 75
+      },
+      {
+        "name": "getPublicKeys",
+        "path": "packages/cloudflare-access/src/index.ts",
+        "start": 146,
+        "end": 208
+      },
+      {
+        "name": "createOAuthMetadata",
+        "path": "packages/mcp/src/auth/router.ts",
+        "start": 77,
+        "end": 126
+      },
+      {
+        "name": "renderSwaggerUIOptions",
+        "path": "packages/swagger-ui/src/swagger/renderer.ts",
+        "start": 139,
+        "end": 174
+      },
+      {
+        "name": "getStytchMember",
+        "path": "packages/stytch-auth/src/index.ts",
+        "start": 474,
+        "end": 480
+      },
+      {
+        "name": "openstreetmapAuth",
+        "path": "packages/oauth-providers/src/providers/openstreetmap/openstreetmapAuth.ts",
+        "start": 11,
+        "end": 74
+      },
+      {
+        "name": "getStytchUser",
+        "path": "packages/stytch-auth/src/index.ts",
+        "start": 322,
+        "end": 328
+      },
+      {
+        "name": "githubAuth",
+        "path": "packages/oauth-providers/src/providers/github/githubAuth.ts",
+        "start": 10,
+        "end": 69
+      },
+      {
+        "name": "generateCodeVerifier",
+        "path": "packages/oauth-providers/src/utils/getCodeChallenge.ts",
+        "start": 21,
+        "end": 23
+      },
+      {
+        "name": "start",
+        "path": "packages/mcp/src/streamable-http.ts",
+        "start": 98,
+        "end": 103
+      },
+      {
+        "name": "msentraAuth",
+        "path": "packages/oauth-providers/src/providers/msentra/msentraAuth.ts",
+        "start": 9,
+        "end": 67
+      },
+      {
+        "name": "setFirebaseToken",
+        "path": "packages/firebase-auth/src/index.ts",
+        "start": 91,
+        "end": 93
+      },
+      {
+        "name": "wellKnownRouter",
+        "path": "packages/mcp/src/auth/helpers/wellknown.ts",
+        "start": 37,
+        "end": 64
+      },
+      {
+        "name": "checkIssuerUrl",
+        "path": "packages/mcp/src/auth/helpers/utils.ts",
+        "start": 1,
+        "end": 16
+      },
+      {
+        "name": "createStandardMetrics",
+        "path": "packages/prometheus/src/standardMetrics.ts",
+        "start": 58,
+        "end": 95
+      },
+      {
+        "name": "isZod",
+        "path": "packages/zod-openapi/src/zod-typeguard.ts",
+        "start": 8,
+        "end": 21
+      },
+      {
+        "name": "hasRequestBody",
+        "path": "packages/zod-openapi/src/index.ts",
+        "start": 906,
+        "end": 932
+      },
+      {
+        "name": "initOidcAuthMiddleware",
+        "path": "packages/oidc-auth/src/index.ts",
+        "start": 90,
+        "end": 95
+      },
+      {
+        "name": "getCodeChallenge",
+        "path": "packages/oauth-providers/src/utils/getCodeChallenge.ts",
+        "start": 8,
+        "end": 17
+      },
+      {
+        "name": "SessionProvider",
+        "path": "packages/auth-js/src/react.tsx",
+        "start": 196,
+        "end": 249
+      },
+      {
+        "name": "getJwt",
+        "path": "packages/cloudflare-access/src/index.ts",
+        "start": 210,
+        "end": 216
+      },
+      {
+        "name": "isFormContentType",
+        "path": "packages/zod-openapi/src/index.ts",
+        "start": 934,
+        "end": 939
+      },
+      {
+        "name": "discordAuth",
+        "path": "packages/oauth-providers/src/providers/discord/discordAuth.ts",
+        "start": 10,
+        "end": 66
+      }
+    ]
+  },
+  "zod": {
+    "revision": "cc4cd4ee9c52fcaa10964e48cc144541e41a5ed9",
+    "eligible": 696,
+    "targets": [
+      {
+        "name": "generateOverwriteCheck",
+        "path": "packages/zod/src/v4/core/compile.ts",
+        "start": 649,
+        "end": 669
+      },
+      {
+        "name": "regex",
+        "path": "packages/zod/src/v3/types.ts",
+        "start": 1167,
+        "end": 1173
+      },
+      {
+        "name": "lazycreate",
+        "path": "packages/zod/src/v3/types.ts",
+        "start": 2912,
+        "end": 2923
+      },
+      {
+        "name": "_refinement",
+        "path": "packages/zod/src/v3/types.ts",
+        "start": 392,
+        "end": 398
+      },
+      {
+        "name": "createZodEnum",
+        "path": "packages/zod/src/v3/types.ts",
+        "start": 4071,
+        "end": 4077
+      },
+      {
+        "name": "backwardBranchless",
+        "path": "packages/bench/compile-codec-direction.ts",
+        "start": 80,
+        "end": 89
+      },
+      {
+        "name": "Internals",
+        "path": "packages/zod/src/v4/core/core.ts",
+        "start": 62,
+        "end": 66
+      },
+      {
+        "name": "generateNullCheck",
+        "path": "packages/zod/src/v4/core/compile.ts",
+        "start": 1170,
+        "end": 1173
+      },
+      {
+        "name": "lazyWithGetterOverride",
+        "path": "packages/bench/lazy-box.ts",
+        "start": 31,
+        "end": 41
+      },
+      {
+        "name": "newVar",
+        "path": "packages/zod/src/v4/core/compile.ts",
+        "start": 303,
+        "end": 305
+      },
+      {
+        "name": "transformClone",
+        "path": "packages/bench/compile-output.ts",
+        "start": 122,
+        "end": 126
+      },
+      {
+        "name": "promiseProcessor",
+        "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+        "start": 811,
+        "end": 816
+      },
+      {
+        "name": "validateInput",
+        "path": "packages/bench/compile-codec-direction.ts",
+        "start": 50,
+        "end": 65
+      },
+      {
+        "name": "_isoTime",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 581,
+        "end": 592
+      },
+      {
+        "name": "benchWithData",
+        "path": "packages/bench/metabench.ts",
+        "start": 36,
+        "end": 63
+      },
+      {
+        "name": "_never",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 834,
+        "end": 839
+      },
+      {
+        "name": "objectProcessor",
+        "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+        "start": 422,
+        "end": 477
+      },
+      {
+        "name": "rest",
+        "path": "packages/zod/src/v3/types.ts",
+        "start": 3458,
+        "end": 3463
+      },
+      {
+        "name": "narrowMax",
+        "path": "packages/zod/src/v4/core/json-schema-processors.ts",
+        "start": 47,
+        "end": 49
+      },
+      {
+        "name": "_base64url",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 454,
+        "end": 465
+      },
+      {
+        "name": "_gt",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 919,
+        "end": 927
+      },
+      {
+        "name": "_email",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 96,
+        "end": 107
+      },
+      {
+        "name": "validateOnly",
+        "path": "packages/bench/compile-output.ts",
+        "start": 13,
+        "end": 20
+      },
+      {
+        "name": "_mime",
+        "path": "packages/zod/src/v4/core/api.ts",
+        "start": 1157,
+        "end": 1163
+      }
+    ]
+  }
+}

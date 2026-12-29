@@ -1,0 +1,346 @@
+{
+  "config": {
+    "node": "v24.24.0",
+    "grpc": "1.14.4",
+    "candidate": "ba4dda44368fba66b27d10fef0edf73a2da57e7ccedf3b402b25eacae777c86e",
+    "boundaries": [
+      "start",
+      "sdk",
+      "grpc",
+      "write",
+      "headers",
+      "firstData",
+      "firstResult",
+      "finish",
+      "sdkReturn",
+      "apiReturn"
+    ],
+    "fanout": 32,
+    "rows": {
+      "empty": 0,
+      "outgoing": 64
+    },
+    "expectedDigests": {
+      "empty": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outgoing": "a5023ce809aebe8227a7fe7eb526ea00a46f3d14df522d84bd3c97f4e6eec476"
+    }
+  },
+  "empty": {
+    "n": 60,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.06522,
+        "p95": 0.43736,
+        "max": 0.9879,
+        "mean": 0.12924,
+        "fractionOfSum": 0.00668,
+        "fractionOfSlowest5pct": 0.00229
+      },
+      "sdk-grpc": {
+        "median": 1.1008,
+        "p95": 3.09613,
+        "max": 6.23189,
+        "mean": 1.40982,
+        "fractionOfSum": 0.07282,
+        "fractionOfSlowest5pct": 0.03469
+      },
+      "grpc-write": {
+        "median": 0.65641,
+        "p95": 1.85666,
+        "max": 4.84914,
+        "mean": 0.90174,
+        "fractionOfSum": 0.04658,
+        "fractionOfSlowest5pct": 0.02341
+      },
+      "write-headers": {
+        "median": 11.49198,
+        "p95": 23.70684,
+        "max": 79.39483,
+        "mean": 14.2538,
+        "fractionOfSum": 0.73622,
+        "fractionOfSlowest5pct": 0.69835
+      },
+      "headers-firstData": {
+        "median": 0.20514,
+        "p95": 0.7185,
+        "max": 14.25085,
+        "mean": 0.52685,
+        "fractionOfSum": 0.02721,
+        "fractionOfSlowest5pct": 0.07862
+      },
+      "firstData-firstResult": {
+        "median": 0.26989,
+        "p95": 0.79846,
+        "max": 9.3172,
+        "mean": 0.52897,
+        "fractionOfSum": 0.02732,
+        "fractionOfSlowest5pct": 0.05413
+      },
+      "firstResult-finish": {
+        "median": 0.42176,
+        "p95": 0.74992,
+        "max": 7.39642,
+        "mean": 0.57225,
+        "fractionOfSum": 0.02956,
+        "fractionOfSlowest5pct": 0.04293
+      },
+      "finish-sdkReturn": {
+        "median": 0.62002,
+        "p95": 2.07171,
+        "max": 10.21815,
+        "mean": 1.01697,
+        "fractionOfSum": 0.05253,
+        "fractionOfSlowest5pct": 0.06391
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.01311,
+        "p95": 0.05165,
+        "max": 0.28562,
+        "mean": 0.02117,
+        "fractionOfSum": 0.00109,
+        "fractionOfSlowest5pct": 0.00168
+      },
+      "sdk-write": {
+        "median": 1.81516,
+        "p95": 4.91282,
+        "max": 8.78889,
+        "mean": 2.31156,
+        "fractionOfSum": 0.11939,
+        "fractionOfSlowest5pct": 0.05809
+      },
+      "write-firstData": {
+        "median": 11.79778,
+        "p95": 24.33575,
+        "max": 93.64568,
+        "mean": 14.78064,
+        "fractionOfSum": 0.76343,
+        "fractionOfSlowest5pct": 0.77696
+      },
+      "firstData-finish": {
+        "median": 0.7383,
+        "p95": 1.54835,
+        "max": 16.71362,
+        "mean": 1.10122,
+        "fractionOfSum": 0.05688,
+        "fractionOfSlowest5pct": 0.09706
+      },
+      "sdk-sdkReturn": {
+        "median": 16.20997,
+        "p95": 29.5452,
+        "max": 122.32534,
+        "mean": 19.21039,
+        "fractionOfSum": 0.99223,
+        "fractionOfSlowest5pct": 0.99603
+      },
+      "start-apiReturn": {
+        "median": 16.31509,
+        "p95": 29.62734,
+        "max": 122.71962,
+        "mean": 19.3608,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 9.754,
+      "p95": 21.442,
+      "max": 56.437,
+      "mean": 12.26817
+    },
+    "handlerTotalMs": {
+      "median": 10.3985,
+      "p95": 22.086,
+      "max": 59.89,
+      "mean": 12.66532
+    },
+    "clientCpuMs": {
+      "median": 5.666,
+      "p95": 11.783,
+      "max": 75.709,
+      "mean": 7.49018
+    },
+    "activeMs": {
+      "median": 4.87011,
+      "p95": 10.71888,
+      "max": 70.50776,
+      "mean": 6.8116
+    },
+    "idleMs": {
+      "median": 10.89802,
+      "p95": 22.39569,
+      "max": 54.81285,
+      "mean": 13.02451
+    },
+    "maxTickMs": {
+      "median": 2.14016,
+      "p95": 4.48921,
+      "max": 44.49894,
+      "mean": 3.04014
+    }
+  },
+  "outgoing": {
+    "n": 60,
+    "messages": {
+      "median": 1.0,
+      "p95": 1,
+      "max": 1,
+      "mean": 1
+    },
+    "intervals": {
+      "start-sdk": {
+        "median": 0.06813,
+        "p95": 0.28685,
+        "max": 0.68731,
+        "mean": 0.10399,
+        "fractionOfSum": 0.0044,
+        "fractionOfSlowest5pct": 0.00319
+      },
+      "sdk-grpc": {
+        "median": 1.08422,
+        "p95": 5.2886,
+        "max": 7.36143,
+        "mean": 1.6421,
+        "fractionOfSum": 0.06951,
+        "fractionOfSlowest5pct": 0.07481
+      },
+      "grpc-write": {
+        "median": 0.73971,
+        "p95": 2.4062,
+        "max": 3.98549,
+        "mean": 0.97571,
+        "fractionOfSum": 0.0413,
+        "fractionOfSlowest5pct": 0.02431
+      },
+      "write-headers": {
+        "median": 12.92921,
+        "p95": 29.60857,
+        "max": 96.8271,
+        "mean": 16.47994,
+        "fractionOfSum": 0.69764,
+        "fractionOfSlowest5pct": 0.59441
+      },
+      "headers-firstData": {
+        "median": 0.21006,
+        "p95": 0.7273,
+        "max": 23.25194,
+        "mean": 0.66682,
+        "fractionOfSum": 0.02823,
+        "fractionOfSlowest5pct": 0.09027
+      },
+      "firstData-firstResult": {
+        "median": 0.45154,
+        "p95": 2.19182,
+        "max": 28.3673,
+        "mean": 1.07476,
+        "fractionOfSum": 0.0455,
+        "fractionOfSlowest5pct": 0.11197
+      },
+      "firstResult-finish": {
+        "median": 0.46542,
+        "p95": 1.33777,
+        "max": 12.23015,
+        "mean": 0.77655,
+        "fractionOfSum": 0.03287,
+        "fractionOfSlowest5pct": 0.05175
+      },
+      "finish-sdkReturn": {
+        "median": 1.08076,
+        "p95": 3.93333,
+        "max": 12.94545,
+        "mean": 1.73512,
+        "fractionOfSum": 0.07345,
+        "fractionOfSlowest5pct": 0.04715
+      },
+      "sdkReturn-apiReturn": {
+        "median": 0.04981,
+        "p95": 0.61412,
+        "max": 3.01715,
+        "mean": 0.16753,
+        "fractionOfSum": 0.00709,
+        "fractionOfSlowest5pct": 0.00214
+      },
+      "sdk-write": {
+        "median": 1.94806,
+        "p95": 7.1722,
+        "max": 11.18173,
+        "mean": 2.61781,
+        "fractionOfSum": 0.11082,
+        "fractionOfSlowest5pct": 0.09912
+      },
+      "write-firstData": {
+        "median": 13.17539,
+        "p95": 29.99556,
+        "max": 120.07904,
+        "mean": 17.14676,
+        "fractionOfSum": 0.72587,
+        "fractionOfSlowest5pct": 0.68467
+      },
+      "firstData-finish": {
+        "median": 0.99114,
+        "p95": 2.92212,
+        "max": 40.59745,
+        "mean": 1.85131,
+        "fractionOfSum": 0.07837,
+        "fractionOfSlowest5pct": 0.16373
+      },
+      "sdk-sdkReturn": {
+        "median": 18.36121,
+        "p95": 40.25116,
+        "max": 177.25823,
+        "mean": 23.35099,
+        "fractionOfSum": 0.98851,
+        "fractionOfSlowest5pct": 0.99467
+      },
+      "start-apiReturn": {
+        "median": 18.4989,
+        "p95": 40.45247,
+        "max": 177.7977,
+        "mean": 23.62251,
+        "fractionOfSum": 1.0,
+        "fractionOfSlowest5pct": 1.0
+      }
+    },
+    "handlerToSendMs": {
+      "median": 11.2595,
+      "p95": 23.358,
+      "max": 69.253,
+      "mean": 13.56575
+    },
+    "handlerTotalMs": {
+      "median": 11.838,
+      "p95": 27.103,
+      "max": 80.754,
+      "mean": 14.61527
+    },
+    "clientCpuMs": {
+      "median": 6.2385,
+      "p95": 18.793,
+      "max": 106.558,
+      "mean": 9.07772
+    },
+    "activeMs": {
+      "median": 5.8311,
+      "p95": 18.98824,
+      "max": 102.03285,
+      "mean": 8.99922
+    },
+    "idleMs": {
+      "median": 12.36913,
+      "p95": 27.42687,
+      "max": 76.18429,
+      "mean": 15.0494
+    },
+    "maxTickMs": {
+      "median": 2.03981,
+      "p95": 12.02585,
+      "max": 72.02406,
+      "mean": 4.08683
+    }
+  }
+}

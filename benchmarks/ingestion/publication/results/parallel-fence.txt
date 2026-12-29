@@ -1,0 +1,18 @@
+before-fix.log
+FAIL  __tests__/publication.test.ts > recovers sealed Git updates interrupted before and after the graph commit
+Error: Graph checkpoint changed before publication. Retry the push.
+❯ takeFence src/index.ts:2647:28
+❯ guard src/index.ts:2657:9
+❯ beforeAttempt src/db/spanner-store.ts:2652:11
+❯ Module.runBatchWriteChunkWithRetry src/db/batch-budget.ts:327:24
+❯ worker src/db/spanner-store.ts:2690:11
+❯ SpannerStore.batchWrite src/db/spanner-store.ts:2697:5
+❯ SpannerStore.patchBundles src/db/spanner-store.ts:3128:55
+❯ Module.pushGraphToSpanner src/db/spanner-push.ts:324:12
+Test Files  1 failed (1)
+Tests  1 failed | 10 passed (11)
+
+after-fix.log
+✓ recovers sealed Git updates interrupted before and after the graph commit 8559ms
+Test Files  2 passed (2)
+Tests  21 passed (21)

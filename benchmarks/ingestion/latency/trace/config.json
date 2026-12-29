@@ -1,0 +1,26 @@
+{
+  "node": "v24.24.0",
+  "grpc": "1.14.4",
+  "candidate": "ba4dda44368fba66b27d10fef0edf73a2da57e7ccedf3b402b25eacae777c86e",
+  "boundaries": [
+    "start",
+    "sdk",
+    "grpc",
+    "write",
+    "headers",
+    "firstData",
+    "firstResult",
+    "finish",
+    "sdkReturn",
+    "apiReturn"
+  ],
+  "fanout": 32,
+  "rows": {
+    "empty": 0,
+    "outgoing": 64
+  },
+  "expectedDigests": {
+    "empty": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "outgoing": "a5023ce809aebe8227a7fe7eb526ea00a46f3d14df522d84bd3c97f4e6eec476"
+  }
+}

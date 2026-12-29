@@ -1,0 +1,34 @@
+[
+  {
+    "folder": "work/case0",
+    "version": "9.1.1",
+    "phase": "before",
+    "expected": "failed",
+    "matched": true,
+    "wall_ms": 530.65
+  },
+  {
+    "folder": "work/case0-fixed",
+    "version": "9.1.1",
+    "phase": "after",
+    "expected": "passed",
+    "matched": true,
+    "wall_ms": 524.51
+  },
+  {
+    "folder": "work/case3",
+    "version": "3.23.5",
+    "phase": "before",
+    "expected": "failed",
+    "matched": true,
+    "wall_ms": 392.64
+  },
+  {
+    "folder": "work/case3-fixed",
+    "version": "3.23.5",
+    "phase": "after",
+    "expected": "passed",
+    "matched": true,
+    "wall_ms": 705.5
+  }
+]
