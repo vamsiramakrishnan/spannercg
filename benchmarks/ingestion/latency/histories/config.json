@@ -1,0 +1,48 @@
+{
+  "node": "v24.24.0",
+  "grpc": "1.14.4",
+  "candidate": "ba4dda44368fba66b27d10fef0edf73a2da57e7ccedf3b402b25eacae777c86e",
+  "boundaries": [
+    "start",
+    "sdk",
+    "grpc",
+    "write",
+    "headers",
+    "firstData",
+    "firstResult",
+    "finish",
+    "sdkReturn",
+    "apiReturn"
+  ],
+  "specs": {
+    "zod.base": {
+      "op": "outgoing",
+      "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "count": 1,
+      "results": "a6ec606d2e26c71b4e9d3125c36bdbc39e9e30a5027618b3029ef48fbd3d9805",
+      "sqlHash": "d6b5b5f9703caf1ff8a2d5d53c16687cfd291ba2ed8c7c61658d7c1b7e3ad942"
+    },
+    "zod.candidate": {
+      "op": "outgoing",
+      "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "count": 1,
+      "results": "a6ec606d2e26c71b4e9d3125c36bdbc39e9e30a5027618b3029ef48fbd3d9805",
+      "sqlHash": "d6b5b5f9703caf1ff8a2d5d53c16687cfd291ba2ed8c7c61658d7c1b7e3ad942"
+    },
+    "guava.base": {
+      "op": "callers",
+      "revision": "5e4996d32b1dc3f9b009606376045442d7666649",
+      "count": 1,
+      "results": "3090e410cbdef502a4f8157c2b2578dde0f54f69ca4aaa73c0f058db1efcbe6b",
+      "sqlHash": "d85514aa9e09ec24318cb8b6c7f434c0b5b34926d70c5531612094971c80c7f8"
+    },
+    "guava.candidate": {
+      "op": "callers",
+      "revision": "5e4996d32b1dc3f9b009606376045442d7666649",
+      "count": 1,
+      "results": "3090e410cbdef502a4f8157c2b2578dde0f54f69ca4aaa73c0f058db1efcbe6b",
+      "sqlHash": "d85514aa9e09ec24318cb8b6c7f434c0b5b34926d70c5531612094971c80c7f8"
+    }
+  },
+  "control": "20bae45296af517ed6662c68e80d5fa35c8ea7a8e8a73427a732ff8eb464228a"
+}

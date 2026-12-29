@@ -1,0 +1,255 @@
+0
+10000
+20000
+30000
+40000
+[ { n: 50000 } ]
+0 loaded
+5000 loaded
+10000 loaded
+15000 loaded
+20000 loaded
+25000 loaded
+30000 loaded
+35000 loaded
+40000 loaded
+45000 loaded
+project_metadata 49988
+files 49988
+file_contents 49988
+nodes 49988
+History kubernetes [
+  'cmd/kubeadm/app/util/files/',
+  'test/e2e/network/isolated.go',
+  'test/e2e_node/network_isolated_test.go'
+] [
+  '83ac48fc3a61a6e5a05246f1b1f73147d353c33c',
+  '61f9bbb9be2fa28a57aa2db9de7ccd7319a734e1',
+  '61b3841fb8dc311affbbc448a5a98760ee44a363'
+]
+History typescript [
+  'packages/typescript/src/api/syncChannel.ts',
+  'packages/typescript/test/sync/api.test.ts',
+  'packages/typescript/test/sync/syncChannel.test.ts',
+  'packages/typescript/test/async/api.test.ts',
+  'tsc/internal/ls/completions.go'
+] [
+  '0b5d008e7a17f2222e7b234689e064b4eca66ce9',
+  'fa381208a351c8293d38ea796aed80374e92b87a',
+  '89f33179f4362995cc4a9d523e49493f52127b31'
+]
+History guava [
+  'guava/src/com/google/common/collect/RegularImmutableMap.java',
+  'guava/src/com/google/common/collect/ImmutableMap.java',
+  'guava/src/com/google/common/collect/SwarTables.java',
+  'guava-tests/test/com/google/common/collect/Immutable*Set*Test.java'
+] [
+  '25f2aa5a5c929a3f09fea8e0a23cb1437a014305',
+  '957506dd90c51d0391278c6c820cbd285a9f2013',
+  '5e4996d32b1dc3f9b009606376045442d7666649'
+]
+History hono [
+  'src/router/linear-router/',
+  'src/router.ts',
+  'src/adapter/bun/',
+  'adapters/ant/',
+  'src/jsx/dom/render.ts',
+  'src/jsx/dom/index.test.tsx',
+  'src/utils/body.ts',
+  'src/utils/body.test.ts',
+  'package.json'
+] [
+  '2b188b91c732fd347cb05708d7f0002cf316c80f',
+  'ade16fef0ec849049ccb44bd07d6df16e65b0441',
+  'f2d18687692ee6300620f80f392f9eaea2c1ab29',
+  'ef4f663760e353fe3695bda08199e05bea5947c2',
+  '1821a1c1624d177dd2fc1e371dec00af0e2ded48',
+  '79bd2775db214be949e258783caed80ac1e11d06',
+  '26084dbd0522fbd3dcaba550b8f345254e504e74',
+  '397574c1a3839429e322e489f9ef4a7b4e4b2fa5',
+  'e04b4f2fd72bf9f91b124ad6d422bc7eee39a074'
+]
+History zod [
+  'packages/zod/src/v4/core/util.ts',
+  'packages/zod/src/v4/core/schemas.ts',
+  'packages/zod/src/v4/core/serialize.ts',
+  'packages/zod/src/v4/classic/deserialize.ts',
+  'packages/zod/src/v4/mini/deserialize.ts',
+  'packages/zod/src/v4/classic/tests/serialize.test.ts',
+  'packages/zod/src/v4/classic/tests/string.test.ts',
+  'packages/zod/src/v4/classic/tests/catch.test.ts',
+  'package.json'
+] [
+  'e3309646b9165cffa3e0af305d9c01f6167bc2da',
+  '80ebcbb5ca662712a500bfbe111cf3ef17fc8ff9',
+  'a68a1aee7b3b4c189bac19680dd6f0a1ac9e9e9f',
+  '03e2223d5bdf5c0ff97d2eeb59ce9aa608d10c4a',
+  '43ef1883df72bf73116cd49c5f9e5be057a6ced1'
+]
+History helpers [
+  'src/helper/route/index.ts',
+  'src/helper/ssg/ssg.ts',
+  'src/utils/stream.ts',
+  'src/middleware/trailing-slash/index.ts',
+  'adapters/aws-lambda/src/handler.ts',
+  'src/middleware/etag/index.ts',
+  'src/helper/accepts/accepts.ts',
+  'src/helper/proxy/index.ts',
+  'src/helper/handler/define-handler.ts',
+  'package.json'
+] [
+  '03dd799ff67bda62d6339c1733a00af562ca0bb6',
+  'caa9271f1c0ac06aa02517bb7ddc7bfc51e57a52',
+  'ac84656ccbf603b2adf73c1ac708dea9e715541a',
+  '4e045df87f25992af6ec0be559f1e372ca10a382',
+  'a2776bbca97bf5ceab87bffa045aab986ee34c55',
+  'cc6b789d300abdf8107df4c5a33a0387ccb9a872',
+  '119a604bbb17488f2c2418183e442ac1bd81c7c6',
+  'e9177d3c064cd695973a620264108e95d9985cfe',
+  'e7c3bdcefbfea48fe4e9266f6081640bee6c75d4',
+  'd245cab6a95da3d858bd10189889552fe7ed15c6',
+  '9d30be271e9caab2e5e96740df58d69ecd546c0d',
+  '09f1732f015f9172f7f66743a001f3e8531880ad'
+]
+base kubernetes 83ac48f cold 1691 600 5 0 4 1 none
+candidate kubernetes 83ac48f cold 1188 494 5 0 4 0 none
+check base true transport [] clean [] files 5
+check candidate true transport [] clean [] files 5
+candidate typescript 0b5d008 cold 14786 6204 4 0 14 0 none
+base typescript 0b5d008 cold 24022 9061 4 0 14 1 none
+check candidate true transport [] clean [] files 4
+check base true transport [] clean [] files 4
+base guava 25f2aa5 cold 4244 2771 9 0 10 1 none
+candidate guava 25f2aa5 cold 3799 2572 9 0 10 0 none
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate hono 2b188b9 cold 2843 1496 17 0 6 0 none
+base hono 2b188b9 cold 2523 1337 17 0 6 1 none
+check candidate true transport [] clean [] files 17
+check base true transport [] clean [] files 17
+base zod e330964 cold 2555 1551 4 0 8 1 none
+candidate zod e330964 cold 2741 2012 4 0 8 0 none
+check base true transport [] clean [] files 4
+check candidate true transport [] clean [] files 4
+candidate helpers 03dd799 cold 1499 686 9 0 5 0 none
+base helpers 03dd799 cold 2121 1050 9 0 5 1 none
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+Starting incremental replay with 50000 populated graphs
+candidate kubernetes 61f9bbb sync 411 253 2 0 1 0 used
+base kubernetes 61f9bbb sync 587 196 2 0 1 1 used
+check candidate true transport [] clean [] files 5
+check base true transport [] clean [] files 5
+base kubernetes 61b3841 sync 658 221 2 0 1 1 used
+candidate kubernetes 61b3841 sync 483 335 2 0 1 0 used
+check base true transport [] clean [] files 5
+check candidate true transport [] clean [] files 5
+base typescript fa38120 sync 5599 625 3 0 1 1 used
+candidate typescript fa38120 sync 5602 876 3 0 1 0 used
+check base true transport [] clean [] files 4
+check candidate true transport [] clean [] files 4
+candidate typescript 89f3317 sync 775 290 2 0 1 0 used
+base typescript 89f3317 sync 6591 256 2 0 1 1 used
+check candidate true transport [] clean [] files 5
+check base true transport [] clean [] files 5
+candidate guava 957506d sync 1850 370 2 0 1 0 used
+base guava 957506d sync 1982 272 2 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base guava 5e4996d sync 1879 751 2 0 1 1 used
+candidate guava 5e4996d sync 964 215 2 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+base hono ade16fe sync 1506 456 14 9 9 10 used
+candidate hono ade16fe sync 1808 511 14 9 9 0 used
+check base true transport [] clean [] files 19
+check candidate true transport [] clean [] files 19
+candidate hono f2d1868 sync 364 205 0 0 0 0 none
+base hono f2d1868 sync 664 290 0 0 0 0 none
+check candidate true transport [] clean [] files 19
+check base true transport [] clean [] files 19
+base hono ef4f663 sync 507 184 2 0 1 1 used
+candidate hono ef4f663 sync 321 194 2 0 1 0 used
+check base true transport [] clean [] files 19
+check candidate true transport [] clean [] files 19
+candidate hono 1821a1c sync 1352 884 2 0 7 0 used
+base hono 1821a1c sync 1799 900 2 0 7 1 used
+check candidate true transport [] clean [] files 19
+check base true transport [] clean [] files 19
+base hono 79bd277 sync 1502 306 2 0 1 1 used
+candidate hono 79bd277 sync 730 296 2 0 1 0 used
+check base true transport [] clean [] files 19
+check candidate true transport [] clean [] files 19
+candidate hono 26084db sync 167 99 0 0 0 0 none
+base hono 26084db sync 466 163 0 0 0 0 none
+check candidate true transport [] clean [] files 19
+check base true transport [] clean [] files 19
+base hono 397574c sync 595 172 2 0 1 1 used
+candidate hono 397574c sync 371 249 2 0 1 0 used
+check base true transport [] clean [] files 19
+check candidate true transport [] clean [] files 19
+candidate hono e04b4f2 sync 796 207 2 0 1 0 used
+base hono e04b4f2 sync 912 350 2 0 1 1 used
+check candidate true transport [] clean [] files 19
+check base true transport [] clean [] files 19
+candidate zod 80ebcbb sync 1462 257 2 0 1 0 used
+base zod 80ebcbb sync 1067 196 2 0 1 1 used
+check candidate true transport [] clean [] files 4
+check base true transport [] clean [] files 4
+base zod a68a1ae sync 1375 460 2 0 1 1 used
+candidate zod a68a1ae sync 1586 467 2 0 1 0 used
+check base true transport [] clean [] files 4
+check candidate true transport [] clean [] files 4
+candidate zod 03e2223 sync 189 115 0 0 0 0 none
+base zod 03e2223 sync 667 187 0 0 0 0 none
+check candidate true transport [] clean [] files 4
+check base true transport [] clean [] files 4
+base zod 43ef188 sync 2668 788 6 0 6 1 used
+candidate zod 43ef188 sync 2250 761 6 0 6 0 used
+check base true transport [] clean [] files 8
+check candidate true transport [] clean [] files 8
+base helpers caa9271 sync 575 201 1 0 1 1 used
+candidate helpers caa9271 sync 710 584 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate helpers ac84656 sync 397 223 1 0 1 0 used
+base helpers ac84656 sync 666 263 1 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base helpers 4e045df sync 904 629 1 0 1 1 used
+candidate helpers 4e045df sync 265 180 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate helpers a2776bb sync 290 175 1 0 1 0 used
+base helpers a2776bb sync 1210 796 1 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base helpers cc6b789 sync 568 210 1 0 1 1 used
+candidate helpers cc6b789 sync 757 284 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate helpers 119a604 sync 435 291 1 0 1 0 used
+base helpers 119a604 sync 684 290 1 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base helpers e9177d3 sync 500 181 1 0 1 1 used
+candidate helpers e9177d3 sync 278 140 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate helpers e7c3bdc sync 348 202 1 0 1 0 used
+base helpers e7c3bdc sync 610 251 1 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base helpers d245cab sync 1293 694 1 0 1 1 used
+candidate helpers d245cab sync 775 366 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+candidate helpers 9d30be2 sync 553 434 1 0 1 0 used
+base helpers 9d30be2 sync 706 211 1 0 1 1 used
+check candidate true transport [] clean [] files 9
+check base true transport [] clean [] files 9
+base helpers 09f1732 sync 505 209 1 0 1 1 used
+candidate helpers 09f1732 sync 597 488 1 0 1 0 used
+check base true transport [] clean [] files 9
+check candidate true transport [] clean [] files 9
+Verified 50000 populated repositories and 49988 neighbor sentinels
