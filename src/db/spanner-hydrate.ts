@@ -62,12 +62,13 @@ import * as path from 'path';
 import { createHash } from 'crypto';
 import type { QueryBuilder } from './queries';
 import type { SpannerStore } from './spanner-store';
-import { extractorVersion } from './spanner-push';
 import { symbolIdentity } from '../extraction/extraction-version';
 import type { Node, Edge, UnresolvedReference } from '../types';
+import { extractorVersion, rememberHydratedInventory } from './spanner-push';
 
 export interface HydrateResult {
   inventory: number;
+  rebuildReason?: string;
   changed: string[];
   removed: string[];
   pulledNodes: number;
@@ -220,15 +221,25 @@ export async function hydrateScratchFromRemote(opts: {
 
   // ── 1. inventory (gates change detection; the one repo-sized read) ────────
   const tInv = Date.now();
+  // A takeover may have to re-upload the interrupted writer's files. A
+  // partial graph cannot furnish complete bundles for those arbitrary paths.
+  const rebuild = (rebuildReason: string): HydrateResult => ({
+    rebuildReason, inventory: 0, changed: [], removed: [], pulledNodes: 0,
+    pulledEdges: 0, pulledRefs: 0, hydrateMs: Date.now() - tInv,
+  });
+  if ((await store.getMetadata('publication_id'))?.startsWith('writing:')) {
+    return rebuild('An earlier publication is incomplete');
+  }
+  await store.pinPublication();
   const inventory = await sem.run(() => store.getAllFiles());
+  queries.partialGraph = inventory.length > 0;
   timings.push({ name: 'files', ms: Date.now() - tInv, keys: 0, chunks: 1, rows: inventory.length, queueMs: 0, procMs: 0 });
   sampleRss();
-  // Unchanged files are hydrated only partially. A format change would make
-  // the publisher replace their complete remote bundles with partial rows.
+  // Version mismatches also force complete bundle uploads in computePushDiff.
   const version = extractorVersion();
   if (inventory.some(f => !version || f.extractorVersion !== version)) {
-    throw Object.assign(new Error('Remote extraction format differs or is missing. Run a full index before stateless sync.'),
-      { code: 'SPANNERCG_REBUILD_REQUIRED' });
+    queries.partialGraph = false;
+    return rebuild('The extractor version changed');
   }
   queries.setMetadata('symbol_identity', symbolIdentity());
   for (const f of inventory) {
@@ -438,6 +449,7 @@ export async function hydrateScratchFromRemote(opts: {
     );
   }
 
+  rememberHydratedInventory(queries, store.publicationId, inventory);
   return { inventory: inventory.length, changed, removed, pulledNodes, pulledEdges, pulledRefs, hydrateMs };
 }
 

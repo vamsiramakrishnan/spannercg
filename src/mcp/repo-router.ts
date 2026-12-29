@@ -27,6 +27,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import * as os from 'os';
 import * as path from 'path';
 import type { CodeGraph } from '../index';
+import { readGlobalConfig } from '../setup/global-config';
+import { graphPlacement } from '../db/shared-graph';
 import { scopeGraphConfig } from '../db/attach-resolver';
 import type { RegistryBackendConfig, SpannerBackendConfig } from '../db/spanner-config';
 import type { RegistryRepoRow, RegistryStore } from '../registry/registry-store';
@@ -37,9 +39,17 @@ import {
   toConnectionProfile,
 } from '../db/connection-profile';
 
+type Catalog = Omit<RegistryBackendConfig, 'repoId'>;
+
+function validMapping(database: string, repoId: string): boolean {
+  try {
+    return !repoId.includes('::') && /^[a-z][a-z0-9_-]{0,29}$/.test(graphPlacement(database, repoId).database);
+  } catch { return false; }
+}
+
 export interface RepoRouterDeps {
   listRepos?: () => Promise<RegistryRepoRow[]>;
-  getRepo?: (repoId: string) => Promise<RegistryRepoRow | null>;
+  getRepo?: (repoId: string, catalog: Catalog) => Promise<RegistryRepoRow | null>;
   openGraph?: (cfg: SpannerBackendConfig, displayRoot: string) => Promise<CodeGraph>;
   /** Override the freshness TTL (ms) before `resolve()` re-queries the catalog
    *  for an already-open repo handle. Defaults to `SPANNERCG_REPO_RESOLVE_TTL_MS` (5,000ms). */
@@ -48,6 +58,7 @@ export interface RepoRouterDeps {
 
 export interface RepoInfo {
   repoId: string;
+  catalog?: string;
   graphDatabase: string;
   headSha: string | null;
   languages: string[] | null;
@@ -104,8 +115,9 @@ function repoInfo(row: RegistryRepoRow): RepoInfo {
 }
 
 interface Handle {
-  key: string;
-  repoId: string;
+  repo: RepoInfo;
+  openedAt: number;
+  retired?: boolean;
   graph: Promise<CodeGraph>;
   cg?: CodeGraph;
   lastUsed: number;
@@ -114,6 +126,7 @@ interface Handle {
 
 const LIST_TTL_MS = Number(process.env.SPANNERCG_REPO_LIST_TTL_MS ?? 60_000);
 const RESOLVE_FRESHNESS_TTL_MS = Number(process.env.SPANNERCG_REPO_RESOLVE_TTL_MS ?? 5_000);
+const HANDLE_MAX_AGE_MS = 30 * 60_000;
 const HANDLE_IDLE_MS = Number(process.env.SPANNERCG_REPO_IDLE_MS ?? 30 * 60_000);
 const ceiling = Number(process.env.SPANNERCG_REPO_HANDLE_CEILING);
 const HANDLE_CEILING = Number.isInteger(ceiling) && ceiling > 0 ? ceiling : 64;
@@ -138,11 +151,12 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export class RepoRouter {
   private listCache: { at: number; repos: RepoInfo[] } | null = null;
   private listInFlight: Promise<RepoInfo[]> | null = null;
-  private handles = new Map<string, Handle>();
+  private readonly catalogs = new Map(Object.entries(readGlobalConfig().catalogs ?? {}));
+  private readonly handles = new Set<Handle>();
   private readonly leases = new AsyncLocalStorage<Set<Handle>>();
   private readonly exact = new Map<string, { at: number; repo: RepoInfo }>();
   private readonly resolving = new Map<string, Promise<RepoResolution>>();
-  private store?: RegistryStore;
+  private readonly stores = new Map<string, RegistryStore>();
   private closed = false;
 
   /** @param reg registry coordinates (instance + optional project/db/endpoint).
@@ -163,7 +177,7 @@ export class RepoRouter {
    *  time `initialize` wants it — WITHOUT blocking anything (respond-fast
    *  contract #172: never make a Spanner read gate startup). Fire-and-forget. */
   warm(): void {
-    this.listRepos().catch(() => undefined);
+    if (!this.catalogs.size) this.listRepos().catch(() => undefined);
   }
 
   /** The cached repo list if one is warm, else null. Synchronous — for the
@@ -190,11 +204,16 @@ export class RepoRouter {
     }
   }
 
-  /** Reuse a single client and its sessions for all directory and point reads. */
-  private async registry(): Promise<RegistryStore> {
+  /** Reuse one client and its sessions per machine-configured catalog. */
+  private async registry(reg: Catalog = this.reg, alias = ''): Promise<RegistryStore> {
     const { RegistryStore } = await import('../registry/registry-store');
     if (this.closed) throw new RegistryUnavailableError('Registry closed');
-    return this.store ??= RegistryStore.open(this.reg);
+    let store = this.stores.get(alias);
+    if (!store) {
+      store = RegistryStore.open(reg);
+      this.stores.set(alias, store);
+    }
+    return store;
   }
 
   private unavailable(err: unknown): RegistryUnavailableError {
@@ -218,8 +237,29 @@ export class RepoRouter {
     }
   }
 
+  /**
+   * Both lookup and open derive coordinates from the same immutable allowlist.
+   * A qualified request can never search other catalogs or accept a suffix.
+   */
+  private registryForHandle(key: string): { reg: Catalog; repoId: string; alias?: string } {
+    const separator = key.indexOf('::');
+    if (separator < 0) return { reg: this.reg, repoId: key };
+    const alias = key.slice(0, separator);
+    const repoId = key.slice(separator + 2);
+    const target = this.catalogs.get(alias);
+    if (!target || !repoId || repoId !== repoId.trim() || repoId.includes('::') || repoId.length > 128) {
+      throw new RegistryUnavailableError('Use a configured catalog alias and an exact repo ID, e.g. team::owner/repo.');
+    }
+    return {
+      reg: { backend: 'cloud', gcpProjectId: target.project, instance: target.instance, database: target.registryDatabase },
+      repoId, alias,
+    };
+  }
+
   async resolve(name: string): Promise<RepoResolution> {
     const id = name.trim();
+    const held = this.leases.getStore();
+    if (held) for (const h of held) if (h.repo.repoId === id) return { ok: true, repo: h.repo };
     const pending = this.resolving.get(id);
     if (pending) return pending;
     const request = this.lookup(id);
@@ -229,17 +269,21 @@ export class RepoRouter {
 
   private async lookup(id: string): Promise<RepoResolution> {
     const ttl = this.deps?.resolveFreshnessTtlMs ?? RESOLVE_FRESHNESS_TTL_MS;
-    const cached = this.exact.get(id);
+    const { reg, repoId, alias } = this.registryForHandle(id);
+    const cached = !alias && this.exact.get(id);
     if (cached && nowMs() - cached.at < ttl) return { ok: true, repo: cached.repo };
 
     // Production and point-aware adapters resolve canonical IDs without
     // reading the directory. Keep list-only adapters for older clients.
-    if (id && (!this.deps?.listRepos || this.deps.getRepo)) {
+    if (id && (alias || !this.deps?.listRepos || this.deps.getRepo)) {
       let row: RegistryRepoRow | null;
       try {
-        const request = this.deps?.getRepo?.(id) ?? (await this.registry()).getRepo(id);
+        const request = this.deps?.getRepo?.(repoId, reg) ?? (await this.registry(reg, alias)).getRepo(repoId);
         row = await withTimeout(request, LIST_TIMEOUT_MS);
       } catch (err) {
+        if (alias) throw new RegistryUnavailableError(
+          `Catalog ${alias} cannot resolve the repository: ${err instanceof Error ? err.message : String(err)}`
+        );
         if (!isOmniConfig(this.reg)) {
           if (cached) return { ok: true, repo: cached.repo };
           if (this.listCache) return resolveRepoName(id, this.listCache.repos);
@@ -248,11 +292,16 @@ export class RepoRouter {
       }
       this.exact.delete(id);
       if (row) {
+        if (row.repo_id !== repoId || !validMapping(row.graph_database, repoId)) {
+          throw new RegistryUnavailableError('Invalid repository mapping');
+        }
         const repo = repoInfo(row);
+        if (alias) return { ok: true, repo: { ...repo, repoId: id, catalog: alias } };
         if (this.exact.size >= HANDLE_CEILING) this.exact.delete(this.exact.keys().next().value!);
         this.exact.set(id, { at: nowMs(), repo });
         return { ok: true, repo };
       }
+      if (alias) throw new RegistryUnavailableError('No exact repository match in the selected catalog.');
       // A point miss is authoritative even if the old list still names a
       // deleted repo. Don't resurrect it from the stale Cloud fallback.
       if (this.listCache?.repos.some(r => r.repoId === id)) this.listCache = null;
@@ -262,7 +311,7 @@ export class RepoRouter {
     const result = resolveRepoName(id, await this.listRepos());
     if (prior && nowMs() - prior.at < LIST_TTL_MS && this.listCache === prior && (
       (!result.ok && result.reason === 'unknown') ||
-      (result.ok && nowMs() - prior.at >= ttl && [...this.handles.values()].some(h => h.repoId === result.repo.repoId))
+      (result.ok && nowMs() - prior.at >= ttl && [...this.handles].some(h => h.repo.repoId === result.repo.repoId))
     )) return resolveRepoName(id, await this.listRepos(true));
     return result;
   }
@@ -275,7 +324,7 @@ export class RepoRouter {
     } finally {
       for (const h of held) {
         h.leases--;
-        if (this.closed && !h.leases && h.cg) this.dispose(h);
+        if ((this.closed || h.retired) && !h.leases && h.cg) this.dispose(h);
       }
       held.clear();
     }
@@ -285,14 +334,23 @@ export class RepoRouter {
    * the same generation share both a reservation and a single promise. */
   async open(repo: RepoInfo): Promise<CodeGraph> {
     if (this.closed) throw new Error('Repo router closed');
-    const key = JSON.stringify([repo.repoId, repo.graphDatabase, repo.updatedAt]);
-    let h = this.handles.get(key);
+    const { reg, repoId, alias } = this.registryForHandle(repo.repoId);
+    if (repo.catalog !== alias || !validMapping(repo.graphDatabase, repoId)) {
+      throw new RegistryUnavailableError('Invalid repository mapping for the selected catalog.');
+    }
+    const now = nowMs();
+    const matches = (h: Handle) => h.repo.repoId === repo.repoId &&
+      h.repo.graphDatabase === repo.graphDatabase && h.repo.updatedAt === repo.updatedAt;
+    const held = this.leases.getStore();
+    if (held) for (const h of held) if (matches(h)) return h.graph;
+    let h = [...this.handles].find(candidate =>
+      matches(candidate) && !candidate.retired && now - candidate.openedAt < HANDLE_MAX_AGE_MS);
     if (!h) {
-      const now = nowMs();
       let oldest: Handle | undefined;
-      for (const candidate of this.handles.values()) {
+      for (const candidate of this.handles) {
+        if (candidate.repo.repoId === repo.repoId) candidate.retired = true;
         if (candidate.leases || !candidate.cg) continue;
-        if (candidate.repoId === repo.repoId || now - candidate.lastUsed > HANDLE_IDLE_MS) {
+        if (candidate.retired || now - candidate.lastUsed > HANDLE_IDLE_MS) {
           this.dispose(candidate);
         } else if (!oldest || candidate.lastUsed < oldest.lastUsed) {
           oldest = candidate;
@@ -302,16 +360,15 @@ export class RepoRouter {
         if (!oldest) throw new RepoBusyError('All graph handles are in use. Retry shortly.');
         this.dispose(oldest);
       }
-      h = { key, repoId: repo.repoId, lastUsed: now, leases: 0, graph: this.openGraph(repo) };
-      this.handles.set(key, h);
+      h = { repo, openedAt: now, lastUsed: now, leases: 0, graph: this.openGraph(repo, reg, repoId) };
+      this.handles.add(h);
       const handle = h;
       handle.graph.then(cg => {
         handle.cg = cg;
-        if (this.closed && !handle.leases) this.dispose(handle);
-      }, () => this.handles.delete(key));
+        if ((this.closed || handle.retired) && !handle.leases) this.dispose(handle);
+      }, () => this.handles.delete(handle));
     }
-    h.lastUsed = nowMs();
-    const held = this.leases.getStore();
+    h.lastUsed = now;
     if (held && !held.has(h)) {
       held.add(h);
       h.leases++;
@@ -319,11 +376,11 @@ export class RepoRouter {
     return h.graph;
   }
 
-  private async openGraph(repo: RepoInfo): Promise<CodeGraph> {
+  private async openGraph(repo: RepoInfo, reg: Catalog, repoId: string): Promise<CodeGraph> {
     const cfg = scopeGraphConfig({
-      ...fromConnectionProfile(toConnectionProfile(this.reg)),
+      ...fromConnectionProfile(toConnectionProfile(reg)),
       database: repo.graphDatabase,
-    }, repo.repoId);
+    }, repoId);
     const displayRoot = path.join(
       os.tmpdir(),
       'spannercg-remote',
@@ -334,18 +391,43 @@ export class RepoRouter {
       : (await import('../index')).CodeGraph.openAttachedFromConfig(cfg, displayRoot);
   }
 
+  async consumers(cg: CodeGraph, roots: { id: string; name: string; filePath: string }[]): Promise<string> {
+    const match = [...(this.leases.getStore() ?? this.handles)].find(handle => handle.cg === cg);
+    const snapshot = cg.readBounds;
+    if (!match || !snapshot) throw new RegistryUnavailableError('No matching catalog snapshot');
+    const { reg, repoId, alias } = this.registryForHandle(match.repo.repoId);
+    const { renderConsumers } = await import('./consumers');
+    const config = fromConnectionProfile(toConnectionProfile(reg));
+    const registry = await this.registry(reg, alias);
+    const rows = await withTimeout(registry.consumers(repoId, roots, snapshot), LIST_TIMEOUT_MS);
+    // A registry match alone does not grant access to another graph.
+    return withTimeout(renderConsumers(roots, rows, async (database, ids, sha, scope) => {
+      if (!validMapping(database, scope ?? '') || (scope && !sha)) return new Map();
+      const { SpannerStore } = await import('../db/spanner-store');
+      const store = SpannerStore.open(scopeGraphConfig({ ...config, database }, scope ?? null));
+      try {
+        await store.pinPublication(snapshot);
+        // Reject a rewind even if the caller ID still exists.
+        if (store.readBounds !== snapshot || !store.publicationId) return new Map();
+        if (sha && await store.getMetadata('indexed_commit_sha') !== sha) return new Map();
+        return await store.getNodesByIds(ids);
+      } finally {
+        await store.close().catch(() => undefined);
+      }
+    }, alias), LIST_TIMEOUT_MS);
+  }
+
   private dispose(h: Handle): void {
-    if (this.handles.get(h.key) !== h) return;
-    this.handles.delete(h.key);
+    if (!this.handles.delete(h)) return;
     try { h.cg?.destroy(); } catch { /* best effort */ }
   }
 
   closeAll(): void {
     this.closed = true;
-    this.leases.disable();
-    for (const h of this.handles.values()) if (!h.leases && h.cg) this.dispose(h);
-    this.store?.close().catch(() => undefined);
-    this.store = undefined;
+    this.exact.clear();
+    for (const h of this.handles) if (!h.leases && h.cg) this.dispose(h);
+    for (const store of this.stores.values()) store.close().catch(() => undefined);
+    this.stores.clear();
   }
 }
 

@@ -38,7 +38,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
+import type { ReadBounds } from './spanner-client';
 import { anchored, anchorRows, decode, encode, edgeKey, parseRuns, type Runs } from './position-map';
 import { positionMaps, symbolIdentity } from '../extraction/extraction-version';
 import {
@@ -362,6 +363,64 @@ function occurrenceSlots<T extends {line?: number; column?: number}>(rows: T[], 
 }
 
 export class SpannerStore implements GraphStore {
+  private pinned?: ReadBounds;
+  private generation: string | null = null;
+  get publicationId(): string | null { return this.generation; }
+  get readBounds(): ReadBounds | undefined { return this.pinned; }
+
+  // Use Spanner's clock. An older timestamp may fall outside MVCC retention.
+  // Let that read fail rather than combining it with data from a newer push.
+  private async serverMicros(): Promise<number> {
+    await this.ensureReady();
+    // No graph table is involved. The shared SQL binder requires a scoped table.
+    const [[row]] = await this.db.run({sql: 'SELECT UNIX_MICROS(CURRENT_TIMESTAMP()) AS us',
+      json: true, gaxOptions: {timeout: SpannerStore.RPC_TIMEOUT_MS}});
+    const us = Number(row?.us);
+    if (!Number.isSafeInteger(us) || us <= 0) throw new Error('Invalid Spanner snapshot timestamp');
+    return us;
+  }
+
+  private pin(us: number): void {
+    if (!Number.isSafeInteger(us) || us <= 0) throw new Error('Invalid publication timestamp');
+    this.pinned = { readTimestamp: { seconds: Math.floor(us / 1e6), nanos: (us % 1e6) * 1000 } };
+  }
+
+  /** Called once on a fresh reader, before even starting the search build.
+   * Read the marker AT the chosen timestamp, closing the check/use race.
+   * A writer retains the instant before its first mutation for new readers. */
+  async pinPublication(at?: ReadBounds): Promise<void> {
+    if (at) this.pinned = at;
+    else this.pin(await this.serverMicros());
+    let marker = await this.getMetadata('publication_id');
+    if (marker?.startsWith('writing:')) {
+      this.pin(Number(marker.split(':')[2]));
+      marker = await this.getMetadata('publication_id');
+    }
+    if (marker !== null && !marker.startsWith('ready:')) throw new Error('Incomplete graph publication');
+    this.generation = marker;
+  }
+
+  /** The ledger serializes writers. For a takeover, carry the original
+   * rollback timestamp forward, never a snapshot of partially written data. */
+  async publicationToken(previous: string | null): Promise<string> {
+    const before = previous?.startsWith('writing:') ? previous.split(':')[2] : await this.serverMicros();
+    return `writing:${randomUUID()}:${before}`;
+  }
+
+  async beginPublication(fence?: { key: string; expect: (value: string | null) => boolean }): Promise<string> {
+    const previous = await this.getMetadata('publication_id');
+    const token = await this.publicationToken(previous);
+    const started = await this.stampMetadataAtomic({ publication_id: token },
+      fence ?? { key: 'publication_id', expect: current => current === previous });
+    if (!started) throw new Error('Fenced before publishing the graph');
+    return token;
+  }
+
+  async finishPublication(token: string): Promise<boolean> {
+    return this.stampMetadataAtomic({publication_id: `ready:${token.split(':')[1]}`},
+      {key: 'publication_id', expect: current => current === token});
+  }
+
   /**
    * Set once a closed-subgraph prefetch has overflowed its size cap, so later
    * requests skip a neighbourhood query whose result would be discarded again.
@@ -426,14 +485,15 @@ export class SpannerStore implements GraphStore {
           : { all: true as const }),
         json: true,
         gaxOptions: { timeout: SpannerStore.RPC_TIMEOUT_MS },
-      }));
+      }, this.pinned));
       return rows as T[];
     } catch (err) {
       this.onRpcError(err);
       // Old schemas, column grants or unsupported native reads can still
       // use scoped SQL. Leave deadlines and transient errors to the caller.
       const failure = SpannerStore.asBackendError(err);
-      if ([3, 5, 7, 9, 12].includes(failure.grpcCode ?? -1)) return null;
+      // Cleanup must never mask access errors or clear a receipt after a denial.
+      if ((by ? [5, 12] : [3, 5, 7, 9, 12]).includes(failure.grpcCode ?? -1)) return null;
       throw failure;
     }
   }
@@ -461,16 +521,34 @@ export class SpannerStore implements GraphStore {
     }
     this.searchShimPromise = (async (): Promise<SearchShim | null> => {
       try {
-        // No size gate: the shim ALWAYS builds, so exact-parity search holds
-        // at every scale. Storage tiers by size instead (SearchShim.build):
-        // in-memory under 250k symbols, throwaway temp file beyond — flat
-        // ~15-40MB RSS either way at large scale. The only paths that skip
-        // the shim are SPANNERCG_NO_SEARCH_SHIM=1 and an FTS5-less runtime.
-        const [rows, fileOrder] = await Promise.all([
-          this.searchRows(),
-          this.fileOrder(),
-        ]);
-        const shim = SearchShim.build(rows, fileOrder);
+        const shim = await SearchShim.attach({
+          resource: this.db.formattedName_ ? JSON.stringify([this.profile, this.db.formattedName_, this.repoId]) : null,
+          verify: async () => {
+            // Publication is pinned for the lifetime of this attach. Check
+            // CURRENT access to the whole projection, not just its metadata.
+            if (!this.publicationId) return null;
+            await this.ensureReady();
+            await withOmniHealthWatch(this.profile, () => this.db.run({
+              ...this.statement(`SELECT ${NODE_COLS} FROM nodes LIMIT 1`),
+              json: true, gaxOptions: { timeout: SpannerStore.RPC_TIMEOUT_MS },
+            }));
+            return this.publicationId;
+          },
+          load: async () => {
+            const [rows, orderRaw] = await Promise.all([
+              this.searchRows(),
+              this.getMetadata('agg_file_order').catch(() => undefined),
+            ]);
+            let fileOrder: string[] | null = null;
+            if (orderRaw) {
+              try {
+                const parsed = JSON.parse(orderRaw);
+                if (Array.isArray(parsed) && parsed.every((v) => typeof v === 'string')) fileOrder = parsed;
+              } catch { /* retain the walk-order fallback only for this session */ }
+            }
+            return { rows, fileOrder, cacheable: orderRaw === null || fileOrder !== null };
+          },
+        });
         shim.setProjectNameTokens(this.projectNameTokens);
         return shim;
       } catch (e) {
@@ -841,7 +919,7 @@ export class SpannerStore implements GraphStore {
           ...this.statement(sql, params),
           json: true,
           gaxOptions: { timeout: SpannerStore.RPC_TIMEOUT_MS },
-        })
+        }, this.pinned)
       );
       return rows as T[];
     } catch (err) {
@@ -883,7 +961,7 @@ export class SpannerStore implements GraphStore {
     };
     const stream = this.db.runStream({
       ...this.statement(sql, params), json: true, gaxOptions: { timeout: timeoutMs },
-    });
+    }, this.pinned);
     try {
       for await (const row of stream) {
         if (!count++) firstRowMs = Date.now() - t0;
@@ -1966,6 +2044,17 @@ export class SpannerStore implements GraphStore {
   async getAllFiles(): Promise<FileRecord[]> {
     const rows = await this.q<SpannerFileRow>(this.fileInventory() + ' ORDER BY path');
     return rows.map(rowToFileRecord);
+  }
+
+  /** Recovery only. An interrupted BatchWrite can leave either stage-one
+   * table populated before a receipt exists, even for paths since removed. */
+  async getUnreceiptedPaths(): Promise<string[]> {
+    const rows = await this.q<{ file_path: string }>(
+      `SELECT DISTINCT file_path FROM (
+         SELECT file_path FROM nodes UNION ALL SELECT file_path FROM unresolved_refs
+       ) WHERE file_path NOT IN (SELECT path FROM files)`
+    );
+    return rows.map(r => r.file_path);
   }
 
   /**

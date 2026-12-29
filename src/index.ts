@@ -222,6 +222,8 @@ export class CodeGraph {
   private spannerStore: SpannerStore | null = null;
   private writerPlacement?: string;
   private writerRegistry?: { placement: string; store: import('./registry/registry-store').RegistryStore };
+  /** Registry lookups for an attached graph use the same published snapshot. */
+  get readBounds() { return this.spannerStore?.readBounds; }
   /** Attach mode only: whether the §7 memory mirror is serving reads. */
   private mirrorEngaged = false;
   /** Whether the most recent `indexAll()`/`sync()` on this instance supplied a `--scip` artifact. */
@@ -572,7 +574,14 @@ export class CodeGraph {
     const store = SpannerStore.open(cfg);
     // Connectivity + provenance probe: one metadata read tells us the
     // database exists, we can auth, and which graph schema wrote it.
-    const schemaVersion = await store.getMetadata('schema_version');
+    let schemaVersion: string | null;
+    try {
+      await store.pinPublication();
+      schemaVersion = await store.getMetadata('schema_version');
+    } catch (err) {
+      await store.close().catch(() => undefined);
+      throw err;
+    }
     if (schemaVersion === null) {
       await store.close().catch(() => undefined);
       throw new Error(
@@ -2497,11 +2506,21 @@ export class CodeGraph {
     }
     if (!regCfg) {
       // No registry target (env pin with no repo identity): the original
-      // single-target push, unchanged.
-      return pushGraphToSpanner({
-        raw, queries: this.queries, store: this.spannerStore, projectRoot: this.projectRoot,
-        storeSource, git: this.snapshot,
+      // single-writer push. Publish only after the source bodies and metadata.
+      // Compare with the pinned hydration snapshot before opening this publication.
+      const { computePushDiff } = await import('./db/spanner-push');
+      const previous = await this.spannerStore.getMetadata('publication_id');
+      const diff = await computePushDiff(raw, this.queries, this.spannerStore, undefined,
+        this.snapshot ? this.queries.getAllFilePaths() : []);
+      const publication = await this.spannerStore.beginPublication({
+        key: 'publication_id', expect: current => current === previous,
       });
+      const result = await pushGraphToSpanner({
+        raw, queries: this.queries, store: this.spannerStore, projectRoot: this.projectRoot,
+        storeSource, git: this.snapshot, diff,
+      });
+      if (!await this.spannerStore.finishPublication(publication)) throw new Error('Graph publication superseded');
+      return result;
     }
 
     // Registry phase 3: both pushes run as ONE CLAIMED JOB (design §4.1/§4.6,
@@ -2669,11 +2688,14 @@ export class CodeGraph {
       await testSeam('after-claim', this.projectRoot);
       hb = new HeartbeatRunner(ledger, handle);
       hb.start();
-      const takeFence = async (publication?: Parameters<SpannerStore['casMetadata']>[4]) => {
+      // A planned writer starts its rollback marker in the first graph
+      // transaction. Until the ledger succeeds, attaches pin the older cut.
+      let publication: string;
+      const takeFence = async (patch?: Parameters<SpannerStore['casMetadata']>[4]) => {
         fenced = await this.spannerStore!.casMetadata(fenceKey, String(myEpoch), (cur, job) => {
           hb!.assertLive(); // Also on an SDK retry.
           return cur === String(myEpoch - 1) && job === expectedJob;
-        }, 'push_manifest_job', publication);
+        }, 'push_manifest_job', { ...patch, entries: { ...patch?.entries, publication_id: publication } });
         if (!fenced) throw new Error('Graph checkpoint changed before publication. Retry the push.');
       };
       // Concurrent first chunks share the acquisition. Later attempts,
@@ -2720,6 +2742,9 @@ export class CodeGraph {
       }
       tlog(`[push-timing] plan persist + transition: ${Date.now() - tPlan}ms (${plan.length} planned)`);
       await testSeam('after-plan', this.projectRoot);
+      publication = claim.planned
+        ? await this.spannerStore.publicationToken(await this.spannerStore.getMetadata('publication_id'))
+        : await this.spannerStore.beginPublication({key: fenceKey, expect: current => current === String(myEpoch)});
       if (orphans.length) {
         await fenceCheck();
         await this.spannerStore.deleteFiles(orphans);
@@ -2782,6 +2807,7 @@ export class CodeGraph {
       });
       tlog(`[push-timing] registry commit point: ${Date.now() - tCommit}ms`);
       if (!committed) throw new Error('fenced before registry commit');
+      if (!await this.spannerStore.finishPublication(publication)) throw Error('Graph publication superseded');
       result.registry = registryPlan.result();
       clearPublishedDirtySet(raw, diff);
       manifest.commit?.();

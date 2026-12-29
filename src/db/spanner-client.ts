@@ -82,6 +82,10 @@ export async function releaseTransaction(txn: SpannerRwTransaction): Promise<voi
   else txn.end();
 }
 
+export interface ReadBounds {
+  readTimestamp: { seconds: number; nanos: number };
+}
+
 export interface SpannerDatabase {
   run(query: {
     sql: string;
@@ -89,14 +93,14 @@ export interface SpannerDatabase {
     types?: Record<string, unknown>;
     json?: boolean;
     gaxOptions?: { timeout?: number };
-  }): Promise<[Array<Record<string, unknown>>]>;
+  }, options?: ReadBounds): Promise<[Array<Record<string, unknown>>]>;
   runStream(query: {
     sql: string;
     params?: Record<string, unknown>;
     types?: Record<string, unknown>;
     json?: boolean;
     gaxOptions?: { timeout?: number };
-  }): NodeJS.ReadableStream & { destroy(error?: Error): void };
+  }, options?: ReadBounds): NodeJS.ReadableStream & { destroy(error?: Error): void };
   table(name: string): {
     read(query: {
       columns: string[];
@@ -104,7 +108,7 @@ export interface SpannerDatabase {
       ranges?: Array<({ startOpen: string[] } | { startClosed: string[] }) & { endClosed: string[] }>;
       all?: true;
       limit?: number; json: true; gaxOptions: { timeout: number };
-    }): Promise<[unknown[]]>;
+    }, options?: ReadBounds): Promise<[unknown[]]>;
     upsert(rows: Record<string, unknown> | Array<Record<string, unknown>>): Promise<unknown>;
     insert(rows: Record<string, unknown> | Array<Record<string, unknown>>): Promise<unknown>;
     update(rows: Record<string, unknown> | Array<Record<string, unknown>>): Promise<unknown>;

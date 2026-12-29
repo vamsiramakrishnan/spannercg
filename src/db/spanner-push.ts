@@ -281,7 +281,11 @@ export async function pushGraphToSpanner(opts: {
   // The claimed writer publishes it only after both stores acknowledge the data.
   const pending = opts.pendingMetadata;
   if (pending) {
-    const sink = { async setMetadata(key: string, value: string) { pending[key] = value; } };
+    const sink = {
+      async setMetadata(key: string, value: string) { pending[key] = value; },
+      getMetadata: (key: string) => store.getMetadata(key),
+      async stampMetadataAtomic(values: Record<string, string>) { Object.assign(pending, values); return true; },
+    };
     await stampMetadata(sink, queries, projectRoot, [...allChanged, ...removed], opts);
   }
 
@@ -376,10 +380,10 @@ export async function pushGraphToSpanner(opts: {
     const myReceiptedChanged = allChanged.filter((p) => remoteByPath.has(p) && inMyShard(p));
     const myUnreceiptedChanged = allChanged.filter((p) => !remoteByPath.has(p) && inMyShard(p));
     const tProbe = Date.now();
-    const orphanUnreceipted =
+    const orphanUnreceipted = diff.unreceipted?.filter(inMyShard) ?? (
       myUnreceiptedChanged.length > 0 && typeof store.filterPathsWithRemoteNodes === 'function'
         ? await store.filterPathsWithRemoteNodes(myUnreceiptedChanged)
-        : [];
+        : []);
     if (myUnreceiptedChanged.length > 0) {
       tlog(`[push-timing] orphan node probe: ${orphanUnreceipted.length}/${myUnreceiptedChanged.length} unreceipted files had remote nodes in ${Date.now() - tProbe}ms`);
     }
@@ -470,7 +474,7 @@ export async function pushGraphToSpanner(opts: {
   //    Shard workers > 0 skip both — the dirty-set is only clear once ALL
   //    shards land, and the stamp values are identical across workers.
   if (isSingleton) {
-    try { queries.setMetadata('push_dirty_files', '[]'); } catch { /* advisory */ }
+    clearPublishedDirtySet(raw, diff);
     await stampMetadata(store, queries, projectRoot, [...allChanged, ...removed], opts);
   }
 
@@ -496,6 +500,8 @@ export interface PushDiff {
   scipHashByPath: Map<string, string>;
   version: string;
   remoteByPath: Map<string, FileRecord>;
+  /** Incomplete local bundles to clear before a recovery upload. */
+  unreceipted?: string[];
   removed: string[];
   allChanged: string[];
   unchanged: number;
@@ -527,8 +533,8 @@ export function computeFingerprint(
     .update(contentHash).update('\0')
     .update(ver ?? '').update('\0')
     .update(scipHash ?? '')
-    // Older registry receipts predate version_ref. Republish SCIP files once.
-    .update(scipHash ? '\0version_ref:1' : '')
+    // Invalidate prior version-only SCIP receipts to publish per-caller sites once.
+    .update(scipHash ? '\0version_ref:2' : '')
     .digest('hex');
 }
 
@@ -571,6 +577,14 @@ export function clearPublishedDirtySet(raw: RawSqlite, diff: PushDiff): void {
   } catch { /* replaying a dirty owner is safe */ }
 }
 
+// One-shot handoff between a disposable SQLite workbench and its writer.
+// Reuse is safe only for the same published snapshot, checked under the claim.
+const snapshots = new WeakMap<QueryBuilder, { id: string | null; files?: FileRecord[] }>();
+
+export function rememberHydratedInventory(queries: QueryBuilder, id: string | null, files: FileRecord[]): void {
+  snapshots.set(queries, { id, files });
+}
+
 export async function computePushDiff(
   raw: RawSqlite,
   queries: QueryBuilder,
@@ -596,14 +610,29 @@ export async function computePushDiff(
   const localFingerprint = (f: FileRecord): string =>
     computeFingerprint(f.contentHash, version, scipHashByPath.get(f.path));
 
+  const publication = paths ? null : await store.getMetadata?.('publication_id');
+  const hydrated = snapshots.get(queries);
+  // Receipts can precede incoming-edge restoration. On interrupted writes
+  // replay complete bundles even when the source fingerprints still match.
+  const repair = publication?.startsWith('writing:');
+  if ((hydrated && hydrated.id !== publication) || (repair && queries.partialGraph)) {
+    throw new Error('Graph changed during stateless sync. Retry against the new publication.');
+  }
   const remoteByPath = paths
     ? await store.getFilesByPaths(paths)
-    : new Map((await store.getAllFiles()).map((f) => [f.path, f]));
-  const removed = [...remoteByPath.keys()].filter((p) => !localByPath.has(p));
+    : new Map((hydrated?.id && hydrated.files ? hydrated.files : await store.getAllFiles()).map(f => [f.path, f]));
+  // Release the inventory after one diff, but retain the generation guard
+  // for every retry with this same partially hydrated workbench.
+  if (hydrated) delete hydrated.files;
+  const removed = [...remoteByPath.keys()].filter(p => !localByPath.has(p));
+  const unreceipted = repair ? await store.getUnreceiptedPaths() : undefined;
+  for (const path of unreceipted ?? []) {
+    if (!localByPath.has(path)) removed.push(path);
+  }
   const changed = localFiles
     .filter((f) => {
       const r = remoteByPath.get(f.path);
-      return !r || computeFingerprint(r.contentHash, r.extractorVersion, r.scipDocHash) !== localFingerprint(f);
+      return repair || !r || computeFingerprint(r.contentHash, r.extractorVersion, r.scipDocHash) !== localFingerprint(f);
     })
     .map((f) => f.path);
   const seen = new Set(changed);
@@ -616,6 +645,7 @@ export async function computePushDiff(
     scipHashByPath,
     version,
     remoteByPath,
+    unreceipted: unreceipted?.filter(path => localByPath.has(path)),
     removed,
     allChanged,
     unchanged: totalFiles - allChanged.length,
@@ -818,7 +848,7 @@ export async function publishPushMetadata(
 }
 
 export async function stampMetadata(
-  store: Pick<SpannerStore, 'setMetadata'>,
+  store: Pick<SpannerStore, 'setMetadata'> & Partial<Pick<SpannerStore, 'getMetadata' | 'stampMetadataAtomic'>>,
   queries: QueryBuilder,
   projectRoot: string,
   changedFiles?: string[],
@@ -830,6 +860,7 @@ export async function stampMetadata(
     if (key === 'git_revision' || key === 'git_inputs' || key === 'git_frameworks') continue;
     if (key === 'push_manifest_job' || key.startsWith('writer_epoch:')) continue;
     if (key === 'push_dirty_files' || key === 'push_dirty_deleted' || key === 'resolution_inputs') continue; // Local work queues.
+    if (key.startsWith('agg_') || key === 'publication_id') continue;
     await store.setMetadata(key, value);
   }
   await store.setMetadata('schema_version', String(SPANNER_GRAPH_SCHEMA_VERSION));
@@ -853,6 +884,31 @@ export async function stampMetadata(
   // seeded once when the table is empty, sample-verified every push, and
   // rebuilt loudly on any mismatch. Callers with no diff (unknown change
   // set) trigger a full rebuild — correct, just slow once.
+  if (queries.partialGraph) {
+    if (!store.getMetadata || !store.stampMetadataAtomic) throw Error('Partial graph requires complete metadata access');
+    // Stateless scratch contains just changed files and their dependencies.
+    // Preserve complete metadata on a no-op. Otherwise invalidate the two
+    // aggregates so readAggregate falls back to the pinned graph. JSON null
+    // would be a *valid* answer for dominant file, so use an empty string.
+    if (changedFiles?.length === 0) return;
+    let order = '[]';
+    if (changedFiles) {
+      const raw = await store.getMetadata('agg_file_order');
+      let prior: unknown;
+      try { prior = raw && JSON.parse(raw); } catch { /* use walk order */ }
+      if (Array.isArray(prior) && prior.length && prior.every(p => typeof p === 'string')) {
+        // Keep the previous scan order for unaffected files. Only the local
+        // rowids of the freshly inserted files are meaningful in scratch.
+        const touched = new Set(changedFiles);
+        order = JSON.stringify([
+          ...prior.filter(p => !touched.has(p)),
+          ...queries.getFileOrderByRowid().filter(p => touched.has(p)),
+        ]);
+      }
+    }
+    await store.stampMetadataAtomic({ agg_graph_stats: '', agg_dominant_file: '', agg_file_order: order });
+    return;
+  }
   try {
     const tDom = Date.now();
     // Bulk pushes (fresh database: changed ≈ every file) take
@@ -874,18 +930,22 @@ export async function stampMetadata(
       tlog(`[push-timing] file_edge_stats maintain + verify: ${Date.now() - tDom}ms (${changedFiles.length} files)`);
     }
     await store.setMetadata('agg_dominant_file', JSON.stringify(queries.getDominantFileFromStats() ?? null));
-  } catch { /* reader falls back to the live aggregate */ }
+  } catch {
+    // A failed refresh must not publish the previous graph's answers.
+    // If we cannot invalidate them either, leave the publication incomplete.
+    await store.setMetadata('agg_dominant_file', '');
+  }
   try {
     const stats = queries.getStats();
     try { opts?.onStats?.(stats); } catch { /* the overview falls back to live reads */ }
 
     await store.setMetadata('agg_graph_stats', JSON.stringify(stats));
-  } catch { /* ditto */ }
+  } catch { await store.setMetadata('agg_graph_stats', ''); }
   try {
     // Ground-truth file insertion order for the reader's search shim: scan-
     // order tie-breaks depend on it, and it is NOT derivable from paths.
     await store.setMetadata('agg_file_order', JSON.stringify(queries.getFileOrderByRowid()));
-  } catch { /* shim falls back to the walk-order approximation */ }
+  } catch { await store.setMetadata('agg_file_order', '[]'); }
 }
 
 function bundleReader(raw: RawSqlite, ctx: Pick<PushDiff, 'localByPath' | 'scipHashByPath' | 'version'>) {
