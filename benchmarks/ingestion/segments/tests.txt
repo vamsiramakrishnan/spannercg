@@ -1,0 +1,42 @@
+ ✓ __tests__/batchwrite-idempotency.test.ts (12 tests) 3595ms
+ ✓ __tests__/push-manifest.test.ts (33 tests) 785ms
+ ✓ __tests__/scip-guard.test.ts (11 tests) 4392ms
+ ✓ __tests__/spanner-store.test.ts (18 tests) 4894ms
+ ✓ __tests__/wal-deferral.test.ts (23 tests) 2708ms
+ ✓ __tests__/drupal.test.ts (30 tests) 665ms
+ ✓ __tests__/spanner-client.test.ts (40 tests) 9680ms
+ ✓ __tests__/batch-budget.test.ts (21 tests) 37ms
+ ✓ __tests__/scip-sync.test.ts (8 tests) 3645ms
+ ✓ __tests__/scip-adapter.test.ts (18 tests) 2575ms
+ ✓ __tests__/spanner-attach.test.ts (7 tests) 4266ms
+ ✓ __tests__/publication.test.ts (11 tests) 9647ms
+ ✓ __tests__/patch-bundles.test.ts (10 tests) 6710ms
+ ✓ __tests__/sync-rebinding.test.ts (7 tests) 3229ms
+ ✓ __tests__/architecture-guards.test.ts (11 tests) 328ms
+ ✓ __tests__/segment-publication.test.ts (4 tests) 6933ms
+ ✓ __tests__/shared-graph.test.ts (7 tests) 1530ms
+ ✓ __tests__/delete-files-concurrent.test.ts (5 tests) 141ms
+ ✓ __tests__/wal-heal.test.ts (7 tests) 923ms
+ ✓ __tests__/position-map.test.ts (9 tests) 12358ms
+ ✓ __tests__/scip-derived-bridges.test.ts (3 tests) 951ms
+ ✓ __tests__/typescript-calls.test.ts (5 tests) 4224ms
+ ✓ __tests__/invalidation.test.ts (7 tests) 658ms
+ ✓ __tests__/symbol-identity.test.ts (4 tests) 782ms
+ ✓ __tests__/restore-incoming-scoped.test.ts (1 test) 93ms
+ ✓ __tests__/scip-persistence.test.ts (1 test) 2964ms
+ ↓ __tests__/scip-sync-omni.test.ts (1 test | 1 skipped)
+ ✓ __tests__/segment-codec.test.ts (4 tests) 55ms
+ ✓ __tests__/search-rows.test.ts (9 tests) 74ms
+ ✓ __tests__/spanner-preflight.test.ts (8 tests) 2895ms
+ ✓ __tests__/git-source.test.ts (1 test) 1160ms
+ ✓ __tests__/spanner-clamp.test.ts (8 tests) 15ms
+ ✓ __tests__/ingest-fleet.test.ts (4 tests) 27ms
+ ✓ __tests__/scip-phonebook.test.ts (3 tests) 65ms
+ ✓ __tests__/extraction-facts.test.ts (3 tests) 547ms
+ ✓ __tests__/registry-consumers.test.ts (2 tests) 16ms
+ ✓ __tests__/terraform-template.test.ts (6 tests) 6ms
+ ✓ __tests__/git-invalidation.test.ts (3 tests) 13472ms
+ ✓ __tests__/push-plan.test.ts (6 tests) 12ms
+ Test Files  38 passed | 1 skipped (39)
+      Tests  370 passed | 1 skipped (371)
+   Duration  59.04s (transform 9.19s, setup 2.02s, collect 38.64s, tests 107.06s, environment 11ms, prepare 6.60s)

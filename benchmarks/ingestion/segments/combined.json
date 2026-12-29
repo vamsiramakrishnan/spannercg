@@ -1,0 +1,490 @@
+{
+  "overall": {
+    "ms": [
+      130775.63779099999,
+      94062.50226299977
+    ],
+    "localMs": [
+      72934.59048699995,
+      76259.21512899989
+    ],
+    "push": [
+      57841.047304000036,
+      17803.28713399989
+    ],
+    "cpuMs": [
+      160099.984,
+      158340.597
+    ],
+    "transactions": [
+      240,
+      210
+    ],
+    "graphRequests": [
+      72,
+      0
+    ],
+    "plannedBytes": [
+      44433432,
+      6766078
+    ],
+    "publicationBytes": [
+      44843786,
+      6977902
+    ],
+    "firstReadMs": [
+      3990.291014000044,
+      12316.231985000053
+    ],
+    "ingestAndFirstReadMs": [
+      134765.92880500003,
+      106378.73424799983
+    ],
+    "ingestAndFirstReadCpuMs": [
+      162065.296,
+      169307.109
+    ],
+    "msGain": 1.3903057503759564,
+    "pushGain": 3.248897064269547,
+    "plannedBytesGain": 6.5670883486711205,
+    "publicationBytesGain": 6.426542820463801,
+    "ingestAndFirstReadMsGain": 1.2668502756464592,
+    "pairs": 70,
+    "gains": [
+      1.3250864379895069,
+      1.4570873492094571
+    ],
+    "faster": 45,
+    "segments": {
+      "manifestBytes": 258364,
+      "added": 690,
+      "addedBytes": 6682428,
+      "active": 2206,
+      "activeBytes": 14098416,
+      "manifestOnly": 6,
+      "sharing": {
+        "owners": 712,
+        "prior": 584,
+        "contentChanges": 82,
+        "stableGraph": 510,
+        "stableGraphWithContentChange": 10,
+        "stableSites": 500,
+        "allReused": 500
+      },
+      "reusedBytes": 7415988,
+      "reused": 1516
+    }
+  },
+  "cold": {
+    "ms": [
+      73933.54553999999,
+      44258.89706899999
+    ],
+    "localMs": [
+      37436.32868500001,
+      38751.44604900002
+    ],
+    "push": [
+      36497.21685499998,
+      5507.451019999972
+    ],
+    "cpuMs": [
+      111169.137,
+      111243.05900000001
+    ],
+    "transactions": [
+      60,
+      36
+    ],
+    "graphRequests": [
+      48,
+      0
+    ],
+    "plannedBytes": [
+      35616832,
+      3162524
+    ],
+    "publicationBytes": [
+      35705730,
+      3208186
+    ],
+    "firstReadMs": [
+      763.5433509999984,
+      2344.6414840000252
+    ],
+    "ingestAndFirstReadMs": [
+      74697.08889099999,
+      46603.53855300002
+    ],
+    "ingestAndFirstReadCpuMs": [
+      111511.443,
+      113436.394
+    ],
+    "msGain": 1.6704787158328183,
+    "pushGain": 6.626879970872652,
+    "plannedBytesGain": 11.262153899859733,
+    "publicationBytesGain": 11.129569794270033,
+    "ingestAndFirstReadMsGain": 1.6028201121691756,
+    "pairs": 12,
+    "gains": [
+      1.5481486256945969,
+      1.7899855122254646
+    ],
+    "faster": 10,
+    "segments": {
+      "manifestBytes": 37288,
+      "added": 300,
+      "addedBytes": 3127832,
+      "active": 300,
+      "activeBytes": 3127832,
+      "manifestOnly": 0,
+      "sharing": {
+        "owners": 96,
+        "prior": 0,
+        "contentChanges": 0,
+        "stableGraph": 0,
+        "stableGraphWithContentChange": 0,
+        "stableSites": 0,
+        "allReused": 0
+      },
+      "reusedBytes": 0,
+      "reused": 0
+    }
+  },
+  "updates": {
+    "ms": [
+      56842.092250999995,
+      49803.605193999785
+    ],
+    "localMs": [
+      35498.261801999935,
+      37507.76907999987
+    ],
+    "push": [
+      21343.83044900006,
+      12295.836113999918
+    ],
+    "cpuMs": [
+      48930.847,
+      47097.538
+    ],
+    "transactions": [
+      180,
+      174
+    ],
+    "graphRequests": [
+      24,
+      0
+    ],
+    "plannedBytes": [
+      8816600,
+      3603554
+    ],
+    "publicationBytes": [
+      9138056,
+      3769716
+    ],
+    "firstReadMs": [
+      3226.7476630000456,
+      9971.590501000028
+    ],
+    "ingestAndFirstReadMs": [
+      60068.83991400004,
+      59775.19569499981
+    ],
+    "ingestAndFirstReadCpuMs": [
+      50553.853,
+      55870.715
+    ],
+    "msGain": 1.1413248504718327,
+    "pushGain": 1.7358584036996219,
+    "plannedBytesGain": 2.4466401780020504,
+    "publicationBytesGain": 2.4240701421539446,
+    "ingestAndFirstReadMsGain": 1.0049124760795185,
+    "pairs": 58,
+    "gains": [
+      1.1353809315933256,
+      1.1476709965763519
+    ],
+    "faster": 35,
+    "segments": {
+      "manifestBytes": 221076,
+      "added": 390,
+      "addedBytes": 3554596,
+      "active": 1906,
+      "activeBytes": 10970584,
+      "manifestOnly": 6,
+      "sharing": {
+        "owners": 616,
+        "prior": 584,
+        "contentChanges": 82,
+        "stableGraph": 510,
+        "stableGraphWithContentChange": 10,
+        "stableSites": 500,
+        "allReused": 500
+      },
+      "reusedBytes": 7415988,
+      "reused": 1516
+    }
+  },
+  "changed": {
+    "ms": [
+      55487.94749399999,
+      48173.61810499978
+    ],
+    "localMs": [
+      34873.095170999964,
+      36797.33738099986
+    ],
+    "push": [
+      20614.85232300003,
+      11376.280723999924
+    ],
+    "cpuMs": [
+      48217.456,
+      46178.936
+    ],
+    "transactions": [
+      162,
+      156
+    ],
+    "graphRequests": [
+      24,
+      0
+    ],
+    "plannedBytes": [
+      8816600,
+      3574316
+    ],
+    "publicationBytes": [
+      9109022,
+      3725652
+    ],
+    "firstReadMs": [
+      2688.837542000052,
+      8677.322966000036
+    ],
+    "ingestAndFirstReadMs": [
+      58176.785036000045,
+      56850.94107099982
+    ],
+    "ingestAndFirstReadCpuMs": [
+      49447.837,
+      53073.16
+    ],
+    "msGain": 1.151832676820284,
+    "pushGain": 1.81209068439301,
+    "plannedBytesGain": 2.4666537597683025,
+    "publicationBytesGain": 2.4449470857718327,
+    "ingestAndFirstReadMsGain": 1.0233214075268238,
+    "pairs": 52,
+    "gains": [
+      1.14795108993372,
+      1.1559425829604795
+    ],
+    "faster": 34,
+    "segments": {
+      "manifestBytes": 193056,
+      "added": 384,
+      "addedBytes": 3526576,
+      "active": 1648,
+      "activeBytes": 9805576,
+      "manifestOnly": 0,
+      "sharing": {
+        "owners": 532,
+        "prior": 500,
+        "contentChanges": 82,
+        "stableGraph": 426,
+        "stableGraphWithContentChange": 10,
+        "stableSites": 416,
+        "allReused": 416
+      },
+      "reusedBytes": 6279000,
+      "reused": 1264
+    }
+  },
+  "unchanged": {
+    "ms": [
+      1354.1447570000018,
+      1629.987089000002
+    ],
+    "localMs": [
+      625.166630999971,
+      710.4316990000079
+    ],
+    "push": [
+      728.9781260000309,
+      919.5553899999941
+    ],
+    "cpuMs": [
+      713.391,
+      918.602
+    ],
+    "transactions": [
+      18,
+      18
+    ],
+    "graphRequests": [
+      0,
+      0
+    ],
+    "plannedBytes": [
+      0,
+      29238
+    ],
+    "publicationBytes": [
+      29034,
+      44064
+    ],
+    "firstReadMs": [
+      537.9101209999935,
+      1294.2675349999918
+    ],
+    "ingestAndFirstReadMs": [
+      1892.0548779999954,
+      2924.254623999994
+    ],
+    "ingestAndFirstReadCpuMs": [
+      1106.016,
+      2797.555
+    ],
+    "msGain": 0.8307702350150334,
+    "pushGain": 0.7927506422424816,
+    "plannedBytesGain": 0.0,
+    "publicationBytesGain": 0.6589052287581699,
+    "ingestAndFirstReadMsGain": 0.6470212485846785,
+    "pairs": 6,
+    "gains": [
+      0.8047135565237954,
+      0.8664301740526414
+    ],
+    "faster": 1,
+    "segments": {
+      "manifestBytes": 28020,
+      "added": 6,
+      "addedBytes": 28020,
+      "active": 258,
+      "activeBytes": 1165008,
+      "manifestOnly": 6,
+      "sharing": {
+        "owners": 84,
+        "prior": 84,
+        "contentChanges": 0,
+        "stableGraph": 84,
+        "stableGraphWithContentChange": 0,
+        "stableSites": 84,
+        "allReused": 84
+      },
+      "reusedBytes": 1136988,
+      "reused": 252
+    }
+  },
+  "reads": {
+    "fresh": {
+      "pairs": 70,
+      "p50": [
+        39.9949820000038,
+        134.26043500000378
+      ],
+      "p95": [
+        141.50991600000998,
+        397.67075099999784
+      ],
+      "p99": [
+        372.79742699998314,
+        500.83542100002524
+      ]
+    },
+    "firstExact": {
+      "pairs": 12,
+      "p50": [
+        45.76080599997658,
+        0.5038800000038464
+      ],
+      "p95": [
+        461.47682699997677,
+        6.42679599999974
+      ],
+      "p99": [
+        461.47682699997677,
+        6.42679599999974
+      ]
+    },
+    "exact": {
+      "pairs": 240,
+      "p50": [
+        0.3970289999851957,
+        0.39736900001298636
+      ],
+      "p95": [
+        15.26572200001101,
+        1.2179269999905955
+      ],
+      "p99": [
+        54.29185300000245,
+        2.395734000019729
+      ]
+    },
+    "ranked": {
+      "pairs": 240,
+      "p50": [
+        0.6672959999996237,
+        0.6108409999869764
+      ],
+      "p95": [
+        25.559989000001224,
+        13.25187000000733
+      ],
+      "p99": [
+        84.29521100001875,
+        19.779627000010805
+      ]
+    },
+    "callers": {
+      "pairs": 240,
+      "p50": [
+        29.856709000014234,
+        0.11797800000931602
+      ],
+      "p95": [
+        52.026316000003135,
+        0.4946559999953024
+      ],
+      "p99": [
+        174.31768499998725,
+        2.0952910000341944
+      ]
+    },
+    "outgoing": {
+      "pairs": 240,
+      "p50": [
+        29.090185999986716,
+        0.04688999999780208
+      ],
+      "p95": [
+        59.781145000015385,
+        0.26772400000481866
+      ],
+      "p99": [
+        363.4460919999983,
+        1.1515979999967385
+      ]
+    }
+  },
+  "endingInventories": [
+    {
+      "retainedBytes": 3340884,
+      "activeBytes": 1651272,
+      "active": 171,
+      "retained": 345
+    },
+    {
+      "retainedBytes": 3341544,
+      "activeBytes": 1651712,
+      "active": 171,
+      "retained": 345
+    }
+  ],
+  "queryPairs": 1042,
+  "pass": false
+}
