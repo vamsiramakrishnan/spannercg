@@ -1,0 +1,345 @@
+{
+  "overall": {
+    "pairs": 35,
+    "gain": 1.1449203955433624,
+    "base": {
+      "ms": 116822.13243999994,
+      "checkout": 28.218610000058106,
+      "index": 58874.51350300001,
+      "push": 57919.40032699988,
+      "cpuMs": 127286.46,
+      "graphGroups": 2949,
+      "registryGroups": 41,
+      "graphRequests": 155,
+      "registryRequests": 32,
+      "plannedBytes": 38950513,
+      "sqlReads": 338,
+      "restored": 482,
+      "medianMs": 1721.0375610000337,
+      "p95Ms": 15208.29821800001,
+      "localMs": 58902.73211300007,
+      "gitBytes": 6889215,
+      "blobs": 238
+    },
+    "candidate": {
+      "ms": 102035.1571119998,
+      "checkout": 26.094599000041853,
+      "index": 57830.26849099987,
+      "push": 44178.794021999885,
+      "cpuMs": 122094.787,
+      "graphGroups": 130,
+      "registryGroups": 41,
+      "graphRequests": 68,
+      "registryRequests": 32,
+      "plannedBytes": 31295670,
+      "sqlReads": 278,
+      "restored": 0,
+      "medianMs": 1375.192532000001,
+      "p95Ms": 15608.249253999995,
+      "localMs": 57856.36308999991,
+      "gitBytes": 6889215,
+      "blobs": 238
+    },
+    "faster": 24,
+    "leaveOneOut": [
+      1.1197539286381866,
+      1.175719885628124
+    ]
+  },
+  "cold": {
+    "pairs": 6,
+    "gain": 1.0481437769379367,
+    "base": {
+      "ms": 43269.458978,
+      "checkout": 11.599386999983835,
+      "index": 21174.35990800003,
+      "push": 22083.499682999987,
+      "cpuMs": 71474.48300000001,
+      "graphGroups": 47,
+      "registryGroups": 6,
+      "graphRequests": 24,
+      "registryRequests": 6,
+      "plannedBytes": 17814010,
+      "sqlReads": 72,
+      "restored": 0,
+      "medianMs": 3860.34763199999,
+      "p95Ms": 24747.875226999997,
+      "localMs": 21185.959295000015,
+      "gitBytes": 4411614,
+      "blobs": 179
+    },
+    "candidate": {
+      "ms": 41281.988149,
+      "checkout": 8.387356000001091,
+      "index": 22687.529808999992,
+      "push": 18586.070984000005,
+      "cpuMs": 69608.651,
+      "graphGroups": 47,
+      "registryGroups": 6,
+      "graphRequests": 24,
+      "registryRequests": 6,
+      "plannedBytes": 17814586,
+      "sqlReads": 72,
+      "restored": 0,
+      "medianMs": 3734.1782190000085,
+      "p95Ms": 22375.088361000002,
+      "localMs": 22695.91716499999,
+      "gitBytes": 4411614,
+      "blobs": 179
+    },
+    "faster": 3,
+    "leaveOneOut": [
+      0.9796203480570334,
+      1.0865228821663993
+    ]
+  },
+  "updates": {
+    "pairs": 29,
+    "gain": 1.2106804421477235,
+    "base": {
+      "ms": 73552.67346199995,
+      "checkout": 16.61922300007427,
+      "index": 37700.15359499998,
+      "push": 35835.90064399989,
+      "cpuMs": 55811.977,
+      "graphGroups": 2902,
+      "registryGroups": 35,
+      "graphRequests": 131,
+      "registryRequests": 26,
+      "plannedBytes": 21136503,
+      "sqlReads": 266,
+      "restored": 482,
+      "medianMs": 1339.1765889999806,
+      "p95Ms": 9014.940025999997,
+      "localMs": 37716.772818000056,
+      "gitBytes": 2477601,
+      "blobs": 59
+    },
+    "candidate": {
+      "ms": 60753.1689629998,
+      "checkout": 17.707243000040762,
+      "index": 35142.73868199988,
+      "push": 25592.72303799988,
+      "cpuMs": 52486.136,
+      "graphGroups": 83,
+      "registryGroups": 35,
+      "graphRequests": 44,
+      "registryRequests": 26,
+      "plannedBytes": 13481084,
+      "sqlReads": 206,
+      "restored": 0,
+      "medianMs": 981.9392239999725,
+      "p95Ms": 6942.73144600002,
+      "localMs": 35160.44592499992,
+      "gitBytes": 2477601,
+      "blobs": 59
+    },
+    "faster": 21,
+    "leaveOneOut": [
+      1.1708589446515227,
+      1.2923796436029273
+    ]
+  },
+  "changed": {
+    "pairs": 26,
+    "gain": 1.2188573989870424,
+    "base": {
+      "ms": 71404.60018399995,
+      "checkout": 16.617951000109315,
+      "index": 36220.552463,
+      "push": 35167.42976999984,
+      "cpuMs": 53863.141,
+      "graphGroups": 2902,
+      "registryGroups": 35,
+      "graphRequests": 131,
+      "registryRequests": 26,
+      "plannedBytes": 21136503,
+      "sqlReads": 260,
+      "restored": 482,
+      "medianMs": 1644.1654010000057,
+      "p95Ms": 9014.940025999997,
+      "localMs": 36237.17041400011,
+      "gitBytes": 2461733,
+      "blobs": 57
+    },
+    "candidate": {
+      "ms": 58583.22740899984,
+      "checkout": 17.705370000039693,
+      "index": 33570.95309699993,
+      "push": 24994.568941999867,
+      "cpuMs": 50385.157,
+      "graphGroups": 83,
+      "registryGroups": 35,
+      "graphRequests": 44,
+      "registryRequests": 26,
+      "plannedBytes": 13481084,
+      "sqlReads": 200,
+      "restored": 0,
+      "medianMs": 1174.2077249999857,
+      "p95Ms": 6942.73144600002,
+      "localMs": 33588.65846699997,
+      "gitBytes": 2461733,
+      "blobs": 57
+    },
+    "faster": 20,
+    "leaveOneOut": [
+      1.1779108763652109,
+      1.3076516703118297
+    ]
+  },
+  "unchanged": {
+    "pairs": 3,
+    "gain": 0.9899221820239104,
+    "base": {
+      "ms": 2148.073277999996,
+      "checkout": 0.0012719999649561942,
+      "index": 1479.6011319999816,
+      "push": 668.4708740000497,
+      "cpuMs": 1948.836,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 0,
+      "sqlReads": 6,
+      "restored": 0,
+      "medianMs": 427.30773800000316,
+      "p95Ms": 1339.1765889999806,
+      "localMs": 1479.6024039999465,
+      "gitBytes": 15868,
+      "blobs": 2
+    },
+    "candidate": {
+      "ms": 2169.941553999961,
+      "checkout": 0.0018730000010691583,
+      "index": 1571.7855849999469,
+      "push": 598.1540960000129,
+      "cpuMs": 2100.9790000000003,
+      "graphGroups": 0,
+      "registryGroups": 0,
+      "graphRequests": 0,
+      "registryRequests": 0,
+      "plannedBytes": 0,
+      "sqlReads": 6,
+      "restored": 0,
+      "medianMs": 706.7485039999592,
+      "p95Ms": 974.4384009999922,
+      "localMs": 1571.787457999948,
+      "gitBytes": 15868,
+      "blobs": 2
+    },
+    "faster": 1,
+    "leaveOneOut": [
+      0.6766161067582201,
+      1.207280424821579
+    ]
+  },
+  "sqliteBytes": [
+    35172352,
+    36085760
+  ],
+  "delta": {
+    "journal": 26
+  },
+  "mutationRows": {
+    "beforeRows": 40535,
+    "afterRows": 42701,
+    "upserts": 25224,
+    "deletes": 21853,
+    "auxiliary": 323,
+    "groups": 83
+  },
+  "reads": {
+    "exact.p50": [
+      0.7639130000025034,
+      0.6665370000118855
+    ],
+    "exact.p95": [
+      61.88157699996373,
+      52.4794310000143
+    ],
+    "exact.p99": [
+      122.46856399998069,
+      63.98561099998187
+    ],
+    "ranked.p50": [
+      0.9488710000005085,
+      0.8788059999933466
+    ],
+    "ranked.p95": [
+      84.62494900001911,
+      62.01017799996771
+    ],
+    "ranked.p99": [
+      107.75084300001618,
+      99.33987899997737
+    ],
+    "callers.p50": [
+      29.823728999996092,
+      26.483537999971304
+    ],
+    "callers.p95": [
+      77.33838499998092,
+      64.85607500001788
+    ],
+    "callers.p99": [
+      121.42093100002967,
+      127.28334999998333
+    ],
+    "outgoing.p50": [
+      28.52780400001211,
+      31.415944000007585
+    ],
+    "outgoing.p95": [
+      88.20594700000947,
+      100.13022199997795
+    ],
+    "outgoing.p99": [
+      351.9517600000254,
+      416.7150530000217
+    ]
+  },
+  "compiler": {
+    "outside/noEdge/noEdge": 3065,
+    "selected/matched/matched": 4610,
+    "selected/noEdge/noEdge": 226
+  },
+  "recoveryStages": [
+    "first",
+    "no-op",
+    "rename-delete-edit-scip-dirty",
+    "registry-recovery",
+    "no-op-after-recovery",
+    "foreign-checkpoint",
+    "lost-journal-trigger",
+    "no-op-after-journal-recovery",
+    "recovery-after-lost-fence",
+    "rollback-failed-deletion",
+    "recover-dropped-orphan-after-two-failures",
+    "recovery-after-rejected-commit"
+  ],
+  "fleetMs": [
+    41903.995881999996,
+    41695.13910000001
+  ],
+  "regressions": [
+    "overall.p95Ms",
+    "cold.index",
+    "cold.plannedBytes",
+    "cold.localMs",
+    "updates.checkout",
+    "changed.checkout",
+    "unchanged.ms",
+    "unchanged.checkout",
+    "unchanged.index",
+    "unchanged.cpuMs",
+    "unchanged.medianMs",
+    "unchanged.localMs",
+    "sqliteBytes",
+    "callers.p99",
+    "outgoing.p50",
+    "outgoing.p95",
+    "outgoing.p99"
+  ],
+  "pass": false
+}

@@ -1,0 +1,56 @@
+{
+  "description": "Available inputs, not measured sample counts. Shallow upstream Git histories checked for missing objects at the listed tips.",
+  "repositories": [
+    {
+      "path": "hono",
+      "url": "https://github.com/honojs/hono.git",
+      "head": "e5918fd32b515eae9fdc6660b2213e301ff51aaf",
+      "tree": "66dc3eafe7a9df901bfdcea30ada3e0dfd6ecf40",
+      "head_files": 561,
+      "first_parent_commits": 80,
+      "oldest_first_parent": "79f23af6080ad49f35f9e4fd1a4d9becb63c552f",
+      "all_reachable_commits": 91,
+      "previous_baseline_commit": "e04b4f2fd72bf9f91b124ad6d422bc7eee39a074"
+    },
+    {
+      "path": "zod",
+      "url": "https://github.com/colinhacks/zod.git",
+      "head": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "tree": "d3def9ddfb3d81ae7629103a9eb6b98755cb0b9a",
+      "head_files": 752,
+      "first_parent_commits": 50,
+      "oldest_first_parent": "2554b70c3d4a80273381e61d527d820720626440",
+      "all_reachable_commits": 50
+    },
+    {
+      "path": "typescript",
+      "url": "https://github.com/microsoft/TypeScript.git",
+      "head": "89f33179f4362995cc4a9d523e49493f52127b31",
+      "tree": "9759cb4d3b9a8f2622d22ef93b9c86e771d55b71",
+      "head_files": 70189,
+      "first_parent_commits": 25,
+      "oldest_first_parent": "ce2c30e3a59c4eb22621a3d3dddff250a78d0438",
+      "all_reachable_commits": 25
+    },
+    {
+      "path": "kubernetes",
+      "url": "https://github.com/kubernetes/kubernetes.git",
+      "head": "61b3841fb8dc311affbbc448a5a98760ee44a363",
+      "tree": "1f568076284afef946196cbc0282b12274ef0d01",
+      "head_files": 32133,
+      "first_parent_commits": 47,
+      "oldest_first_parent": "c5794d119ad693c165c8531206e95d9c83b0d891",
+      "all_reachable_commits": 1126
+    },
+    {
+      "path": "guava",
+      "url": "https://github.com/google/guava.git",
+      "head": "5e4996d32b1dc3f9b009606376045442d7666649",
+      "tree": "cf1691e484364bf6b35126cafc58093583af9e7c",
+      "head_files": 3286,
+      "first_parent_commits": 25,
+      "oldest_first_parent": "0265e0f3394fc5086ffa9f5a3a13283de87c7ee4",
+      "all_reachable_commits": 25
+    }
+  ]
+}
