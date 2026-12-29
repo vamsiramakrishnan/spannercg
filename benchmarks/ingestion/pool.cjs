@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const {SpannerStore}=require('../frozen/dist/db/spanner-store')
 const repo=i=>'org/r'+String(i).padStart(5,'0')
 const content=i=>'export function greet() { return '+i+' }'
-const filler=49988
+const filler=process.env.EXTENDED==='1'?0:49988
 const file='src/shared.ts'
 async function main(){
  const s=await SpannerStore.create({...reg,database:'shared:pool-a',repoId:repo(0)})
@@ -24,6 +24,9 @@ async function main(){
  const [[{n}]]=await db.run({sql:'SELECT count(*) n FROM pool_'+t,json:true})
  assert.equal(n,filler); console.log(t,n)
  }
+ // Migrate the existing control pool before any timed writes. Both arms share this schema.
+ const [op]=await db.updateSchema('ALTER TABLE pool_files ADD COLUMN position_map STRING(MAX)')
+ await op.promise()
  await db.close()
 }
 main().then(()=>client.close()).catch(e=>{ console.error(e); process.exit(1) })

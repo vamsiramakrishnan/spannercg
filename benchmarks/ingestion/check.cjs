@@ -40,12 +40,46 @@ function local(cg,root){
   return out
 }
 const rows=async (db,sql,params={})=>(await db.run({sql,params,json:true}))[0]
-async function published(graph,catalog,repo,sha,epoch){
-  const out={}
+// Decode the wire format independently of the candidate's map implementation and caches.
+// Compare every reconstructed location with both SQLite and a clean physical checkout.
+async function published(graph,catalog,repo,sha,epoch,stats={}){
+  const out={}, maps=new Map()
+  stats.taggedSites=stats.mappedSites=0
+  for(const {path,position_map} of await rows(graph,'SELECT path, position_map FROM pool_files WHERE repo_id=@repo',{repo})){
+    if(!position_map) continue
+    const {v,runs}=JSON.parse(position_map)
+    assert.equal(v,1)
+    for(const [i,run] of runs.entries()){
+      assert(run.length===3 && run.every(Number.isSafeInteger))
+      if(i)assert(runs[i-1][0]<run[0])
+    }
+    maps.set(path,runs)
+  }
+  function point(r,runs,line,col){
+    if(r[line]==null||r[line]>=-2147483648)return false
+    assert(runs,'Tagged coordinate without a published map')
+    const stored=r[line], run=runs.findLast(([start])=>start<=stored)
+    r[line]=run?run[1]+(stored-run[0])/1024:stored/1024+2147483648
+    if(run&&r[col]!=null)r[col]+=run[2]
+    assert(Number.isSafeInteger(r[line])&&r[line]>=0,'Invalid reconstructed line')
+    return !!run
+  }
   for(const [key,[columns]] of Object.entries(schema)){
     const registry=key==='registry_files'
     const records=await rows(registry?catalog:graph,'SELECT '+columns+' FROM '+(registry?'':'pool_')+key+' WHERE repo_id=@repo',{repo})
     if(key==='file_contents')for(const r of records) r.content=hash(r.content)
+    for(const r of records){
+      const runs=maps.get(key==='edges'?r.source_file_path:r.file_path)
+      if(key==='nodes'){
+        if(r.start_line < -2147483648||r.end_line < -2147483648)stats.taggedSites++
+        const start=point(r,runs,'start_line','start_column')
+        const end=point(r,runs,'end_line','end_column')
+        if(start||end)stats.mappedSites++
+      }else if(key==='edges'||key==='unresolved_refs'){
+        if(r.line < -2147483648)stats.taggedSites++
+        if(point(r,runs,'line','col'))stats.mappedSites++
+      }
+    }
     out[key]=canon(records,columns)
   }
   const [r]=await rows(catalog,'SELECT writer_epoch,head_sha,active_job_id FROM repos WHERE repo_id=@repo',{repo})

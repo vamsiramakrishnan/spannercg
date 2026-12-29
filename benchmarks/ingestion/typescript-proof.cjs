@@ -42,6 +42,7 @@ async function evaluate(arm,paths,sites){
   const root=tmp+'/'+arm+paths.length, git=arm==='candidate'
   prepare({...plan,patterns:paths},root)
   process.env.SPANNERCG_STABLE_IDS='1'
+  process.env.SPANNERCG_POSITION_MAPS=git?'1':'0'
   const cg=(git?candidate:base).initSync(root)
   try{
     const result=await cg.indexAll({git:{revision:sha,paths},typeScript:{config,conditions,declarations:require('./declarations.cjs')()}})

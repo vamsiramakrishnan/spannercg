@@ -55,25 +55,39 @@ def mutations(group):
     for r in group: tables.update(r['tables'])
     return {'bases':dict(Counter(p.get('fallback',p['base']) for p in patches)),
             'rows':{k:sum(p.get(k,0) for p in patches)
-                    for k in ('beforeRows','afterRows','upserts','relocations','deletes','auxiliary','groups')},
+                    for k in ('beforeRows','afterRows','upserts','relocations','positionMaps','compactions','deletes','auxiliary','groups')},
+            'sdk':{**{k:sum(r[k] for r in group) for k in ('mapWrites','mapBytes','identityWrites','runs')},
+                   'coordinateUpdates':sum(tables['pool_'+t+'.update'] for t in ('nodes','edges','unresolved_refs'))},
             'plannedByTable':dict(tables)}
 results['mutations']={}
 for arm in arms:
     updates=[r for r in rows if r['arm']==arm and r['i']]
     focus=next(r for r in updates if r['sha']==windows['typescript'][1])
     results['mutations'][arm]={'updates':mutations(updates),'typescriptInsertion':{
-        **mutations([focus]),'sha':focus['sha'],**{k:focus[k] for k in ('ms','push','plannedBytes','graphRequests')}}}
+        **mutations([focus]),'sha':focus['sha'],**{k:focus[k] for k in ('ms','push','plannedBytes','graphRequests','mappedSites','taggedSites','api')}}}
+focus=results['mutations']['candidate']['typescriptInsertion']
+check(focus['api']==results['mutations']['base']['typescriptInsertion']['api'],'fresh reader coverage differs')
+check(focus['taggedSites'] and focus['mappedSites'] and focus['sdk']['mapWrites'],'position maps not exercised')
+for arm in arms:
+    updates=results['mutations'][arm]['updates']
+    check(updates['rows']['relocations']==updates['sdk']['coordinateUpdates'],'update counter differs from SDK')
 reads=lines('final.jsonl.reads')
 operations = ('exact','ranked','callers','outgoing')
 check(len(reads)==384 and {(r['name'],r['arm'],r['op'],r['i']) for r in reads} ==
       {(name,arm,op,i) for name in windows for arm in arms for op in operations for i in range(8)},'read coverage')
 results['reads']={}
+results['readCalls']={}
 for op in operations:
     a,b = [[r for r in reads if r['arm']==arm and r['op']==op] for arm in arms]
     check(len(a)==len(b)==48,op)
     for x,y in zip(a,b):
         check((x['name'],x['i'])==(y['name'],y['i']),op)
         check(x['results']==y['results'] and x['count']==y['count'],str((op,x['name'])))
+    for method in ('sql','native'):
+        key=op+'.'+method
+        totals=[sum(r[method] for r in arm) for arm in [a,b]]
+        results['readCalls'][key]=totals
+        if totals[1]>totals[0]:regressions.append(key)
     for q in (.5,.95,.99):
         label=op+'.p'+str(round(q*100))
         ms=[quantile([r['ms'] for r in arm],q) for arm in [a,b]]

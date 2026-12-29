@@ -5,7 +5,7 @@ const {client,instance,reg}=require('./db.cjs')
 const catalog=instance.database(reg.database), graph=instance.database('pool-a')
 const env={...process.env, SPANNERCG_SPANNER_BACKEND:'cloud',SPANNERCG_SPANNER_PROJECT:reg.gcpProjectId,
   SPANNERCG_SPANNER_INSTANCE:reg.instance,SPANNERCG_SPANNER_DATABASE:'shared:pool-a',
-  SPANNERCG_REGISTRY_DATABASE:reg.database,SPANNERCG_STABLE_IDS:'1'}
+  SPANNERCG_REGISTRY_DATABASE:reg.database,SPANNERCG_STABLE_IDS:'1',SPANNERCG_POSITION_MAPS:'1'}
 const root=fs.mkdtempSync('/tmp/fleet-bench-')
 async function run(){
  const desired=new Map()
