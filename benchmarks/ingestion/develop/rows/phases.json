@@ -1,0 +1,146 @@
+{
+  "updates": {
+    "base": {
+      "ms": 18398.763248000032,
+      "pushMs": 5893.712106000021,
+      "publicationBreakdownMs": {
+        "other": 908.7206900002056,
+        "graph.query": 749.6875780000555,
+        "registry.query": 1591.4019979999866,
+        "registry.txn": 651.5155319998303,
+        "graph.txn": 872.038991999987,
+        "overlap": 176.162308999963,
+        "graph.batch": 944.1850069999928
+      },
+      "transactions": 90,
+      "graphBatchWrites": 12,
+      "estimatedMutationBytes": 4569028
+    },
+    "candidate": {
+      "ms": 20723.960266000082,
+      "pushMs": 6988.713241000092,
+      "publicationBreakdownMs": {
+        "other": 1125.3263330000627,
+        "graph.query": 1096.13770199992,
+        "registry.query": 1907.5637550000392,
+        "registry.txn": 611.5465059999697,
+        "graph.txn": 1026.3716570000252,
+        "overlap": 206.5476320000016,
+        "graph.batch": 1015.2196560000739
+      },
+      "transactions": 119,
+      "graphBatchWrites": 12,
+      "estimatedMutationBytes": 4581777
+    },
+    "pairs": 29,
+    "msWins": 7,
+    "pushWins": 7
+  },
+  "content": {
+    "base": {
+      "ms": 17947.37635300003,
+      "pushMs": 5669.6785620000155,
+      "publicationBreakdownMs": {
+        "other": 823.5377860001608,
+        "graph.query": 719.4435410000879,
+        "registry.query": 1575.0827039999713,
+        "registry.txn": 594.3039749998279,
+        "graph.txn": 836.9632400000119,
+        "overlap": 176.162308999963,
+        "graph.batch": 944.1850069999928
+      },
+      "transactions": 81,
+      "graphBatchWrites": 12,
+      "estimatedMutationBytes": 4554511
+    },
+    "candidate": {
+      "ms": 20153.026224000103,
+      "pushMs": 6659.929854000118,
+      "publicationBreakdownMs": {
+        "other": 1012.7619630000554,
+        "graph.query": 1025.4648599999782,
+        "registry.query": 1888.465125000017,
+        "registry.txn": 553.0554739999789,
+        "graph.txn": 958.4151440000132,
+        "overlap": 206.5476320000016,
+        "graph.batch": 1015.2196560000739
+      },
+      "transactions": 107,
+      "graphBatchWrites": 12,
+      "estimatedMutationBytes": 4565970
+    },
+    "pairs": 26,
+    "msWins": 7,
+    "pushWins": 7
+  },
+  "unchanged": {
+    "base": {
+      "ms": 451.3868950000033,
+      "pushMs": 224.03354400000535,
+      "publicationBreakdownMs": {
+        "other": 85.1829040000448,
+        "graph.query": 30.244036999967648,
+        "registry.query": 16.31929400001536,
+        "registry.txn": 57.21155700000236,
+        "graph.txn": 35.07575199997518
+      },
+      "transactions": 9,
+      "graphBatchWrites": 0,
+      "estimatedMutationBytes": 14517
+    },
+    "candidate": {
+      "ms": 570.934041999979,
+      "pushMs": 328.783386999974,
+      "publicationBreakdownMs": {
+        "other": 112.56437000000733,
+        "graph.query": 70.67284199994174,
+        "registry.query": 19.09863000002224,
+        "registry.txn": 58.49103199999081,
+        "graph.txn": 67.95651300001191
+      },
+      "transactions": 12,
+      "graphBatchWrites": 0,
+      "estimatedMutationBytes": 15807
+    },
+    "pairs": 3,
+    "msWins": 0,
+    "pushWins": 0
+  },
+  "initial": {
+    "base": {
+      "ms": 20845.468991000005,
+      "pushMs": 11070.114002999999,
+      "publicationBreakdownMs": {
+        "other": 1251.8531460000127,
+        "graph.query": 527.4258030000005,
+        "registry.query": 402.3876460000238,
+        "registry.txn": 182.2510219999872,
+        "graph.txn": 124.89769899999828,
+        "overlap": 74.89020199999595,
+        "graph.batch": 8506.40848499998
+      },
+      "transactions": 30,
+      "graphBatchWrites": 24,
+      "estimatedMutationBytes": 17852865
+    },
+    "candidate": {
+      "ms": 21968.46782999999,
+      "pushMs": 11600.438356999999,
+      "publicationBreakdownMs": {
+        "other": 902.1763979999987,
+        "graph.query": 430.2012000000068,
+        "registry.query": 343.9097980000006,
+        "registry.txn": 288.9666070000003,
+        "graph.txn": 286.09657799999513,
+        "overlap": 41.198042999992595,
+        "graph.batch": 9307.889733000004
+      },
+      "transactions": 42,
+      "graphBatchWrites": 24,
+      "estimatedMutationBytes": 17856003
+    },
+    "pairs": 6,
+    "msWins": 1,
+    "pushWins": 3
+  }
+}

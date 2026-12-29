@@ -1,0 +1,93 @@
+--- a/env.sh
++++ b/env.sh
+@@ -1 +1 @@
+-export SPANNER_EMULATOR_HOST=127.0.0.1:9082 SPANNERCG_TELEMETRY=0 SPANNERCG_NO_STORE_WORKER=1 SPANNERCG_RESOLVE_WORKERS=0 SPANNERCG_SPLIT_EVERY=0
++export SPANNER_EMULATOR_HOST=127.0.0.1:9083 SPANNERCG_TELEMETRY=0 SPANNERCG_NO_STORE_WORKER=1 SPANNERCG_RESOLVE_WORKERS=0 SPANNERCG_SPLIT_EVERY=0
+--- a/run.cjs
++++ b/run.cjs
+@@ -14 +14 @@
+-const { local, published, segmented, compare, summary, rows, normalize } = require('./check.cjs')
++const { local, published, compare, summary, rows, normalize } = require('./check.cjs')
+@@ -148,2 +148,2 @@
+-const {openSegmentSnapshot}=require('../scg/dist/index')
+-const {SpannerStore}=require('../frozen/dist/db/spanner-store')
++// Compare the public attach startup on both row writers. Include the schema
++// read and any publication pin, then query the same underlying store API.
+@@ -156 +156,2 @@
+-  const reader=s.arm==='base'?SpannerStore.open(config):await openSegmentSnapshot(config,reg)
++  const attachment=await (s.arm==='base'?base:candidate).openAttachedFromConfig(config,w.root)
++  const reader=attachment.spannerStore
+@@ -163 +164 @@
+-  if(s.arm==='candidate')s.snapshotPages=reader.db.pragma('page_count',{simple:true})*reader.db.pragma('page_size',{simple:true})
++  assert(reader)
+@@ -167 +167,0 @@
+-  // A segment slot has no legacy projection. No row slot may publish a segment root.
+@@ -169,10 +169,5 @@
+-  const segScopes=await rows(graph,'SELECT DISTINCT repo_id FROM pool_graph_segments')
+-  const roots=await rows(catalog,'SELECT repo_id FROM repos WHERE segment_root IS NOT NULL')
+-  const ids=fleet.map(({writers})=>writers.candidate.repo).sort()
+-  assert.deepEqual(segScopes.map(s=>s.repo_id).sort(),ids)
+-  assert.deepEqual(roots.map(s=>s.repo_id).sort(),ids)
+-  for(const table of ['files','project_metadata','nodes','edges','unresolved_refs','file_contents','name_segment_vocab']){
+-    const [record]=await rows(graph,'SELECT COUNT(*) n FROM pool_'+table+' WHERE repo_id IN UNNEST(@ids)',{ids})
+-    assert.equal(record.n,0,'unexpected segment projection in '+table)
+-  }
+-  assert.equal(rowScopes.n+ids.length,smoke||extended?ids.length*2:count)
++  const [segments]=await rows(graph,'SELECT COUNT(*) n FROM pool_graph_segments')
++  const [roots]=await rows(catalog,'SELECT COUNT(*) n FROM repos WHERE segment_root IS NOT NULL')
++  assert.equal(segments.n,0)
++  assert.equal(roots.n,0)
++  assert.equal(rowScopes.n,smoke||extended?fleet.length*2:count)
+@@ -240 +235 @@
+-        const push=await cg.pushToSpanner(arm==='base'?{storeSource:true}:{storeSource:true,segments:true})
++        const push=await cg.pushToSpanner({storeSource:true})
+@@ -257 +252 @@
+-        Object.assign(s,{cpuMs:(used.user+used.system)/1000,rss:process.memoryUsage.rss(),patch:push.patch,reply:push.segments})
++        Object.assign(s,{cpuMs:(used.user+used.system)/1000,rss:process.memoryUsage.rss(),patch:push.patch})
+@@ -273 +268 @@
+-        const actual=arm==='base'?await published(graph,catalog,w.repo,sha,i+2,s):await segmented(graph,catalog,w.repo,sha,i+2,s,reader)
++        const actual=await published(graph,catalog,w.repo,sha,i+2,s)
+--- a/report.py
++++ b/report.py
+@@ -50,11 +49,0 @@
+-def segment_stats(rows):
+-    segs = [r['segments'] for r in rows]
+-    return {
+-        **{k: sum(s[k] for s in segs) for k in ('manifestBytes', 'added', 'addedBytes', 'active', 'activeBytes')},
+-        'byType': {kind: {k: sum(s['data'][kind][k] for s in segs) for k in ('active', 'added', 'bytes')}
+-                   for kind in ('graph', 'sites', 'body')},
+-        'manifestOnly': sum(s['added'] == 1 for s in segs),
+-        'sharing': {k:sum(r['sharing'][k] for r in rows) for k in rows[0]['sharing']},
+-    }
+-
+-
+@@ -64,7 +52,0 @@
+-        s = y['segments']
+-        assert s['added'] == y['tables']['pool_graph_segments.insertOrUpdate']
+-        if 'reply' in y:
+-            assert y['reply']['inserted'] == s['added'] and y['reply']['root'] == s['root']
+-            assert y['reply']['reused'] == s['active']-s['added']
+-        assert s['addedBytes'] <= y['plannedBytes']
+-        assert s['retainedBytes'] >= s['activeBytes'] >= s['addedBytes'] >= s['manifestBytes'] > 0
+@@ -84,4 +65,0 @@
+-for name in windows:
+-    segs = [y['segments'] for x,y in observations if y['name']==name]
+-    for k,v in (('addedBytes', 'retainedBytes'), ('added', 'retained')):
+-        assert sum(s[k] for s in segs) == segs[-1][v]
+@@ -102 +80 @@
+-                      'transport':per_call,'tables':tables,'segments':segment_stats(group[1]),
++                      'transport':per_call,'tables':tables,
+@@ -109,3 +86,0 @@
+-results['endingSnapshotSqliteBytes'] = sum(y['snapshotPages'] for x,y in last)
+-results['peakSingleSnapshotSqliteBytes'] = max(y['snapshotPages'] for x,y in observations)
+-results['endingInventory'] = {k:sum(y['segments'][k] for x,y in last) for k in ('retainedBytes','activeBytes','active','retained')}
+--- a/phases.py
++++ b/phases.py
+@@ -54,2 +54,2 @@
+-empty = [r for r in updates if r['segments']['added']==1]
+-changed = [r for r in updates if r['segments']['added']>1]
++empty = [r for r in updates if r['changed']+r['deleted']==0]
++changed = [r for r in updates if r['changed']+r['deleted']>0]
+@@ -58 +58 @@
+-    ('updates', updates), ('content', changed), ('manifestOnly', empty),
++    ('updates', updates), ('content', changed), ('unchanged', empty),
