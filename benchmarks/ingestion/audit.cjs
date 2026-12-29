@@ -43,7 +43,7 @@ function oracle(paths){
 async function measure(arm,paths,file,sites){
   const root=tmp+'/'+arm+paths.length,git=arm==='candidate'
   prepare({...plan,patterns:paths},root)
-  process.env.SPANNERCG_STABLE_IDS=git?'1':'0'
+  process.env.SPANNERCG_STABLE_IDS='1'
   const graph=(git?candidate:base).initSync(root)
   try{
     const r=await graph.indexAll({git:{revision:sha,paths},typeScript:{config,conditions,declarations:require('./declarations.cjs')()}})

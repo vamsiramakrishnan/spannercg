@@ -13,6 +13,7 @@ const {computeFingerprint}=require(dist+'/db/spanner-push')
 const queries=new QueryBuilder(db), repo='org/manifest'
 const root = path.resolve('../scg')
 db.exec(fs.readFileSync(root+'/src/db/schema.sql','utf8'))
+queries.setMetadata('symbol_identity', require(dist+'/extraction/extraction-version').symbolIdentity())
 const put=db.prepare("INSERT INTO files(path,content_hash,language,size,modified_at,indexed_at) VALUES(?, 'h', 'typescript', 12, 1, 1)")
 for(let i=0;i<64;i++)put.run('f'+i)
 db.exec(`

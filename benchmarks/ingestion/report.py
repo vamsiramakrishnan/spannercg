@@ -25,11 +25,14 @@ windows = json.loads(Path(__file__).with_name('revisions.json').read_text())
 expected = {(name,i,sha,arm) for name,revs in windows.items() for i,sha in enumerate(revs) for arm in arms}
 rows = lines('final.jsonl')
 check(len(rows)==70 and {(r['name'],r['i'],r['sha'],r['arm']) for r in rows} == expected,'incomplete pairs')
-supplement = lines('extended.jsonl')
-check(len(supplement)==2 and {r['arm'] for r in supplement}==set(arms) and
-      all(r['sha']==windows['typescript'][-1] and r['remote']['files'][0]==7 for r in supplement),'supplement')
-for r in rows + supplement:
+def verify(r):
     check(len(r['remote'])==6 and r['ok'] and r['remote']==r['oracle'] and not (r['rebuild'] or r['transport'] or r['cross']),str(r['sha']))
+for r in rows: verify(r)
+for arm_row in (r for r in rows if r['arm']=='base'):
+    other=next(r for r in rows if r['arm']=='candidate' and r['name']==arm_row['name'] and r['i']==arm_row['i'])
+    check(arm_row['normalized']==other['normalized'] and len(arm_row['normalized'])==6,'normalized digests')
+    check(all(arm_row['remote'][k]==other['remote'][k] for k in arm_row['remote'] if k!='registry_files'),
+          'different symbol IDs or payloads')
 check('Verified 50000 populated repositories and 49988 neighbor sentinels' in (logs/'final.log').read_text(),'scope isolation')
 results = {}
 regressions = []
@@ -46,9 +49,20 @@ for name,predicate in [('overall',lambda r:True),('cold',lambda r:not r['i']),('
 last = [[r for r in rows if r['arm']==arm and r['i']==len(windows[r['name']])-1] for arm in arms]
 results['sqliteBytes']=[sum(r['pages'] for r in group) for group in last]
 if results['sqliteBytes'][1]>results['sqliteBytes'][0]:regressions.append('sqliteBytes')
-patches = [r['patch'] for r in rows if r.get('patch')]
-results['delta'] = dict(Counter(p.get('fallback',p['base']) for p in patches))
-results['mutationRows'] = {k:sum(p[k] for p in patches) for k in ('beforeRows','afterRows','upserts','deletes','auxiliary','groups')}
+def mutations(group):
+    patches=[r['patch'] for r in group if r.get('patch')]
+    tables=Counter()
+    for r in group: tables.update(r['tables'])
+    return {'bases':dict(Counter(p.get('fallback',p['base']) for p in patches)),
+            'rows':{k:sum(p.get(k,0) for p in patches)
+                    for k in ('beforeRows','afterRows','upserts','relocations','deletes','auxiliary','groups')},
+            'plannedByTable':dict(tables)}
+results['mutations']={}
+for arm in arms:
+    updates=[r for r in rows if r['arm']==arm and r['i']]
+    focus=next(r for r in updates if r['sha']==windows['typescript'][1])
+    results['mutations'][arm]={'updates':mutations(updates),'typescriptInsertion':{
+        **mutations([focus]),'sha':focus['sha'],**{k:focus[k] for k in ('ms','push','plannedBytes','graphRequests')}}}
 reads=lines('final.jsonl.reads')
 operations = ('exact','ranked','callers','outgoing')
 check(len(reads)==384 and {(r['name'],r['arm'],r['op'],r['i']) for r in reads} ==
@@ -65,6 +79,20 @@ for op in operations:
         ms=[quantile([r['ms'] for r in arm],q) for arm in [a,b]]
         results['reads'][label]=ms
         if ms[1]>ms[0]:regressions.append(label)
+def emit(scope):
+    results['scope']=scope
+    results['regressions']=regressions
+    results['pass']=not regressions and all(results[k]['gain']>=100 for k in ('overall','cold','updates','changed'))
+    print(json.dumps(results,indent=2))
+    if '--gate' in sys.argv and not results['pass']: sys.exit(1)
+if '--serial' in sys.argv:
+    emit('serial replay and reads only')
+    sys.exit(0)
+
+supplement = lines('extended.jsonl')
+check(len(supplement)==2 and {r['arm'] for r in supplement}==set(arms) and
+      all(r['sha']==windows['typescript'][-1] and r['remote']['files'][0]==7 for r in supplement),'supplement')
+for r in supplement: verify(r)
 proof=load('typescript-proof.json')
 check(len(proof['verified'])==4 and len(proof['results'])==4 and proof['sha']==windows['typescript'][-1],'missing TS audit')
 for r in rows + supplement:
@@ -92,7 +120,4 @@ results['fleetMs']=[r['ms'] for r in fleet]
 if fleet[1]['ms']>fleet[0]['ms']:regressions.append('fleet')
 recovery=(logs/'recovery.log').read_text().splitlines()
 check(len(set(results['recoveryStages']))==12 and any(r.startswith('PASS ') for r in recovery),'recovery')
-results['regressions']=regressions
-results['pass']=not regressions and all(results[k]['gain']>=100 for k in ('overall','cold','updates','changed'))
-print(json.dumps(results,indent=2))
-if '--gate' in sys.argv and not results['pass']: sys.exit(1)
+emit('serial, compiler, fleet and recovery')

@@ -1,3 +1,4 @@
+process.env.SPANNERCG_STABLE_IDS='1'
 const { input, prepare, checkout } = require('./inputs.cjs')
 const { client, instance, reg } = require('./db.cjs')
 const { local, published, compare, summary, rows, normalize } = require('./check.cjs')
@@ -5,15 +6,13 @@ const fs=require('node:fs'), assert=require('node:assert/strict')
 const crypto=require('node:crypto')
 const {Database}=require('@google-cloud/spanner')
 const base=require('../frozen/dist/index').CodeGraph, candidate=require('../scg/dist/index').CodeGraph
-const {SpannerStore}=require('../scg/dist/db/spanner-store')
 process.env.SPANNERCG_BATCHWRITE_CONCURRENCY='1'
 const catalog=instance.database(reg.database), graph=instance.database('pool-a')
 const tmp=fs.mkdtempSync('/tmp/ingest-'), output=process.env.SAMPLES || '../objlogs/final.jsonl'
 const now=()=>performance.now()
 function readDigest(hits, ids){
   const key=id=>{assert(ids.has(id));return ids.get(id)}
-  const rows=hits.map(h=>h.node?[key(h.node.id),h.score]:[key(h.source),key(h.target),h.kind,h.line,h.column,h.provenance,h.metadata])
-  if(hits.length&&!hits[0].node)rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+  const rows=hits.map(h=>h.node?[key(h.node.id),{...h.node,updatedAt:undefined},h.score]:[key(h.source),key(h.target),h.kind,h.line,h.column,h.provenance,h.metadata])
   return crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex')
 }
 let sample
@@ -30,9 +29,22 @@ Database.prototype.batchWriteAtLeastOnce=function(groups,...args){
 // These are pre-retry estimates. Requests above are actual SDK calls.
 for(const dir of ['../scg','../frozen']){
   for(const Store of [require(dir+'/dist/db/spanner-store').SpannerStore,require(dir+'/dist/registry/registry-store').RegistryStore]){
-    const write=Store.prototype.batchWrite, read=Store.prototype.q
+    const write=Store.prototype.batchWrite, read=Store.prototype.q, delta=Store.prototype.patchBundles
+    if(delta)Store.prototype.patchBundles=async function(...args){
+      const ok=await delta.apply(this,args)
+      if(sample)sample.delta=ok?'used':'fallback'
+      return ok
+    }
     Store.prototype.batchWrite=function(groups,...rest){
-      if(sample)for(const g of groups)sample.plannedBytes+=this.groupBytes.get(g)??0
+      if(sample)for(const g of groups){
+        sample.plannedBytes+=this.groupBytes.get(g)??0
+        // Count explicit planned rows before retries. Cascades are counted by patch.stats.
+        for(const m of g.proto().mutations){
+          const [[op,v]]=Object.entries(m)
+          const k=v.table+'.'+op
+          sample.tables[k]=(sample.tables[k]||0)+(op==='delete'?v.keySet.keys.length:v.values.length)
+        }
+      }
       return write.call(this,groups,...rest)
     }
     Store.prototype.q=function(...args){
@@ -40,12 +52,6 @@ for(const dir of ['../scg','../frozen']){
       return read.apply(this,args)
     }
   }
-}
-const delta=SpannerStore.prototype.patchBundles
-SpannerStore.prototype.patchBundles=async function(...args){
-  const ok=await delta.apply(this,args)
-  if(sample)sample.delta=ok?'used':'fallback'
-  return ok
 }
 const arms=['base','candidate']
 const extended=process.env.EXTENDED==='1'
@@ -91,8 +97,7 @@ async function run(){
         Object.assign(process.env,{SPANNERCG_SPANNER_BACKEND:'cloud',SPANNERCG_SPANNER_PROJECT:reg.gcpProjectId,
           SPANNERCG_SPANNER_INSTANCE:reg.instance,SPANNERCG_SPANNER_DATABASE:'shared:pool-a',
           SPANNERCG_REGISTRY_DATABASE:reg.database,SPANNERCG_REGISTRY_REPO_ID:repo})
-        const s={name,sha,i,arm,repo,plannedBytes:0,sqlReads:0,graphGroups:0,registryGroups:0,graphRequests:0,registryRequests:0,delta:'none',mode:i?'sync':'cold'}
-        process.env.SPANNERCG_STABLE_IDS=arm==='candidate'?'1':'0'
+        const s={name,sha,i,arm,repo,tables:{},plannedBytes:0,sqlReads:0,graphGroups:0,registryGroups:0,graphRequests:0,registryRequests:0,delta:'none',mode:i?'sync':'cold'}
         const cpu=process.cpuUsage()
         const start=now()
         const opts=options
@@ -130,7 +135,6 @@ async function run(){
       checkout(oracle,sha)
       const comparable={}
       for(const [arm,s] of Object.entries(pair)){
-        process.env.SPANNERCG_STABLE_IDS=arm==='candidate'?'1':'0'
         const w=writers[arm], actual=await published(graph,catalog,w.repo,sha,i+2)
         const memory=local(w.cg,w.root)
         const c=(arm==='base'?base:candidate).initSync(oracle)
@@ -139,6 +143,7 @@ async function run(){
         const expected=local(c,oracle)
         c.uninitialize()
         comparable[arm]=normalize(actual)
+        s.normalized=summary(comparable[arm])
         s.remote=summary(actual);s.oracle=summary(expected)
         s.transport=compare(actual,memory);s.rebuild=compare(actual,expected)
         s.ok=!Object.keys(s.transport).length&&!Object.keys(s.rebuild).length
@@ -148,22 +153,30 @@ async function run(){
       if(Object.keys(cross).length)console.log('cross-arm mismatch',Object.keys(cross))
       for(const s of Object.values(pair))fs.appendFileSync(output,JSON.stringify({...s,cross})+'\n')
     }
-    if(!cold)for(const [arm,w] of ix%2?Object.entries(writers).reverse():Object.entries(writers)){
-      process.env.SPANNERCG_STABLE_IDS=arm==='candidate'?'1':'0'
+    if(!cold){
+     const probes=arms.map(arm=>{
+      const w=writers[arm]
       const store=w.cg.spannerStore
       const ids=new Map(local(w.cg,w.root).nodes.map(row=>{
         const [id,...fields]=JSON.parse(row)
         return [id,crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex')]
       }))
       const id=w.cg.db.getDb().prepare("SELECT id,name FROM nodes WHERE kind NOT IN ('file','import') ORDER BY file_path,start_line,start_column,file_path,kind,name LIMIT 1").get()
-      if(id)for(let i=0;i<8;i++)for(const [op,fn] of Object.entries({
+      assert(id)
+      return {arm,ids,queries:{
         exact:()=>store.findNodesByExactName([id.name]),ranked:()=>store.searchNodes(id.name),
-        callers:()=>store.getIncomingEdges(id.id),outgoing:()=>store.getOutgoingEdges(id.id)})){
+        callers:()=>store.getIncomingEdges(id.id),outgoing:()=>store.getOutgoingEdges(id.id)}}
+     })
+     for(let i=0;i<8;i++){
+      for(const {arm,ids,queries} of (ix+i)%2?[...probes].reverse():probes){
+       for(const [op,fn] of Object.entries(queries)){
         const t=now(), hits=await fn()
         fs.appendFileSync(output+'.reads',JSON.stringify({arm,name,i,op,ms:now()-t,count:hits.length,
           results:readDigest(hits,ids)})+'\n')
+       }
       }
-      w.cg.close()
+     }
+     for(const w of Object.values(writers))w.cg.close()
     }
    }
    if(cold&&!extended){

@@ -2,7 +2,6 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const {createHash} = require('node:crypto')
 const {clampIndexedString:clamp} = require('../frozen/dist/db/spanner-store')
-const {computeFingerprint,extractorVersion} = require('../scg/dist/db/spanner-push')
 const hash = x=>createHash('sha256').update(x).digest('hex')
 const nodes='id, kind, name, qualified_name, file_path, language, start_line, end_line, start_column, end_column, docstring, signature, visibility, is_exported, is_async, is_static, is_abstract, decorators, type_parameters, return_type'
 const refs='from_node_id, reference_name, reference_kind, line, col, candidates, file_path, language, status, name_tail'
@@ -23,6 +22,9 @@ function canon(rows,columns) {
   }))).sort()
 }
 function local(cg,root){
+  // The control and candidate can use different storage format versions.
+  const {computeFingerprint,extractorVersion}=cg instanceof require('../frozen/dist/index').CodeGraph
+    ? require('../frozen/dist/db/spanner-push') : require('../scg/dist/db/spanner-push')
   const db=cg.db.getDb(), out={}
   for(const [key,[columns,sql]] of Object.entries(schema)){
     if(!sql) continue

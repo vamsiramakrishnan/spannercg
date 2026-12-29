@@ -11,6 +11,7 @@ sleep 1
 kill -0 "$pid"
 case "$1" in
   replay) node seed.cjs; node pool.cjs; node run.cjs ;;
+  reader) node reader.cjs ;;
   extended) node seed.cjs 1000; EXTENDED=1 SAMPLES=../objlogs/extended.jsonl node run.cjs ;;
   fleet) node seed.cjs 1000; node fleet.cjs >../objlogs/fleet.jsonl ;;
   recovery) node recover.cjs ;;
