@@ -126,19 +126,21 @@ it('isolates malformed detail from valid consumers and flags incomplete evidence
   expect(result).not.toContain('broken');
 });
 
-it.each([true, false])('preserves mixed versions without inventing an aggregate match (sites column %s)', async hasSites => {
+it('repairs mixed versions once after the sites migration, leaving single callers unchanged', async () => {
+  let hasSites = false;
   const refs = [
     { symbolFull: symbol, nodeId: 'later', edgeKind: 'calls', occCount: 2, firstLine: 9 },
-    { symbolFull: symbol.replace('1.0', '2.0'), nodeId: 'earlier', edgeKind: 'calls', occCount: 1, firstLine: 3 },
   ];
   const rows: ConsumerRow[] = [];
+  const receipts = new Map<string, string>();
   const store = Object.assign(Object.create(RegistryStore.prototype), {
     ensureRepo: async () => {},
-    getRegistryFiles: async () => new Map(),
+    getRegistryFiles: async () => receipts,
     getExistingSymbolKeys: async () => ({ defKeys: new Map(), refKeys: new Map() }),
     q: async (sql: string) => sql.includes('INFORMATION_SCHEMA') ? (hasSites ? [{}] : []) : rows,
-    newGroup: (build: Function) => build({ upsert(table: string, data: ConsumerRow[]) {
-      if (table === 'symbol_refs') rows.push(...data);
+    newGroup: (build: Function) => build({ upsert(table: string, data: ConsumerRow[] | { file_path: string; fingerprint: string }) {
+      if (Array.isArray(data)) rows.splice(0, rows.length, ...data);
+      else if (table === 'registry_files') receipts.set(data.file_path, data.fingerprint);
     } }),
     batchWrite: async () => {},
   }) as RegistryStore;
@@ -146,15 +148,28 @@ it.each([true, false])('preserves mixed versions without inventing an aggregate 
     getAllFiles: () => [{ path: 'order.ts', contentHash: 'abc' }],
     getScipDefsByFile: () => [], getScipExtRefsByFile: () => refs,
   } as unknown as import('../src/db/queries').QueryBuilder;
-  await pushRegistry({ store, queries, raw: { prepare: () => ({ all: () => [] }) }, repoId: 'a', graphDatabase: 'cg-a' });
+  const raw = { prepare: () => ({ all: () => [{ path: 'order.ts', scip_doc_hash: String(refs.length) }] }) };
+  const push = () => pushRegistry({ store, queries, raw, repoId: 'a', graphDatabase: 'cg-a' });
+  expect((await push()).refRows).toBe(1);
+  expect(rows[0]).toMatchObject({ version_ref: '1.0', occ_count: 2 });
+  expect((await push()).unchanged).toBe(1);
+
+  refs.push({ symbolFull: symbol.replace('1.0', '2.0'), nodeId: 'earlier', edgeKind: 'calls', occCount: 1, firstLine: 3 });
+  expect((await push()).refRows).toBe(1);
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ first_line: 3, node_id: 'earlier', occ_count: 3, version_ref: hasSites ? '.' : null });
-  if (hasSites) {
-    expect(JSON.parse(rows[0]!.sites!)).toEqual([
-      { nodeId: 'later', firstLine: 9, occCount: 2, version: '1.0' },
-      { nodeId: 'earlier', firstLine: 3, occCount: 1, version: '2.0' },
-    ]);
-  } else expect(rows[0]).not.toHaveProperty('sites');
+  expect(rows[0]).toMatchObject({ first_line: 3, node_id: 'earlier', occ_count: 3, version_ref: null });
+  expect(rows[0]).not.toHaveProperty('sites');
   expect((await store.lookupConsumers(symbol, { allowedRepoIds })).consumers)
     .toMatchObject([{ occCount: 3, versionRef: null, versionMatch: 'unknown' }]);
+
+  hasSites = true;
+  expect((await push()).refRows).toBe(1);
+  expect(rows[0]).toMatchObject({ first_line: 3, node_id: 'earlier', occ_count: 3, version_ref: '.' });
+  expect(JSON.parse(rows[0]!.sites!)).toEqual([
+    { nodeId: 'later', firstLine: 9, occCount: 2, version: '1.0' },
+    { nodeId: 'earlier', firstLine: 3, occCount: 1, version: '2.0' },
+  ]);
+  expect((await store.lookupConsumers(symbol, { allowedRepoIds })).consumers)
+    .toMatchObject([{ occCount: 3, versionRef: null, versionMatch: 'unknown' }]);
+  expect((await push()).unchanged).toBe(1);
 });

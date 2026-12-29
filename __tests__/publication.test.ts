@@ -228,7 +228,21 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('recovers seale
     expect(await graph.getMetadata('indexed_commit_sha')).toBe(third);
     expect((await graph.getFileContents([file])).get(file)).toContain('third');
     expect(await registry.getRepo(repoId)).toMatchObject({ head_sha: second, active_job_id: null });
-    await push();
+    const pinned = SpannerStore.open({ ...cfg, database, repoId });
+    try {
+      await pinned.pinPublication();
+      expect(await pinned.getMetadata('indexed_commit_sha')).toBe(second);
+      expect(await pinned.getNodesByName('second')).toHaveLength(1);
+      expect((await pinned.getFileContents([file])).get(file)).toContain('second');
+      await push();
+      expect(await pinned.getNodesByName('third')).toHaveLength(0);
+    } finally { await pinned.close(); }
+    const fresh = SpannerStore.open({ ...cfg, database, repoId });
+    try {
+      await fresh.pinPublication();
+      expect(await fresh.getMetadata('indexed_commit_sha')).toBe(third);
+      expect(await fresh.getNodesByName('third')).toHaveLength(1);
+    } finally { await fresh.close(); }
     expect(inventory).toHaveBeenCalledTimes(2);
     expect(await registry.getRepo(repoId)).toMatchObject({ head_sha: third, active_job_id: null });
     expect(await graph.getNodesByName('third')).toHaveLength(1);

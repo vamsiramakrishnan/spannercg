@@ -65,6 +65,9 @@ import {
  * next run either re-pushes it (`changed`) or purges its partial rows (`removed`).
  */
 export const PENDING_RECEIPT_FINGERPRINT = '__pending__';
+// A complete, readable aggregate awaiting the sites migration. Unlike a
+// real (hex) receipt this forces a retry on the next reconcile.
+const AGGREGATE_RECEIPT_FINGERPRINT = '__aggregate__';
 
 // Exact Spanner mutation counts measured via `returnCommitStats: true`:
 // - symbol_defs upsert: 11 (7 base cols + 4 defs_by_symbol index cols)
@@ -584,8 +587,12 @@ export class RegistryStore {
         refRows.length * MODS_PER_REF_UPSERT +
         MODS_PER_RECEIPT;
 
+      const receipt = {
+        repo_id: repoId, file_path: b.path,
+        fingerprint: !hasSites && b.refs.some(r => r.sites) ? AGGREGATE_RECEIPT_FINGERPRINT : b.fingerprint,
+      };
       if (estMods === MODS_PER_RECEIPT) {
-        receipts.push({ repo_id: repoId, file_path: b.path, fingerprint: b.fingerprint });
+        receipts.push(receipt);
       } else if (estMods <= MAX_GROUP_MODS) {
         mainGroups.push(this.newGroup((g) => {
           if (staleDefs.length > 0) g.deleteRows('symbol_defs', staleDefs.map((h) => [repoId, b.path, h]));
@@ -593,11 +600,11 @@ export class RegistryStore {
           // upsert, not insert: BatchWrite is at-least-once and has no replay protection.
           if (defRows.length > 0) g.upsert('symbol_defs', defRows);
           if (refRows.length > 0) g.upsert('symbol_refs', refRows);
-          g.upsert('registry_files', { repo_id: repoId, file_path: b.path, fingerprint: b.fingerprint });
+          g.upsert('registry_files', receipt);
         }));
       } else {
         // Oversized file: stamp a sentinel receipt (`__pending__`) BEFORE any
-        // key-disjoint data chunk commits, then overwrite with `b.fingerprint`
+        // key-disjoint data chunk commits, then overwrite with the receipt
         // in `mainGroups`. If a crash occurs mid-flush and the file is later
         // deleted/excluded (or reverted), `receipts.has(b.path)` ensures
         // `removed` purges all partial `symbol_defs`/`symbol_refs` rows (and
@@ -614,7 +621,7 @@ export class RegistryStore {
         pushChunked(defRows, maxDefUpserts, (g, s) => g.upsert('symbol_defs', s));
         pushChunked(refRows, maxRefUpserts, (g, s) => g.upsert('symbol_refs', s));
         mainGroups.push(this.newGroup((g) => {
-          g.upsert('registry_files', { repo_id: repoId, file_path: b.path, fingerprint: b.fingerprint });
+          g.upsert('registry_files', receipt);
         }));
       }
     }
