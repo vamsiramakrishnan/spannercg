@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="The earlier three-step update reserved a job, committed the graph, then published the revision. The current row writer also marks the graph ready.">
+<title>The earlier three-step update reserved a job, committed the graph, then published the revision. The current row writer also marks the graph ready.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M54 254 L229 254 C232.32 254 235 251.32 235 248 L235 214 C235 210.68 232.32 208 229 208 L54 208 C50.68 208 48 210.68 48 214 L48 248 C48 251.32 50.68 254 54 254" fill="#e0eaff"/>
+<path d="M237 231 L397 231" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M397 231 L397 258.3" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M397 262 L394 256 L400 256 L397 262" fill="#164dcc"/>
+<path d="M308 319 L485 319 C488.32 319 491 316.32 491 313 L491 271 C491 267.68 488.32 265 485 265 L308 265 C304.68 265 302 267.68 302 271 L302 313 C302 316.32 304.68 319 308 319" fill="#10243e"/>
+<path d="M300 292 L141 292" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M141 292 L141 326.3" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M141 330 L138 324 L144 324 L141 330" fill="#164dcc"/>
+<path d="M54 379 L229 379 C232.32 379 235 376.32 235 373 L235 339 C235 335.68 232.32 333 229 333 L54 333 C50.68 333 48 335.68 48 339 L48 373 C48 376.32 50.68 379 54 379" fill="#d5f4ea"/>
+<path d="M238 356 L294.3 356" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M298 356 L292 359 L292 353 L298 356" fill="#006d59"/>
+<path d="M307 376 L485 376 C488.32 376 491 373.32 491 370 L491 342 C491 338.68 488.32 336 485 336 L307 336 C303.68 336 301 338.68 301 342 L301 370 C301 373.32 303.68 376 307 376" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" >PR #121    REGISTRY</text>
+<text x="310" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="67.98" lengthAdjust="spacingAndGlyphs">GRAPH STORE</text>
+<text x="141.5" y="228.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="127.63" lengthAdjust="spacingAndGlyphs">1   Reserve the update</text>
+<text x="141.5" y="242" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#164dcc" textLength="102.47" lengthAdjust="spacingAndGlyphs">Save a plan for retries</text>
+<text x="396.5" y="289.32" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.7" fill="#ffffff" textLength="127.39" lengthAdjust="spacingAndGlyphs">2   Save the changes</text>
+<text x="396.5" y="303" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ffffff" textLength="127.28" lengthAdjust="spacingAndGlyphs">Links, positions and source</text>
+<text x="141.5" y="353.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="131.76" lengthAdjust="spacingAndGlyphs">3   Publish the revision</text>
+<text x="141.5" y="367" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="89.26" lengthAdjust="spacingAndGlyphs">Record completion</text>
+<text x="396" y="360.05" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.9" fill="#12243a" textLength="114.65" lengthAdjust="spacingAndGlyphs">Save local progress</text>
+</svg>

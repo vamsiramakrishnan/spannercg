@@ -2,6 +2,8 @@
 
 Branch from `develop` and open one focused pull request back to `develop`. Pick a [team issue](https://github.com/vamsiramakrishnan/spannercg/issues?q=is%3Aissue%20is%3Aopen) and record the owner, proposed experiment and independent reviewer before changing shared code. Keep `main` available for comparison with upstream. Use a separate branch off the upstream base for each contribution sent there.
 
+[Read the illustrated architecture guide](architecture/README.md) for the developer tasks behind the benchmarks, what each experiment changed and how to interpret the results.
+
 ## Integration record
 
 The initial integration includes the 40 branch tips present in the fork before `develop`, including `main` at `74ada9f`. The original commits remain in history. All 26 upstream PR heads and seven fork draft heads below are ancestors of the [tested source](https://github.com/vamsiramakrishnan/spannercg/commit/5af31851592f0dabc0a2e6890c31491ec1f4e12e). The following PR numbers refer to [upstream](https://github.com/cloudspannerecosystem/spannercg/pulls) unless marked as fork drafts.

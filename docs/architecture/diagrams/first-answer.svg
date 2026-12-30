@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Across 29 changes, 2.565 seconds saved writing the graph became 0.128 seconds saved after the first lookup.">
+<title>Across 29 changes, 2.565 seconds saved writing the graph became 0.128 seconds saved after the first lookup.</title>
+<rect x="32" y="172" width="476" height="232" fill="#f1f5fa" stroke="none" rx="9"/>
+<text x="49" y="196" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.5" fill="#455b6e" textLength="371.7" lengthAdjust="spacingAndGlyphs">29 UPDATES AND THEIR FIRST CALLER LOOKUPS     TOTAL SECONDS</text>
+<text x="49" y="250" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="32.29" lengthAdjust="spacingAndGlyphs">Rows</text>
+<rect x="125" y="231" width="277.2832" height="30" fill="#164dcc" stroke="none" rx="0"/>
+<rect x="402.2832" y="231" width="14.6584" height="30" fill="#006d59" stroke="none" rx="0"/>
+<text x="138" y="251" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#ffffff" textLength="53.01" lengthAdjust="spacingAndGlyphs">18.992 s</text>
+<text x="490" y="251" text-anchor="end" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="54.08" lengthAdjust="spacingAndGlyphs">19.996 s</text>
+<text x="49" y="309" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="58.46" lengthAdjust="spacingAndGlyphs">Segments</text>
+<rect x="125" y="290" width="239.83419999999998" height="30" fill="#164dcc" stroke="none" rx="0"/>
+<rect x="364.8342" y="290" width="50.2386" height="30" fill="#006d59" stroke="none" rx="0"/>
+<text x="138" y="310" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#ffffff" textLength="52.47" lengthAdjust="spacingAndGlyphs">16.427 s</text>
+<text x="490" y="310" text-anchor="end" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="54.11" lengthAdjust="spacingAndGlyphs">19.868 s</text>
+<rect x="50" y="349" width="11" height="11" fill="#164dcc" stroke="none" rx="2"/>
+<text x="69" y="359" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.3" fill="#12243a" textLength="95.8" lengthAdjust="spacingAndGlyphs">Update the graph</text>
+<rect x="216" y="349" width="11" height="11" fill="#006d59" stroke="none" rx="2"/>
+<text x="235" y="359" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.3" fill="#12243a" textLength="160.39" lengthAdjust="spacingAndGlyphs">Open the graph and ask once</text>
+<text x="49" y="385" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="12.6" fill="#12243a" textLength="405.19" lengthAdjust="spacingAndGlyphs">The writer saved 2.565 s. Opening and reading cost an extra 2.437 s.</text>
+</svg>

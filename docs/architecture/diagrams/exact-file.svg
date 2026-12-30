@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="An exact file lookup goes straight to the repository and path, skipping directory listings and search setup.">
+<title>An exact file lookup goes straight to the repository and path, skipping directory listings and search setup.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M56 252 L174.67 252 C177.98 252 180.67 249.32 180.67 246 L180.67 215 C180.67 211.68 177.98 209 174.67 209 L56 209 C52.68 209 50 211.68 50 215 L50 246 C50 249.32 52.68 252 56 252" fill="#fde7dc"/>
+<path d="M183.67 230.5 L197.97 230.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M201.67 230.5 L195.67 233.5 L195.67 227.5 L201.67 230.5" fill="#566c80"/>
+<path d="M210.67 252 L329.33 252 C332.65 252 335.33 249.32 335.33 246 L335.33 215 C335.33 211.68 332.65 209 329.33 209 L210.67 209 C207.35 209 204.67 211.68 204.67 215 L204.67 246 C204.67 249.32 207.35 252 210.67 252" fill="#fde7dc"/>
+<path d="M338.33 230.5 L352.63 230.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M356.33 230.5 L350.33 233.5 L350.33 227.5 L356.33 230.5" fill="#566c80"/>
+<path d="M365.33 252 L484 252 C487.32 252 490 249.32 490 246 L490 215 C490 211.68 487.32 209 484 209 L365.33 209 C362.02 209 359.33 211.68 359.33 215 L359.33 246 C359.33 249.32 362.02 252 365.33 252" fill="#fde7dc"/>
+<path d="M48 269 L492 269" fill="none" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M56 349 L174.67 349 C177.98 349 180.67 346.32 180.67 343 L180.67 312 C180.67 308.68 177.98 306 174.67 306 L56 306 C52.68 306 50 308.68 50 312 L50 343 C50 346.32 52.68 349 56 349" fill="#e0eaff"/>
+<path d="M183.67 327.5 L197.97 327.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M201.67 327.5 L195.67 330.5 L195.67 324.5 L201.67 327.5" fill="#566c80"/>
+<path d="M210.67 349 L329.33 349 C332.65 349 335.33 346.32 335.33 343 L335.33 312 C335.33 308.68 332.65 306 329.33 306 L210.67 306 C207.35 306 204.67 308.68 204.67 312 L204.67 343 C204.67 346.32 207.35 349 210.67 349" fill="#e0eaff"/>
+<path d="M338.33 327.5 L352.63 327.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M356.33 327.5 L350.33 330.5 L350.33 324.5 L356.33 327.5" fill="#566c80"/>
+<path d="M365.33 349 L484 349 C487.32 349 490 346.32 490 343 L490 312 C490 308.68 487.32 306 484 306 L365.33 306 C362.02 306 359.33 308.68 359.33 312 L359.33 343 C359.33 346.32 362.02 349 365.33 349" fill="#d5f4ea"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="234.84" lengthAdjust="spacingAndGlyphs">BEFORE    EVEN WHEN THE PATH WAS KNOWN</text>
+<text x="115.33" y="234.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ac411d" textLength="94.69" lengthAdjust="spacingAndGlyphs">List repositories</text>
+<text x="270" y="234.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ac411d" textLength="49.14" lengthAdjust="spacingAndGlyphs">List files</text>
+<text x="424.67" y="234.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ac411d" textLength="80.37" lengthAdjust="spacingAndGlyphs">Set up search</text>
+<text x="48" y="290" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#006d59" textLength="185.4" lengthAdjust="spacingAndGlyphs">AFTER    WHEN THE PATH MATCHES</text>
+<text x="115.33" y="331.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="88.97" lengthAdjust="spacingAndGlyphs">Find repository</text>
+<text x="270" y="331.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="75.58" lengthAdjust="spacingAndGlyphs">Look up path</text>
+<text x="424.67" y="331.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="97.12" lengthAdjust="spacingAndGlyphs">Source and links</text>
+<text x="270" y="380" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="13" fill="#455b6e" textLength="312.73" lengthAdjust="spacingAndGlyphs">If the path is missing, the reader can still search for it.</text>
+</svg>

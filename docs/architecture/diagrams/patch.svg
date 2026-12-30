@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Compare the old and new records. Leave identical links alone, write changes and remove links that disappeared.">
+<title>Compare the old and new records. Leave identical links alone, write changes and remove links that disappeared.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M55 256 L228 256 C231.32 256 234 253.32 234 250 L234 217 C234 213.68 231.32 211 228 211 L55 211 C51.68 211 49 213.68 49 217 L49 250 C49 253.32 51.68 256 55 256" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M312 256 L485 256 C488.32 256 491 253.32 491 250 L491 217 C491 213.68 488.32 211 485 211 L312 211 C308.68 211 306 213.68 306 217 L306 250 C306 253.32 308.68 256 312 256" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M141 257 L141 275" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M141 275 L270 275" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M270 275 L270 284.3" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M270 288 L267 282 L273 282 L270 288" fill="#164dcc"/>
+<path d="M399 257 L399 275" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M399 275 L270 275" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M172 324 L368 324 C371.32 324 374 321.32 374 318 L374 296 C374 292.68 371.32 290 368 290 L172 290 C168.68 290 166 292.68 166 296 L166 318 C166 321.32 168.68 324 172 324" fill="#e0eaff"/>
+<path d="M270 326 L270 338" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M270 338 L112 338" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M112 338 L112 347.3" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M112 351 L109 345 L115 345 L112 351" fill="#566c80"/>
+<path d="M54 387 L170 387 C173.32 387 176 384.32 176 381 L176 360 C176 356.68 173.32 354 170 354 L54 354 C50.68 354 48 356.68 48 360 L48 381 C48 384.32 50.68 387 54 387" fill="#d5f4ea"/>
+<path d="M270 326 L270 347.3" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M270 351 L267 345 L273 345 L270 351" fill="#566c80"/>
+<path d="M212 387 L328 387 C331.32 387 334 384.32 334 381 L334 360 C334 356.68 331.32 354 328 354 L212 354 C208.68 354 206 356.68 206 360 L206 381 C206 384.32 208.68 387 212 387" fill="#e0eaff"/>
+<path d="M270 326 L270 338" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M270 338 L428 338" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M428 338 L428 347.3" fill="none" stroke="#566c80" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M428 351 L425 345 L431 345 L428 351" fill="#566c80"/>
+<path d="M370 387 L486 387 C489.32 387 492 384.32 492 381 L492 360 C492 356.68 489.32 354 486 354 L370 354 C366.68 354 364 356.68 364 360 L364 381 C364 384.32 366.68 387 370 387" fill="#fde7dc"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="259.56" lengthAdjust="spacingAndGlyphs">COMPARE THE RECORDS FOR EACH AFFECTED FILE</text>
+<text x="141.5" y="230.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="132.59" lengthAdjust="spacingAndGlyphs">Last published version</text>
+<text x="141.5" y="244.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="102.14" lengthAdjust="spacingAndGlyphs">Check the saved copy</text>
+<text x="398.5" y="230.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="73.37" lengthAdjust="spacingAndGlyphs">New version</text>
+<text x="398.5" y="244.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="111.41" lengthAdjust="spacingAndGlyphs">Include affected callers</text>
+<text x="270" y="311.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="146.99" lengthAdjust="spacingAndGlyphs">Which records changed?</text>
+<text x="112" y="374.51" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.8" fill="#006d59" textLength="102.55" lengthAdjust="spacingAndGlyphs">Leave unchanged</text>
+<text x="270" y="374.51" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.8" fill="#164dcc" textLength="81.74" lengthAdjust="spacingAndGlyphs">Add or update</text>
+<text x="428" y="374.51" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.8" fill="#ac411d" textLength="97.55" lengthAdjust="spacingAndGlyphs">Remove old links</text>
+</svg>

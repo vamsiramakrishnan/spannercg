@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="The agent can refer to code it still has. The upgrade checker can share the installed version across three checks.">
+<title>The agent can refer to code it still has. The upgrade checker can share the installed version across three checks.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M56 256 L164 256 C167.32 256 170 253.32 170 250 L170 213 C170 209.68 167.32 207 164 207 L56 207 C52.68 207 50 209.68 50 213 L50 250 C50 253.32 52.68 256 56 256" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M173 231.5 L187.3 231.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M191 231.5 L185 234.5 L185 228.5 L191 231.5" fill="#566c80"/>
+<path d="M200 256 L335 256 C338.32 256 341 253.32 341 250 L341 213 C341 209.68 338.32 207 335 207 L200 207 C196.68 207 194 209.68 194 213 L194 250 C194 253.32 196.68 256 200 256" fill="#e0eaff"/>
+<path d="M344 231.5 L358.3 231.5" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M362 231.5 L356 234.5 L356 228.5 L362 231.5" fill="#566c80"/>
+<path d="M371 256 L484 256 C487.32 256 490 253.32 490 250 L490 213 C490 209.68 487.32 207 484 207 L371 207 C367.68 207 365 209.68 365 213 L365 250 C365 253.32 367.68 256 371 256" fill="#d5f4ea"/>
+<path d="M48 273 L492 273" fill="none" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M56 369 L194 369 C197.32 369 200 366.32 200 363 L200 327 C200 323.68 197.32 321 194 321 L56 321 C52.68 321 50 323.68 50 327 L50 363 C50 366.32 52.68 369 56 369" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M202 345 L241 345" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 345 L241 315" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 315 L276.3 315" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M280 315 L274 318 L274 312 L280 315" fill="#006d59"/>
+<path d="M289 328 L484 328 C487.32 328 490 325.32 490 322 L490 308 C490 304.68 487.32 302 484 302 L289 302 C285.68 302 283 304.68 283 308 L283 322 C283 325.32 285.68 328 289 328" fill="#d5f4ea"/>
+<path d="M202 345 L241 345" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 345 L241 346" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 346 L276.3 346" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M280 346 L274 349 L274 343 L280 346" fill="#006d59"/>
+<path d="M289 359 L484 359 C487.32 359 490 356.32 490 353 L490 339 C490 335.68 487.32 333 484 333 L289 333 C285.68 333 283 335.68 283 339 L283 353 C283 356.32 285.68 359 289 359" fill="#d5f4ea"/>
+<path d="M202 345 L241 345" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 345 L241 377" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M241 377 L276.3 377" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M280 377 L274 380 L274 374 L280 377" fill="#006d59"/>
+<path d="M289 390 L484 390 C487.32 390 490 387.32 490 384 L490 370 C490 366.68 487.32 364 484 364 L289 364 C285.68 364 283 366.68 283 370 L283 384 C283 387.32 285.68 390 289 390" fill="#d5f4ea"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#164dcc" textLength="259.56" lengthAdjust="spacingAndGlyphs">A    HAS THE AGENT ALREADY SEEN THIS CODE?</text>
+<text x="110" y="228.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="68.71" lengthAdjust="spacingAndGlyphs">Saved code</text>
+<text x="110" y="242.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="67.25" lengthAdjust="spacingAndGlyphs">Still in context</text>
+<text x="267.5" y="228.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="72.6" lengthAdjust="spacingAndGlyphs">Check again</text>
+<text x="267.5" y="242.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#164dcc" textLength="92.13" lengthAdjust="spacingAndGlyphs">Access and content</text>
+<text x="427.5" y="228.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="88.4" lengthAdjust="spacingAndGlyphs">Send a short ID</text>
+<text x="427.5" y="242.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="72.98" lengthAdjust="spacingAndGlyphs">Only if identical</text>
+<text x="48" y="293" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#006d59" textLength="296.64" lengthAdjust="spacingAndGlyphs">B    WILL ANY OF THREE UPGRADES BREAK THE BUILD?</text>
+<text x="125" y="342.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="97.01" lengthAdjust="spacingAndGlyphs">Installed version</text>
+<text x="125" y="356" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="54.43" lengthAdjust="spacingAndGlyphs">Check once</text>
+<text x="386.5" y="318.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#006d59" textLength="92.19" lengthAdjust="spacingAndGlyphs">Check version A</text>
+<text x="386.5" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#006d59" textLength="91.21" lengthAdjust="spacingAndGlyphs">Check version B</text>
+<text x="386.5" y="380.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#006d59" textLength="92.11" lengthAdjust="spacingAndGlyphs">Check version C</text>
+</svg>

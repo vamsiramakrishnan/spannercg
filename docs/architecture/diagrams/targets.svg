@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Matching a name alone can choose a different close method. The compiler checks which declaration the caller uses.">
+<title>Matching a name alone can choose a different close method. The compiler checks which declaration the caller uses.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M54 309 L161 309 C164.32 309 167 306.32 167 303 L167 263 C167 259.68 164.32 257 161 257 L54 257 C50.68 257 48 259.68 48 263 L48 303 C48 306.32 50.68 309 54 309" fill="#10243e"/>
+<path d="M169 283 L185 283" fill="none" stroke="#ac411d" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M185 283 L185 236" fill="none" stroke="#ac411d" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M185 236 L196.3 236" fill="none" stroke="#ac411d" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M200 236 L194 239 L194 233 L200 236" fill="#ac411d"/>
+<path d="M169 283 L185 283" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M185 283 L185 331" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M185 331 L196.3 331" fill="none" stroke="#006d59" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M200 331 L194 334 L194 328 L200 331" fill="#006d59"/>
+<path d="M209 261 L314 261 C317.32 261 320 258.32 320 255 L320 217 C320 213.68 317.32 211 314 211 L209 211 C205.68 211 203 213.68 203 217 L203 255 C203 258.32 205.68 261 209 261" fill="#fde7dc"/>
+<path d="M209 356 L314 356 C317.32 356 320 353.32 320 350 L320 312 C320 308.68 317.32 306 314 306 L209 306 C205.68 306 203 308.68 203 312 L203 350 C203 353.32 205.68 356 209 356" fill="#d5f4ea"/>
+<path d="M323 236 L341.3 236" fill="none" stroke="#ac411d" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M345 236 L339 239 L339 233 L345 236" fill="#ac411d"/>
+<path d="M323 331 L341.3 331" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M345 331 L339 334 L339 328 L345 331" fill="#006d59"/>
+<path d="M354 261 L485 261 C488.32 261 491 258.32 491 255 L491 217 C491 213.68 488.32 211 485 211 L354 211 C350.68 211 348 213.68 348 217 L348 255 C348 258.32 350.68 261 354 261" fill="#fde7dc"/>
+<path d="M354 356 L485 356 C488.32 356 491 353.32 491 350 L491 312 C491 308.68 488.32 306 485 306 L354 306 C350.68 306 348 308.68 348 312 L348 350 C348 353.32 350.68 356 354 356" fill="#d5f4ea"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="241.02" lengthAdjust="spacingAndGlyphs">WHICH CLOSE METHOD DOES THIS LINE CALL?</text>
+<text x="107.5" y="280.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ffffff" textLength="62.38" lengthAdjust="spacingAndGlyphs">api.close()</text>
+<text x="107.5" y="294" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ffffff" textLength="78.12" lengthAdjust="spacingAndGlyphs">One call in a test</text>
+<text x="261.5" y="233.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ac411d" textLength="79.89" lengthAdjust="spacingAndGlyphs">Use the name</text>
+<text x="261.5" y="247" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ac411d" textLength="24.9" lengthAdjust="spacingAndGlyphs">close</text>
+<text x="261.5" y="328.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="90.45" lengthAdjust="spacingAndGlyphs">Ask TypeScript</text>
+<text x="261.5" y="342" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="83.08" lengthAdjust="spacingAndGlyphs">Follow the import</text>
+<text x="419.5" y="233.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ac411d" textLength="87.48" lengthAdjust="spacingAndGlyphs">Wrong method</text>
+<text x="419.5" y="247" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ac411d" textLength="55.62" lengthAdjust="spacingAndGlyphs">Same name</text>
+<text x="419.5" y="328.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="98.92" lengthAdjust="spacingAndGlyphs">One exact match</text>
+<text x="419.5" y="342" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="73.89" lengthAdjust="spacingAndGlyphs">Or leave it open</text>
+<text x="270" y="384" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.5" fill="#455b6e" textLength="339.6" lengthAdjust="spacingAndGlyphs">We checked each link against a separate run of the compiler.</text>
+</svg>

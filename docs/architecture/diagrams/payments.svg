@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Checkout omits the currency. Invoicing supplies it. The refunds project has no index, so its impact remains unknown.">
+<title>Checkout omits the currency. Invoicing supplies it. The refunds project has no index, so its impact remains unknown.</title>
+<rect x="32" y="172" width="476" height="232" fill="#f1f5fa" rx="9"/>
+<text x="49" y="195" text-anchor="start" font-family="DM Mono, monospace" font-size="10.4" fill="#455b6e" font-weight="400">EXAMPLE    A PAYMENT FUNCTION NOW REQUIRES A CURRENCY</text>
+<rect x="121" y="210" width="298" height="40" fill="#10243e" rx="6"/>
+<text x="270.0" y="234.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12.6" fill="#ffffff" font-weight="700">charge(amount, currency)</text>
+<path d="M230.0 253 L123.83 284.85" stroke="#ac411d" stroke-width="1.4"/><path d="M120 286 l4.88 -4.60 l1.72 5.75 Z" fill="#ac411d"/>
+<rect x="48" y="289" width="144" height="54" fill="#fde7dc" rx="6"/>
+<text x="120.0" y="313.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12.6" fill="#ac411d" font-weight="700">Checkout</text>
+<text x="120.0" y="329.0" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11.3" fill="#ac411d" font-weight="400">charge(10)</text>
+<text x="120" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12.2" fill="#ac411d" font-weight="700">Add the currency</text>
+<path d="M270.0 253 L269.12 282.00" stroke="#006d59" stroke-width="1.4"/><path d="M269 286 l-2.82 -6.09 l6.00 0.18 Z" fill="#006d59"/>
+<rect x="197" y="289" width="144" height="54" fill="#d5f4ea" rx="6"/>
+<text x="269.0" y="313.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12.6" fill="#006d59" font-weight="700">Invoicing</text>
+<text x="269.0" y="329.0" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11.3" fill="#006d59" font-weight="400">charge(10, “SGD”)</text>
+<text x="269" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12.2" fill="#006d59" font-weight="700">Already supplies it</text>
+<path d="M310.0 253 L414.17 284.83" stroke="#455b6e" stroke-width="1.4"/><path d="M418 286 l-6.61 1.12 l1.75 -5.74 Z" fill="#455b6e"/>
+<rect x="346" y="289" width="144" height="54" fill="#ffffff" rx="6"/>
+<text x="418.0" y="313.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12.6" fill="#455b6e" font-weight="700">Refunds</text>
+<text x="418.0" y="329.0" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11.3" fill="#455b6e" font-weight="400">No index available</text>
+<text x="418" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12.2" fill="#455b6e" font-weight="700">Check the project</text>
+</svg>

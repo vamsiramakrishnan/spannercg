@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="The compiler caught a read-only array where callers expected a writable one. All 187 runtime tests passed.">
+<title>The compiler caught a read-only array where callers expected a writable one. All 187 runtime tests passed.</title>
+<rect x="32" y="172" width="476" height="232" fill="#f1f5fa" stroke="none" rx="9"/>
+<text x="49" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.5" fill="#455b6e" textLength="270.9" lengthAdjust="spacingAndGlyphs">ZOD 3.23.5     WHAT DID THE UPGRADE CHANGE?</text>
+<rect x="143" y="209" width="254" height="45" fill="#10243e" stroke="none" rx="6"/>
+<text x="270" y="228.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#ffffff" textLength="209.49" lengthAdjust="spacingAndGlyphs">The enum parser returns an array</text>
+<text x="270" y="244.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="11.3" fill="#ffffff" textLength="180.99" lengthAdjust="spacingAndGlyphs">Zod now marks that array read-only</text>
+<path d="M232 256 L158.73 284.55" stroke="#ac411d" stroke-width="1.4"/><path d="M155 286 l4.5 -4.97 l2.18 5.59 Z" fill="#ac411d"/>
+<path d="M308 256 L381.27 284.55" stroke="#006d59" stroke-width="1.4"/><path d="M385 286 l-6.68 0.62 l2.18 -5.59 Z" fill="#006d59"/>
+<rect x="49" y="289" width="208" height="55" fill="#fde7dc" stroke="none" rx="6"/>
+<text x="153" y="313.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#ac411d" textLength="136.14" lengthAdjust="spacingAndGlyphs">Compiler check failed</text>
+<text x="153" y="329.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="11.3" fill="#ac411d" textLength="165.05" lengthAdjust="spacingAndGlyphs">Parser promised a writable array</text>
+<rect x="282" y="289" width="208" height="55" fill="#d5f4ea" stroke="none" rx="6"/>
+<text x="386" y="313.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#006d59" textLength="123.75" lengthAdjust="spacingAndGlyphs">All 187 tests passed</text>
+<text x="386" y="329.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="11.3" fill="#006d59" textLength="170.57" lengthAdjust="spacingAndGlyphs">The tests ran without type checks</text>
+<text x="270" y="378" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="13.2" fill="#12243a" textLength="355.29" lengthAdjust="spacingAndGlyphs">Copying the array kept the promise and cleared the error.</text>
+</svg>

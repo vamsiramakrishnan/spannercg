@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Read the changed files once from a particular Git commit. Use those bytes to update the graph and serve the source.">
+<title>Read the changed files once from a particular Git commit. Use those bytes to update the graph and serve the source.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M55 262 L145 262 C148.32 262 151 259.32 151 256 L151 223 C151 219.68 148.32 217 145 217 L55 217 C51.68 217 49 219.68 49 223 L49 256 C49 259.32 51.68 262 55 262" fill="#10243e"/>
+<path d="M196 262 L306 262 C309.32 262 312 259.32 312 256 L312 223 C312 219.68 309.32 217 306 217 L196 217 C192.68 217 190 219.68 190 223 L190 256 C190 259.32 192.68 262 196 262" fill="#e0eaff"/>
+<path d="M359 262 L485 262 C488.32 262 491 259.32 491 256 L491 223 C491 219.68 488.32 217 485 217 L359 217 C355.68 217 353 219.68 353 223 L353 256 C353 259.32 355.68 262 359 262" fill="#e0eaff"/>
+<path d="M154 239 L182.3 239" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M186 239 L180 242 L180 236 L186 239" fill="#566c80"/>
+<path d="M315 239 L345.3 239" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M349 239 L343 242 L343 236 L349 239" fill="#566c80"/>
+<path d="M422 264 L422 292" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M422 292 L111 292" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M111 292 L111 322.3" fill="none" stroke="#164dcc" stroke-width="1.25" stroke-linecap="round"/>
+<path d="M111 326 L108 320 L114 320 L111 326" fill="#164dcc"/>
+<path d="M422 264 L422 322.3" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M422 326 L419 320 L425 320 L422 326" fill="#006d59"/>
+<path d="M55 377 L167 377 C170.32 377 173 374.32 173 371 L173 335 C173 331.68 170.32 329 167 329 L55 329 C51.68 329 49 331.68 49 335 L49 371 C49 374.32 51.68 377 55 377" fill="#d5f4ea"/>
+<path d="M176 353 L204.3 353" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M208 353 L202 356 L202 350 L208 353" fill="#566c80"/>
+<path d="M217 377 L325 377 C328.32 377 331 374.32 331 371 L331 335 C331 331.68 328.32 329 325 329 L217 329 C213.68 329 211 331.68 211 335 L211 371 C211 374.32 213.68 377 217 377" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M359 377 L485 377 C488.32 377 491 374.32 491 371 L491 335 C491 331.68 488.32 329 485 329 L359 329 C355.68 329 353 331.68 353 335 L353 371 C353 374.32 355.68 377 359 377" fill="#d5f4ea"/>
+<path d="M424.8 292 C424.8 290.45 423.55 289.2 422 289.2 C420.45 289.2 419.2 290.45 419.2 292 C419.2 293.55 420.45 294.8 422 294.8 C423.55 294.8 424.8 293.55 424.8 292" fill="#006d59"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="259.56" lengthAdjust="spacingAndGlyphs">USE THE SAME FILE FOR INDEXING AND DISPLAY</text>
+<text x="100" y="236.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#ffffff" textLength="66.78" lengthAdjust="spacingAndGlyphs">Git revision</text>
+<text x="100" y="250.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ffffff" textLength="63.96" lengthAdjust="spacingAndGlyphs">Fixed commit</text>
+<text x="251" y="236.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="86.89" lengthAdjust="spacingAndGlyphs">Compare trees</text>
+<text x="251" y="250.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#164dcc" textLength="75.29" lengthAdjust="spacingAndGlyphs">Find edited files</text>
+<text x="422" y="236.58" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="57.55" lengthAdjust="spacingAndGlyphs">Read files</text>
+<text x="422" y="250.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#164dcc" textLength="84.47" lengthAdjust="spacingAndGlyphs">From that commit</text>
+<text x="111" y="350.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="72.14" lengthAdjust="spacingAndGlyphs">Read syntax</text>
+<text x="111" y="364" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="80.81" lengthAdjust="spacingAndGlyphs">Reuse if identical</text>
+<text x="271" y="350.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="82.45" lengthAdjust="spacingAndGlyphs">Check targets</text>
+<text x="271" y="364" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="70.3" lengthAdjust="spacingAndGlyphs">Follow imports</text>
+<text x="422" y="350.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#006d59" textLength="72.66" lengthAdjust="spacingAndGlyphs">Save source</text>
+<text x="422" y="364" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="87.58" lengthAdjust="spacingAndGlyphs">Same file contents</text>
+</svg>

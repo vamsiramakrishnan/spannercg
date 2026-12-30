@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Reusing one background worker, saved compiler results and an existing commit removed three sources of repeated work.">
+<title>Reusing one background worker, saved compiler results and an existing commit removed three sources of repeated work.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M54 260 L233 260 C236.32 260 239 257.32 239 254 L239 216 C239 212.68 236.32 210 233 210 L54 210 C50.68 210 48 212.68 48 216 L48 254 C48 257.32 50.68 260 54 260" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M241 235 L269.3 235" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M273 235 L267 238 L267 232 L273 235" fill="#164dcc"/>
+<path d="M282 260 L486 260 C489.32 260 492 257.32 492 254 L492 216 C492 212.68 489.32 210 486 210 L282 210 C278.68 210 276 212.68 276 216 L276 254 C276 257.32 278.68 260 282 260" fill="#d5f4ea"/>
+<path d="M54 323 L233 323 C236.32 323 239 320.32 239 317 L239 279 C239 275.68 236.32 273 233 273 L54 273 C50.68 273 48 275.68 48 279 L48 317 C48 320.32 50.68 323 54 323" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M241 298 L269.3 298" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M273 298 L267 301 L267 295 L273 298" fill="#164dcc"/>
+<path d="M282 323 L486 323 C489.32 323 492 320.32 492 317 L492 279 C492 275.68 489.32 273 486 273 L282 273 C278.68 273 276 275.68 276 279 L276 317 C276 320.32 278.68 323 282 323" fill="#d5f4ea"/>
+<path d="M54 386 L233 386 C236.32 386 239 383.32 239 380 L239 342 C239 338.68 236.32 336 233 336 L54 336 C50.68 336 48 338.68 48 342 L48 380 C48 383.32 50.68 386 54 386" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M241 361 L269.3 361" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M273 361 L267 364 L267 358 L273 361" fill="#164dcc"/>
+<path d="M282 386 L486 386 C489.32 386 492 383.32 492 380 L492 342 C492 338.68 489.32 336 486 336 L282 336 C278.68 336 276 338.68 276 342 L276 380 C276 383.32 278.68 386 282 386" fill="#d5f4ea"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="80.34" lengthAdjust="spacingAndGlyphs">REPEATED WORK</text>
+<text x="279" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="92.7" lengthAdjust="spacingAndGlyphs">WHAT WE CHANGED</text>
+<text x="143.5" y="232.15" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.2" fill="#12243a" textLength="131.07" lengthAdjust="spacingAndGlyphs">Start a helper process</text>
+<text x="143.5" y="246" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="134.8" lengthAdjust="spacingAndGlyphs">Local database maintenance</text>
+<text x="384" y="232.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#006d59" textLength="130.49" lengthAdjust="spacingAndGlyphs">Keep one helper alive</text>
+<text x="384" y="246" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="139.07" lengthAdjust="spacingAndGlyphs">Run the same checks in order</text>
+<text x="143.5" y="295.15" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.2" fill="#12243a" textLength="126.16" lengthAdjust="spacingAndGlyphs">Check the same calls</text>
+<text x="143.5" y="309" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="110.94" lengthAdjust="spacingAndGlyphs">Even in unchanged files</text>
+<text x="384" y="295.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#006d59" textLength="134.03" lengthAdjust="spacingAndGlyphs">Reuse earlier answers</text>
+<text x="384" y="309" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="137.07" lengthAdjust="spacingAndGlyphs">Recheck when inputs change</text>
+<text x="143.5" y="358.15" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.2" fill="#12243a" textLength="116.61" lengthAdjust="spacingAndGlyphs">Send small updates</text>
+<text x="143.5" y="372" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="130.63" lengthAdjust="spacingAndGlyphs">One extra database request</text>
+<text x="384" y="358.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#006d59" textLength="119.94" lengthAdjust="spacingAndGlyphs">Send them together</text>
+<text x="384" y="372" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="120.6" lengthAdjust="spacingAndGlyphs">Only when the update fits</text>
+</svg>

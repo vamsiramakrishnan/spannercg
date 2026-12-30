@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Three checks let the indexer safely reuse compiler results, files and search data.">
+<title>Three checks let the indexer safely reuse compiler results, files and search data.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M54 258 L189 258 C192.32 258 195 255.32 195 252 L195 216 C195 212.68 192.32 210 189 210 L54 210 C50.68 210 48 212.68 48 216 L48 252 C48 255.32 50.68 258 54 258" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M199 234 L219.3 234" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M223 234 L217 237 L217 231 L223 234" fill="#164dcc"/>
+<path d="M54 321 L189 321 C192.32 321 195 318.32 195 315 L195 279 C195 275.68 192.32 273 189 273 L54 273 C50.68 273 48 275.68 48 279 L48 315 C48 318.32 50.68 321 54 321" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M199 297 L219.3 297" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M223 297 L217 300 L217 294 L223 297" fill="#164dcc"/>
+<path d="M54 384 L189 384 C192.32 384 195 381.32 195 378 L195 342 C195 338.68 192.32 336 189 336 L54 336 C50.68 336 48 338.68 48 342 L48 378 C48 381.32 50.68 384 54 384" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M199 360 L219.3 360" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M223 360 L217 363 L217 357 L223 360" fill="#164dcc"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="117.42" lengthAdjust="spacingAndGlyphs">WHAT WE MIGHT REUSE</text>
+<text x="232" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="142.14" lengthAdjust="spacingAndGlyphs">WHAT MUST STILL BE TRUE</text>
+<text x="121.5" y="231.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="106" lengthAdjust="spacingAndGlyphs">Compiler records</text>
+<text x="121.5" y="245" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="79.86" lengthAdjust="spacingAndGlyphs">One file at a time</text>
+<text x="232" y="228" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="204.45" lengthAdjust="spacingAndGlyphs">Calls still point to the same code</text>
+<text x="232" y="246" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.5" fill="#006d59" >Only update files whose links changed.</text>
+<text x="121.5" y="294.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="70.34" lengthAdjust="spacingAndGlyphs">Source text</text>
+<text x="121.5" y="308" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="58.39" lengthAdjust="spacingAndGlyphs">Files on disk</text>
+<text x="232" y="291" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="196.02" lengthAdjust="spacingAndGlyphs">Git history and local files agree</text>
+<text x="232" y="309" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.5" fill="#006d59" textLength="177.98" lengthAdjust="spacingAndGlyphs">Read the files Git says changed.</text>
+<text x="121.5" y="357.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="79.82" lengthAdjust="spacingAndGlyphs">Search index</text>
+<text x="121.5" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="96.09" lengthAdjust="spacingAndGlyphs">Saved on this device</text>
+<text x="232" y="354" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="198.02" lengthAdjust="spacingAndGlyphs">Same revision and permissions</text>
+<text x="232" y="372" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.5" fill="#006d59" textLength="137.38" lengthAdjust="spacingAndGlyphs">Reopen the saved index.</text>
+</svg>

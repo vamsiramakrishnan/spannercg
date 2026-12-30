@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Three workers index separate repositories at the same time, then publish one revision at a time on the emulator.">
+<title>Three workers index separate repositories at the same time, then publish one revision at a time on the emulator.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M107 251 L121 251 C124.32 251 127 248.32 127 245 L127 223 C127 219.68 124.32 217 121 217 L107 217 C103.68 217 101 219.68 101 223 L101 245 C101 248.32 103.68 251 107 251" fill="#e0eaff"/>
+<path d="M127.5 234 L130.3 234" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M134 234 L128 237 L128 231 L134 234" fill="#566c80"/>
+<path d="M141 251 L155 251 C158.32 251 161 248.32 161 245 L161 223 C161 219.68 158.32 217 155 217 L141 217 C137.68 217 135 219.68 135 223 L135 245 C135 248.32 137.68 251 141 251" fill="#e0eaff"/>
+<path d="M161.5 234 L164.3 234" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M168 234 L162 237 L162 231 L168 234" fill="#566c80"/>
+<path d="M175 251 L189 251 C192.32 251 195 248.32 195 245 L195 223 C195 219.68 192.32 217 189 217 L175 217 C171.68 217 169 219.68 169 223 L169 245 C169 248.32 171.68 251 175 251" fill="#e0eaff"/>
+<path d="M195.5 234 L198.3 234" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M202 234 L196 237 L196 231 L202 234" fill="#566c80"/>
+<path d="M209 251 L223 251 C226.32 251 229 248.32 229 245 L229 223 C229 219.68 226.32 217 223 217 L209 217 C205.68 217 203 219.68 203 223 L203 245 C203 248.32 205.68 251 209 251" fill="#e0eaff"/>
+<path d="M229.5 234 L232.3 234" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M236 234 L230 237 L230 231 L236 234" fill="#566c80"/>
+<path d="M243 251 L257 251 C260.32 251 263 248.32 263 245 L263 223 C263 219.68 260.32 217 257 217 L243 217 C239.68 217 237 219.68 237 223 L237 245 C237 248.32 239.68 251 243 251" fill="#e0eaff"/>
+<path d="M266 234 L296.3 234" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M300 234 L294 237 L294 231 L300 234" fill="#164dcc"/>
+<path d="M107 307 L121 307 C124.32 307 127 304.32 127 301 L127 279 C127 275.68 124.32 273 121 273 L107 273 C103.68 273 101 275.68 101 279 L101 301 C101 304.32 103.68 307 107 307" fill="#e0eaff"/>
+<path d="M127.5 290 L130.3 290" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M134 290 L128 293 L128 287 L134 290" fill="#566c80"/>
+<path d="M141 307 L155 307 C158.32 307 161 304.32 161 301 L161 279 C161 275.68 158.32 273 155 273 L141 273 C137.68 273 135 275.68 135 279 L135 301 C135 304.32 137.68 307 141 307" fill="#e0eaff"/>
+<path d="M161.5 290 L164.3 290" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M168 290 L162 293 L162 287 L168 290" fill="#566c80"/>
+<path d="M175 307 L189 307 C192.32 307 195 304.32 195 301 L195 279 C195 275.68 192.32 273 189 273 L175 273 C171.68 273 169 275.68 169 279 L169 301 C169 304.32 171.68 307 175 307" fill="#e0eaff"/>
+<path d="M195.5 290 L198.3 290" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M202 290 L196 293 L196 287 L202 290" fill="#566c80"/>
+<path d="M209 307 L223 307 C226.32 307 229 304.32 229 301 L229 279 C229 275.68 226.32 273 223 273 L209 273 C205.68 273 203 275.68 203 279 L203 301 C203 304.32 205.68 307 209 307" fill="#e0eaff"/>
+<path d="M229.5 290 L232.3 290" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M236 290 L230 293 L230 287 L236 290" fill="#566c80"/>
+<path d="M243 307 L257 307 C260.32 307 263 304.32 263 301 L263 279 C263 275.68 260.32 273 257 273 L243 273 C239.68 273 237 275.68 237 279 L237 301 C237 304.32 239.68 307 243 307" fill="#e0eaff"/>
+<path d="M266 290 L296.3 290" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M300 290 L294 293 L294 287 L300 290" fill="#164dcc"/>
+<path d="M107 363 L121 363 C124.32 363 127 360.32 127 357 L127 335 C127 331.68 124.32 329 121 329 L107 329 C103.68 329 101 331.68 101 335 L101 357 C101 360.32 103.68 363 107 363" fill="#e0eaff"/>
+<path d="M127.5 346 L130.3 346" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M134 346 L128 349 L128 343 L134 346" fill="#566c80"/>
+<path d="M141 363 L155 363 C158.32 363 161 360.32 161 357 L161 335 C161 331.68 158.32 329 155 329 L141 329 C137.68 329 135 331.68 135 335 L135 357 C135 360.32 137.68 363 141 363" fill="#e0eaff"/>
+<path d="M161.5 346 L164.3 346" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M168 346 L162 349 L162 343 L168 346" fill="#566c80"/>
+<path d="M175 363 L189 363 C192.32 363 195 360.32 195 357 L195 335 C195 331.68 192.32 329 189 329 L175 329 C171.68 329 169 331.68 169 335 L169 357 C169 360.32 171.68 363 175 363" fill="#e0eaff"/>
+<path d="M195.5 346 L198.3 346" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M202 346 L196 349 L196 343 L202 346" fill="#566c80"/>
+<path d="M209 363 L223 363 C226.32 363 229 360.32 229 357 L229 335 C229 331.68 226.32 329 223 329 L209 329 C205.68 329 203 331.68 203 335 L203 357 C203 360.32 205.68 363 209 363" fill="#e0eaff"/>
+<path d="M229.5 346 L232.3 346" fill="none" stroke="#566c80" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M236 346 L230 349 L230 343 L236 346" fill="#566c80"/>
+<path d="M243 363 L257 363 C260.32 363 263 360.32 263 357 L263 335 C263 331.68 260.32 329 257 329 L243 329 C239.68 329 237 331.68 237 335 L237 357 C237 360.32 239.68 363 243 363" fill="#e0eaff"/>
+<path d="M266 346 L296.3 346" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M300 346 L294 349 L294 343 L300 346" fill="#164dcc"/>
+<path d="M308 363 L318 363 C320.76 363 323 360.76 323 358 L323 222 C323 219.24 320.76 217 318 217 L308 217 C305.24 217 303 219.24 303 222 L303 358 C303 360.76 305.24 363 308 363" fill="#dfeaf6" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M309 246 L317 246 C318.11 246 319 245.11 319 244 L319 226 C319 224.89 318.11 224 317 224 L309 224 C307.89 224 307 224.89 307 226 L307 244 C307 245.11 307.89 246 309 246" fill="#164dcc"/>
+<path d="M309 273 L317 273 C318.11 273 319 272.11 319 271 L319 253 C319 251.89 318.11 251 317 251 L309 251 C307.89 251 307 251.89 307 253 L307 271 C307 272.11 307.89 273 309 273" fill="#164dcc"/>
+<path d="M309 300 L317 300 C318.11 300 319 299.11 319 298 L319 280 C319 278.89 318.11 278 317 278 L309 278 C307.89 278 307 278.89 307 280 L307 298 C307 299.11 307.89 300 309 300" fill="#164dcc"/>
+<path d="M309 327 L317 327 C318.11 327 319 326.11 319 325 L319 307 C319 305.89 318.11 305 317 305 L309 305 C307.89 305 307 305.89 307 307 L307 325 C307 326.11 307.89 327 309 327" fill="#164dcc"/>
+<path d="M309 354 L317 354 C318.11 354 319 353.11 319 352 L319 334 C319 332.89 318.11 332 317 332 L309 332 C307.89 332 307 332.89 307 334 L307 352 C307 353.11 307.89 354 309 354" fill="#164dcc"/>
+<path d="M326 290 L350.3 290" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M354 290 L348 293 L348 287 L354 290" fill="#164dcc"/>
+<path d="M363 321 L484 321 C487.32 321 490 318.32 490 315 L490 265 C490 261.68 487.32 259 484 259 L363 259 C359.68 259 357 261.68 357 265 L357 315 C357 318.32 359.68 321 363 321" fill="#10243e"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="228.66" lengthAdjust="spacingAndGlyphs">THREE REPOSITORIES, FIVE COMMITS EACH</text>
+<text x="48" y="239" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="37.44" lengthAdjust="spacingAndGlyphs">Repo A</text>
+<text x="114" y="237.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="4.96" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="148" y="237.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.24" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="182" y="237.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.42" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="216" y="237.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.78" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="250" y="237.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.15" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="48" y="295" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="37.44" lengthAdjust="spacingAndGlyphs">Repo B</text>
+<text x="114" y="293.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="4.96" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="148" y="293.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.24" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="182" y="293.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.42" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="216" y="293.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.78" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="250" y="293.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.15" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="48" y="351" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="37.44" lengthAdjust="spacingAndGlyphs">Repo C</text>
+<text x="114" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="4.96" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="148" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.24" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="182" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.42" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="216" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.78" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="250" y="349.91" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="11.5" fill="#164dcc" textLength="7.15" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="423.5" y="287.42" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#ffffff" textLength="88.87" lengthAdjust="spacingAndGlyphs">One publisher</text>
+<text x="423.5" y="301" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#ffffff" textLength="90.83" lengthAdjust="spacingAndGlyphs">Graph then registry</text>
+<text x="83.34" y="388" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.6" fill="#455b6e" textLength="298.61" lengthAdjust="spacingAndGlyphs">Local indexing can overlap. Publication waits its turn.</text>
+</svg>

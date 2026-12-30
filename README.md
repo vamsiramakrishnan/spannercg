@@ -438,6 +438,8 @@ To run SpannerCG entirely on your own machine without a Google Cloud project, `g
 
 ## Documentation
 
+[How Spanner Code Graph works](docs/architecture/README.md) follows a change from a developer’s first question to the tests that cover it. See what made lookups faster and why a faster update sometimes left the next reader waiting. [Illustrated PDF](docs/architecture/spannercg-architecture.pdf)
+
 The quick start above covers the main path. The guides cover the rest:
 
 - [Manage repos on the shared instance](repo-management.md): onboarding many repos, syncing from CI, dropping and re-adding a repo, the live dashboard, and troubleshooting. For the platform team.

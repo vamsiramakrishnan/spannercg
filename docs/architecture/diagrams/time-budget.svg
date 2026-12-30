@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Local indexing took 23.408 of the 29.239 seconds, far over the 0.403-second target even before publication.">
+<title>Local indexing took 23.408 of the 29.239 seconds, far over the 0.403-second target even before publication.</title>
+<rect x="32" y="172" width="476" height="232" fill="#f1f5fa" stroke="none" rx="9"/>
+<text x="49" y="196" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.5" fill="#455b6e" textLength="346.5" lengthAdjust="spacingAndGlyphs">35 REVISIONS    WHERE THE SEGMENT WRITER SPENT ITS TIME</text>
+<rect x="49" y="220" width="352" height="40" fill="#164dcc" stroke="none" rx="0"/>
+<rect x="401" y="220" width="89" height="40" fill="#006d59" stroke="none" rx="0"/>
+<text x="225" y="245" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="14" fill="#ffffff" textLength="177.41" lengthAdjust="spacingAndGlyphs">Local indexing     23.408 s</text>
+<text x="445" y="245" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13.2" fill="#ffffff" textLength="45.94" lengthAdjust="spacingAndGlyphs">5.831 s</text>
+<text x="49" y="282" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.3" fill="#164dcc" textLength="260.53" lengthAdjust="spacingAndGlyphs">Read files, check calls and build the local graph</text>
+<text x="490" y="282" text-anchor="end" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.3" fill="#006d59" textLength="40.97" lengthAdjust="spacingAndGlyphs">Publish</text>
+<text x="49" y="319" text-anchor="start" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="354.02" lengthAdjust="spacingAndGlyphs">The 100× target for all 35 revisions was 0.403 seconds.</text>
+<rect x="49" y="337" width="441" height="5" fill="#d2dde8" stroke="none" rx="0"/>
+<rect x="49" y="337" width="6.078285851089299" height="5" fill="#ac411d" stroke="none" rx="0"/>
+<text x="49" y="373" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="13.2" fill="#12243a" textLength="397.58" lengthAdjust="spacingAndGlyphs">Even free publication would leave 23.408 seconds of local work.</text>
+</svg>
