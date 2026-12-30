@@ -2396,7 +2396,14 @@ export class SpannerStore implements GraphStore {
     return { nodes: row?.nodes ?? 0, edges: row?.edges ?? 0 };
   }
 
+  /** References that still wait for resolution, as in the SQLite store. */
   async getUnresolvedReferencesCount(): Promise<number> {
+    const [row] = await this.q<{ n: number }>("SELECT COUNT(*) AS n FROM unresolved_refs WHERE status = 'pending'");
+    return row?.n ?? 0;
+  }
+
+  /** The known gaps: pending references and those tried without a match. */
+  async getUnresolvedTotal(): Promise<number> {
     const [row] = await this.q<{ n: number }>('SELECT COUNT(*) AS n FROM unresolved_refs');
     return row?.n ?? 0;
   }

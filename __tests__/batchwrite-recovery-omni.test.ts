@@ -121,12 +121,12 @@ describeOmni('BatchWrite replay idempotency & crash recovery against local Omni'
 
       store = await SpannerStore.create(omniGraphConfig(dbName));
       await store.storeFileBundles([bundle]);
-      const countAfterFirst = await store.getUnresolvedReferencesCount();
+      const countAfterFirst = await store.getUnresolvedTotal();
       expect(countAfterFirst).toBe(3);
 
       // Replay identical slab: must NOT throw ALREADY_EXISTS and must NOT double rows!
       await store.storeFileBundles([bundle]);
-      const countAfterReplay = await store.getUnresolvedReferencesCount();
+      const countAfterReplay = await store.getUnresolvedTotal();
       expect(countAfterReplay).toBe(3);
 
       cg.destroy();
@@ -248,7 +248,7 @@ describeOmni('BatchWrite replay idempotency & crash recovery against local Omni'
         raw.prepare('SELECT COUNT(*) AS n FROM unresolved_refs').all() as Array<{ n: number }>
       )[0]!.n;
       const remoteCounts = await store.getNodeAndEdgeCount();
-      const remoteUnresolved = await store.getUnresolvedReferencesCount();
+      const remoteUnresolved = await store.getUnresolvedTotal();
       const remoteFiles = await store.getAllFiles();
 
       expect(remoteFiles.length).toBe(localStats.fileCount);
@@ -309,7 +309,7 @@ describeOmni('BatchWrite replay idempotency & crash recovery against local Omni'
       )[0]!.n;
       expect((await store.getNodeAndEdgeCount()).nodes).toBe(localStats2.nodeCount);
       expect((await store.getNodeAndEdgeCount()).edges).toBe(localStats2.edgeCount);
-      expect(await store.getUnresolvedReferencesCount()).toBe(localUnresolved2);
+      expect(await store.getUnresolvedTotal()).toBe(localUnresolved2);
 
       cg.destroy();
     } finally {

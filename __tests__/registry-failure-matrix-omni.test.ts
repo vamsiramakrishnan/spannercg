@@ -124,7 +124,7 @@ async function convergedOracle(): Promise<void> {
   try {
     const counts = await g.getNodeAndEdgeCount();
     expect(counts.nodes).toBeGreaterThan(0);
-    const remoteUnresolved = await g.getUnresolvedReferencesCount();
+    const remoteUnresolved = await g.getUnresolvedTotal();
     const { createDatabase } = await import('../src/db/sqlite-adapter');
     const { db: localDb } = createDatabase(path.join(dir, '.spannercg', 'spannercg.db'), { readOnly: true });
     try {

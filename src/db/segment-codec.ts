@@ -113,7 +113,7 @@ export class SegmentSnapshot extends SqliteStore {
       GROUP BY target ORDER BY count DESC LIMIT ?`).all(limit) as Array<{ id: string; count: number }>;
   }
 
-  /** Pending and failed references together, as the row store counts them. */
+  /** Pending and failed references together, for the dashboard. */
   async getUnresolvedTotal(): Promise<number> {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM unresolved_refs').get() as { n: number }).n;
   }
