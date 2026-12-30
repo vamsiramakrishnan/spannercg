@@ -16,7 +16,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { encodeStatusSummary } from '../src/registry/status-summary';
 import { RegistryStore } from '../src/registry/registry-store';
 import { SpannerStore } from '../src/db/spanner-store';
-import { instanceStatusJson, renderInstanceStatus } from '../src/portal/text-status';
+import { renderPortal, repoCard } from '../src/portal/render';
+import { instanceStatusJson, renderInstanceStatus, renderRepoDetail } from '../src/portal/text-status';
 import { buildPortalData, collectPortalData, type PortalSources, type GraphSample } from '../src/portal/collect';
 import type { RegistryRepoRow, RegistryJobRow } from '../src/registry/registry-store';
 import type { GraphStats } from '../src/types';
@@ -150,6 +151,36 @@ describe('buildPortalData', () => {
     expect(r.shape.nodesByKind).toEqual([]);
   });
 
+  it('never presents an unreadable graph as an empty one', async () => {
+    const data = await buildPortalData(sources({
+      listRepos: async () => [repoRow({ repo_id: 'acme/read' }), repoRow({ repo_id: 'acme/lost' })],
+      sampleGraph: async repo => repo.repo_id === 'acme/lost' ? null : sample(),
+    }));
+    const lost = data.repos[1]!;
+    expect(lost.unavailable).toBe(true);
+    // A completed run is proof of a graph, even without a recorded commit.
+    const uncommitted = await buildPortalData(sources({ listRepos: async () => [repoRow({ head_sha: null })], sampleGraph: async () => null }));
+    expect(uncommitted.repos[0]!.unavailable).toBe(true);
+    expect(data.repos[0]).not.toHaveProperty('unavailable');
+    const detail = renderRepoDetail(lost, data);
+    expect(detail).toContain('Unavailable');
+    expect(detail).not.toMatch(/(Files|Nodes|Edges): +0/);
+    const overview = renderInstanceStatus(data);
+    expect(overview).toMatch(/acme\/lost +healthy +— +— +— /);
+    expect(overview).toMatch(/Totals: .*1 unavailable, not counted/);
+    expect(instanceStatusJson(data, '1')).toMatchObject({ repos: [{ nodes: 1000 }, { unavailable: true }] });
+    expect(repoCard(lost)).not.toMatch(/>0</);
+    expect(renderPortal(data)).toContain('1 unavailable, not counted');
+  });
+
+  it('shows a repository without a first commit as empty, not as unavailable', async () => {
+    const data = await buildPortalData(sources({
+      listRepos: async () => [repoRow({ head_sha: null })], listRecentJobs: async () => [], sampleGraph: async () => null,
+    }));
+    expect(data.repos[0]!.status).toBe('never');
+    expect(data.repos[0]).not.toHaveProperty('unavailable');
+  });
+
   it('derives every status from the latest job + heartbeat', async () => {
     const cases: Array<[Partial<RegistryJobRow>, string]> = [
       [{ state: 'FAILED', error_stage: 'PUSH_GRAPH', error_message: 'boom', finished_at: '2026-08-21T11:04:00.000Z' }, 'failed'],
@@ -267,6 +298,40 @@ describe('registry-backed status', () => {
     expect((await collectPortalData({ ...cfg, repoId: 'app' })).repos).toEqual([]);
     expect(listRecentJobs.mock.calls).toEqual([['acme/app']]);
     expect(graph).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens only the graph that a lenient name selects', async () => {
+    const listRepos = vi.fn(async () => ['acme/app', 'acme/api', 'beta/tool'].map(repo_id => repoRow({ repo_id })));
+    vi.spyOn(RegistryStore, 'open').mockReturnValue({
+      listRepos, listRecentJobs: async () => [job()], getJobEvents: async () => [], close: async () => {},
+    } as unknown as RegistryStore);
+    const graph = vi.spyOn(SpannerStore, 'open').mockImplementation(() => { throw new Error('offline'); });
+    const found = await collectPortalData({ ...cfg, repoName: 'TOOL' });
+    expect(found.repos.map(r => r.identity.repoId)).toEqual(['beta/tool']);
+    expect(found).not.toHaveProperty('unmatched');
+    expect(graph).toHaveBeenCalledTimes(1);
+    expect(await collectPortalData({ ...cfg, repoName: 'acme' })).toMatchObject({ repos: [], unmatched: { reason: 'ambiguous', names: ['acme/app', 'acme/api'] } });
+    expect(await collectPortalData({ ...cfg, repoName: 'none' })).toMatchObject({ repos: [], unmatched: { reason: 'unknown' } });
+    expect(graph).toHaveBeenCalledTimes(1);
+    // An unset shell variable gives an empty name. It must not hide the instance.
+    const all = await collectPortalData({ ...cfg, repoName: '' });
+    expect(all.repos).toHaveLength(3);
+    expect(all).not.toHaveProperty('unmatched');
+  });
+
+  it('keeps row statistics when neither their version nor the segment catalog can be read', async () => {
+    vi.spyOn(RegistryStore, 'open').mockReturnValue({
+      getRepo: async () => repoRow(), listRecentJobs: async () => [job()], getJobEvents: async () => [], close: async () => {},
+      getSegmentHead: async () => { throw Object.assign(new Error('denied'), { code: 7 }); },
+    } as unknown as RegistryStore);
+    vi.spyOn(SpannerStore, 'open').mockReturnValue({
+      getStats: async () => stats(), getMetadata: async () => { throw new Error('offline'); },
+      getUnresolvedReferencesCount: async () => 1, getUnresolvedDistinctCount: async () => 1, getTopUnresolvedRefNames: async () => [],
+      getEdgeProvenanceCounts: async () => [], getDominantFile: async () => null, getLastIndexedAt: async () => NOW, close: async () => {},
+    } as unknown as SpannerStore);
+    const [repo] = (await collectPortalData({ ...cfg, repoId: 'acme/app' })).repos;
+    expect(repo!.scale.nodes).toBe(1000);
+    expect(repo).not.toHaveProperty('unavailable');
   });
 
   it('retries a legacy registry without summary columns and propagates unrelated errors', async () => {

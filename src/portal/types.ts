@@ -57,6 +57,8 @@ export type RepoStatus =
 export interface RepoSummary {
   /** Registry-only card. Fetch live details before showing the job timeline. */
   overviewOnly?: true;
+  /** The published graph could not be read. Its counts are unknown, not zero. */
+  unavailable?: true;
   identity: RepoIdentity;
   freshness: RepoFreshness;
   scale: RepoScale;
@@ -189,6 +191,8 @@ export interface JobSummary {
 export interface PortalData {
   /** Present only for an explicitly paged overview. Totals cover this page. */
   page?: { limit: number; nextAfter: string | null };
+  /** Why a requested name selected no repository. */
+  unmatched?: { reason: 'unknown' | 'ambiguous'; names: string[] };
   instance: InstanceSummary;
   repos: RepoSummary[];
   /** Epoch ms this snapshot was collected. */

@@ -1963,7 +1963,7 @@ program
         try {
           data = await collectPortalData({
             registry: coords, project: coords.gcpProjectId ?? null, nowMs: Date.now(),
-            overview: !options.repo, limit: options.limit, after: options.after,
+            overview: !options.repo, repoName: options.repo, limit: options.limit, after: options.after,
           });
         } catch (err) {
           const { authErrorHint } = await import('../db/spanner-preflight');
@@ -1972,14 +1972,14 @@ program
           process.exit(1);
         }
         if (options.repo) {
-          const m = matchRepo(data.repos, options.repo);
-          if (!m.ok) {
+          const m = data.unmatched;
+          if (m) {
             error(m.reason === 'ambiguous'
               ? `"${options.repo}" matches more than one repo — pass one of: ${m.names.join(', ')}`
               : `No repo named "${options.repo}" on instance ${backendLabel}.${m.names.length > 0 ? ` Indexed repos: ${m.names.join(', ')}` : ''}`);
             process.exit(1);
           }
-          console.log(options.json ? JSON.stringify({ scope: 'repo', version: packageJson.version, repo: m.repo }) : renderRepoDetail(m.repo, data));
+          console.log(options.json ? JSON.stringify({ scope: 'repo', version: packageJson.version, repo: data.repos[0] }) : renderRepoDetail(data.repos[0]!, data));
           return;
         }
         if (options.json) {

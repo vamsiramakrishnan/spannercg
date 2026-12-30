@@ -38,7 +38,9 @@ The copy stays at the revision it opened. The router opens a new copy after the 
 
 Opening loads the whole graph. A repository with 523 files took 0.7 to 0.8 seconds against a local emulator and 37 MB of memory. Most of that time blocks the process. The router closes idle copies, least recently used first, once they exceed 1 GB in total. Set `SPANNERCG_REPO_MEMORY_MB` to change this. Copies in use stay open and can exceed it.
 
-Dashboard statistics, cross-repository consumers and `sync --no-local-state` still require rows.
+The dashboard and `spannercg status --repo` show the same statistics as for rows. Opening a repository's details loads its whole graph. `spannercg status --html` does so for every segment repository, at most eight at a time. The overview uses the stored summary and loads a graph only if that summary is missing or out of date, for example during an indexing job or after a failed one. It therefore does not notice segments that cannot be read. A running dashboard loads each published revision once. If a view that loads the graph cannot read it, the repository is marked unavailable and left out of the totals.
+
+Cross-repository consumers come from SCIP data, which segments cannot carry. A segment repository therefore has no known consumers, and never appears as a consumer of another repository. `sync --no-local-state` still requires rows.
 
 ### Follow callers across revisions
 
@@ -83,7 +85,7 @@ An ordinary update to an unclaimed segment scope takes no lease. The writer read
 
 A writer that loses its lease or the race to commit can leave unreachable objects. It cannot change the root. A crash after staging leaves the prior revision readable. A lost acknowledgment after completion leaves a committed root and forces local reconciliation. Repeating the same SHA can change the source policy, so readers always use the root returned with the head. A reader never falls back to data in a neighboring repository or to a partially populated row graph.
 
-Opening a nonempty full snapshot takes three strong reads for the registry head, manifest and referenced objects. The reader verifies hashes, cardinality, ownership, source hashes and SQLite foreign keys. The reader batches inserts in manifest order and runs `foreign_key_check` on the private database before commit. It builds the usual FTS index once, enables query-only mode and releases the network handles. The returned store implements the local graph query interface plus file content lookup. Native GQL, dashboard statistics, cross-repository consumers and stateless hydration still require the row format.
+Opening a nonempty full snapshot takes three strong reads for the registry head, manifest and referenced objects. The reader verifies hashes, cardinality, ownership, source hashes and SQLite foreign keys. The reader batches inserts in manifest order and runs `foreign_key_check` on the private database before commit. It builds the usual FTS index once, enables query-only mode and releases the network handles. The returned store implements the local graph query interface plus file content lookup. Native GQL, cross-repository consumers and stateless hydration still require the row format.
 
 ## Deployment and rollback
 

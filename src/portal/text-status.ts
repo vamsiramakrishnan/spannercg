@@ -42,6 +42,12 @@ function langSummary(repo: RepoSummary, max = 3): string {
  *  its full width — a long repo id must never be truncated into ambiguity). */
 const pad = (s: string, w: number): string => (s.length >= w ? s : s + ' '.repeat(w - s.length));
 
+/** Totals must say when they leave a repository out. */
+export function uncounted(repos: RepoSummary[]): string {
+  const n = repos.filter((r) => r.unavailable).length;
+  return n ? ` (${n} unavailable, not counted)` : '';
+}
+
 interface Col { header: string; value: (r: RepoSummary) => string }
 
 // Quote IDs in copyable commands if they contain shell metacharacters.
@@ -50,9 +56,9 @@ const shellArg = (id: string) => /^[a-zA-Z0-9._/-]+$/.test(id) ? id : "'" + id.r
 const OVERVIEW_COLUMNS: Col[] = [
   { header: 'REPO', value: (r) => r.identity.repoId },
   { header: 'STATUS', value: (r) => r.status },
-  { header: 'FILES', value: (r) => fmt(r.scale.files) },
-  { header: 'NODES', value: (r) => fmt(r.scale.nodes) },
-  { header: 'EDGES', value: (r) => fmt(r.scale.edges) },
+  { header: 'FILES', value: (r) => fmt(r.unavailable ? null : r.scale.files) },
+  { header: 'NODES', value: (r) => fmt(r.unavailable ? null : r.scale.nodes) },
+  { header: 'EDGES', value: (r) => fmt(r.unavailable ? null : r.scale.edges) },
   { header: 'VERIFIED', value: (r) => pct(r.quality.compilerVerifiedPct) },
   { header: 'BUILT', value: (r) => r.freshness.ageLabel ?? '—' },
   { header: 'COMMIT', value: (r) => r.freshness.headShaShort ?? '—' },
@@ -97,7 +103,7 @@ export function renderInstanceStatus(
     .join(' · ');
   if (data.page) lines.push('Page totals (repos in this page only)');
   lines.push(`Repos:     ${instance.repoCount}${statusBits ? `   (${statusBits})` : ''}`);
-  lines.push(`Totals:    ${fmt(instance.totalNodes)} nodes · ${fmt(instance.totalEdges)} edges · ${fmt(instance.totalFiles)} files`);
+  lines.push(`Totals:    ${fmt(instance.totalNodes)} nodes · ${fmt(instance.totalEdges)} edges · ${fmt(instance.totalFiles)} files${uncounted(repos)}`);
   lines.push('');
 
   if (repos.length === 0) {
@@ -143,15 +149,17 @@ export function renderInstanceStatus(
   return lines.join('\n');
 }
 
-export type RepoMatch =
-  | { ok: true; repo: RepoSummary }
+type Named = { identity: { repoId: string } };
+
+export type RepoMatch<T extends Named = RepoSummary> =
+  | { ok: true; repo: T }
   | { ok: false; reason: 'unknown' | 'ambiguous'; names: string[] };
 
 /**
  * Lenient repo-name resolution, mirroring the MCP router's spirit: exact id,
  * else exact tail segment, else unique substring — all case-insensitive.
  */
-export function matchRepo(repos: RepoSummary[], name: string): RepoMatch {
+export function matchRepo<T extends Named>(repos: T[], name: string): RepoMatch<T> {
   const q = name.toLowerCase();
   const ids = repos.map((r) => r.identity.repoId);
   const exact = repos.filter((r) => r.identity.repoId.toLowerCase() === q);
@@ -195,9 +203,12 @@ export function renderRepoDetail(repo: RepoSummary, data: PortalData): string {
   lines.push(`  Graph database:   ${identity.graphDatabase}`);
   lines.push('');
   lines.push('Scale:');
-  lines.push(`  Files:   ${fmt(scale.files)}`);
-  lines.push(`  Nodes:   ${fmt(scale.nodes)}`);
-  lines.push(`  Edges:   ${fmt(scale.edges)}${scale.edgesPerNode ? `   (${scale.edgesPerNode.toFixed(1)} per node)` : ''}`);
+  if (repo.unavailable) lines.push('  Unavailable. The published graph could not be read.');
+  else {
+    lines.push(`  Files:   ${fmt(scale.files)}`);
+    lines.push(`  Nodes:   ${fmt(scale.nodes)}`);
+    lines.push(`  Edges:   ${fmt(scale.edges)}${scale.edgesPerNode ? `   (${scale.edgesPerNode.toFixed(1)} per node)` : ''}`);
+  }
   if (scale.approxLoc != null) lines.push(`  ~LoC:    ${fmt(scale.approxLoc)}`);
   const langs = scale.filesByLanguage.filter((l) => l.files > 0).sort((a, b) => b.files - a.files);
   if (langs.length > 0) {
@@ -248,6 +259,7 @@ export function instanceStatusJson(data: PortalData, version: string): Record<st
     repos: data.repos.map((r) => ({
       repoId: r.identity.repoId,
       status: r.status,
+      ...(r.unavailable && { unavailable: true }),
       graphDatabase: r.identity.graphDatabase,
       files: r.scale.files,
       nodes: r.scale.nodes,

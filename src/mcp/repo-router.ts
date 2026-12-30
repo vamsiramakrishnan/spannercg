@@ -397,6 +397,10 @@ export class RepoRouter {
   }
 
   async consumers(cg: CodeGraph, roots: { id: string; name: string; filePath: string }[]): Promise<string> {
+    // Only segments are held in memory, and their writers reject SCIP data.
+    if (cg.residentBytes) {
+      return '**Cross-repository consumers**\n\nThis repository is published in the segment format, which has no SCIP data. Consumers unknown.';
+    }
     const match = [...(this.leases.getStore() ?? this.handles)].find(handle => handle.cg === cg);
     const snapshot = cg.readBounds;
     if (!match || !snapshot) throw new RegistryUnavailableError('No matching catalog snapshot');
