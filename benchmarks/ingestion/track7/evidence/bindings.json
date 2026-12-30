@@ -1,0 +1,229 @@
+{
+  "warm": {
+    "checks": 11647,
+    "inherited": 120,
+    "lexical": 2574,
+    "symbol": 10696
+  },
+  "withoutInheritance": {
+    "checks": 11655,
+    "inherited": 0,
+    "lexical": 2686,
+    "symbol": 10696
+  },
+  "from": "0b5d008e7a17f2222e7b234689e064b4eca66ce9",
+  "to": "fa381208a351c8293d38ea796aed80374e92b87a",
+  "warmBefore": {
+    "total": 14500,
+    "positive": 178,
+    "misses": 14322,
+    "digest": "af55682a9b1990a4db5fdef26a4443749c4855620705814975404138f29c1361",
+    "files": {
+      "packages/typescript/test/async/api.test.ts": 7277,
+      "packages/typescript/test/sync/api.test.ts": 7104,
+      "packages/typescript/src/api/syncChannel.ts": 119
+    },
+    "positiveFiles": {
+      "packages/typescript/test/async/api.test.ts": 71,
+      "packages/typescript/test/sync/api.test.ts": 71,
+      "packages/typescript/src/api/syncChannel.ts": 36
+    },
+    "topNames": {
+      "assert.ok": 2061,
+      "assert.equal": 1383,
+      "test": 906,
+      "api.createSnapshot": 774,
+      "spawnAPI": 749,
+      "snapshot.getConfiguredProject": 604,
+      "JSON.stringify": 443,
+      "assert.strictEqual": 385,
+      "getSourceFile": 338,
+      "assert.deepEqual": 326,
+      "getSymbolAtPosition": 269,
+      "toRootedFilePath": 238
+    },
+    "topPositive": {
+      "spawnAPIWithFS": 76,
+      "rangeOf": 22,
+      "withoutFormattingContext": 14,
+      "assertOneRequest": 12,
+      "applyTextEdits": 8,
+      "getTypeAtName": 8,
+      "readByte": 5,
+      "sleep": 4,
+      "writeTuple": 4,
+      "writeAllBuf": 4,
+      "readExactInto": 3,
+      "ensureOpen": 2
+    }
+  },
+  "warmAfter": {
+    "total": 14393,
+    "positive": 142,
+    "misses": 14251,
+    "digest": "d455a1b77420478f1ead6f35f27e4946bbf72ded4c0eecf684a31f23a9a9c890",
+    "files": {
+      "packages/typescript/test/async/api.test.ts": 7283,
+      "packages/typescript/test/sync/api.test.ts": 7110
+    },
+    "positiveFiles": {
+      "packages/typescript/test/async/api.test.ts": 71,
+      "packages/typescript/test/sync/api.test.ts": 71
+    },
+    "topNames": {
+      "assert.ok": 2061,
+      "assert.equal": 1385,
+      "test": 908,
+      "api.createSnapshot": 776,
+      "spawnAPI": 751,
+      "snapshot.getConfiguredProject": 606,
+      "JSON.stringify": 443,
+      "assert.strictEqual": 385,
+      "getSourceFile": 338,
+      "assert.deepEqual": 326,
+      "getSymbolAtPosition": 269,
+      "toRootedFilePath": 238
+    },
+    "topPositive": {
+      "spawnAPIWithFS": 76,
+      "rangeOf": 22,
+      "withoutFormattingContext": 14,
+      "assertOneRequest": 12,
+      "applyTextEdits": 8,
+      "getTypeAtName": 8,
+      "walk": 2
+    }
+  },
+  "cleanBefore": {
+    "total": 14500,
+    "positive": 178,
+    "misses": 14322,
+    "digest": "af55682a9b1990a4db5fdef26a4443749c4855620705814975404138f29c1361",
+    "files": {
+      "packages/typescript/test/async/api.test.ts": 7277,
+      "packages/typescript/test/sync/api.test.ts": 7104,
+      "packages/typescript/src/api/syncChannel.ts": 119
+    },
+    "positiveFiles": {
+      "packages/typescript/test/async/api.test.ts": 71,
+      "packages/typescript/test/sync/api.test.ts": 71,
+      "packages/typescript/src/api/syncChannel.ts": 36
+    },
+    "topNames": {
+      "assert.ok": 2061,
+      "assert.equal": 1383,
+      "test": 906,
+      "api.createSnapshot": 774,
+      "spawnAPI": 749,
+      "snapshot.getConfiguredProject": 604,
+      "JSON.stringify": 443,
+      "assert.strictEqual": 385,
+      "getSourceFile": 338,
+      "assert.deepEqual": 326,
+      "getSymbolAtPosition": 269,
+      "toRootedFilePath": 238
+    },
+    "topPositive": {
+      "spawnAPIWithFS": 76,
+      "rangeOf": 22,
+      "withoutFormattingContext": 14,
+      "assertOneRequest": 12,
+      "applyTextEdits": 8,
+      "getTypeAtName": 8,
+      "readByte": 5,
+      "sleep": 4,
+      "writeTuple": 4,
+      "writeAllBuf": 4,
+      "readExactInto": 3,
+      "ensureOpen": 2
+    }
+  },
+  "cleanAfter": {
+    "total": 14512,
+    "positive": 178,
+    "misses": 14334,
+    "digest": "62e76aa2e9d0cc710012a23f234f4090fbc9f6cc7cbbab3be205ef402cd9c06c",
+    "files": {
+      "packages/typescript/test/async/api.test.ts": 7283,
+      "packages/typescript/test/sync/api.test.ts": 7110,
+      "packages/typescript/src/api/syncChannel.ts": 119
+    },
+    "positiveFiles": {
+      "packages/typescript/test/async/api.test.ts": 71,
+      "packages/typescript/test/sync/api.test.ts": 71,
+      "packages/typescript/src/api/syncChannel.ts": 36
+    },
+    "topNames": {
+      "assert.ok": 2061,
+      "assert.equal": 1385,
+      "test": 908,
+      "api.createSnapshot": 776,
+      "spawnAPI": 751,
+      "snapshot.getConfiguredProject": 606,
+      "JSON.stringify": 443,
+      "assert.strictEqual": 385,
+      "getSourceFile": 338,
+      "assert.deepEqual": 326,
+      "getSymbolAtPosition": 269,
+      "toRootedFilePath": 238
+    },
+    "topPositive": {
+      "spawnAPIWithFS": 76,
+      "rangeOf": 22,
+      "withoutFormattingContext": 14,
+      "assertOneRequest": 12,
+      "applyTextEdits": 8,
+      "getTypeAtName": 8,
+      "readByte": 5,
+      "sleep": 4,
+      "writeTuple": 4,
+      "writeAllBuf": 4,
+      "readExactInto": 3,
+      "ensureOpen": 2
+    }
+  },
+  "wholeAfter": {
+    "total": 14512,
+    "positive": 178,
+    "misses": 14334,
+    "digest": "62e76aa2e9d0cc710012a23f234f4090fbc9f6cc7cbbab3be205ef402cd9c06c",
+    "files": {
+      "packages/typescript/test/async/api.test.ts": 7283,
+      "packages/typescript/test/sync/api.test.ts": 7110,
+      "packages/typescript/src/api/syncChannel.ts": 119
+    },
+    "positiveFiles": {
+      "packages/typescript/test/async/api.test.ts": 71,
+      "packages/typescript/test/sync/api.test.ts": 71,
+      "packages/typescript/src/api/syncChannel.ts": 36
+    },
+    "topNames": {
+      "assert.ok": 2061,
+      "assert.equal": 1385,
+      "test": 908,
+      "api.createSnapshot": 776,
+      "spawnAPI": 751,
+      "snapshot.getConfiguredProject": 606,
+      "JSON.stringify": 443,
+      "assert.strictEqual": 385,
+      "getSourceFile": 338,
+      "assert.deepEqual": 326,
+      "getSymbolAtPosition": 269,
+      "toRootedFilePath": 238
+    },
+    "topPositive": {
+      "spawnAPIWithFS": 76,
+      "rangeOf": 22,
+      "withoutFormattingContext": 14,
+      "assertOneRequest": 12,
+      "applyTextEdits": 8,
+      "getTypeAtName": 8,
+      "readByte": 5,
+      "sleep": 4,
+      "writeTuple": 4,
+      "writeAllBuf": 4,
+      "readExactInto": 3,
+      "walk": 2
+    }
+  }
+}

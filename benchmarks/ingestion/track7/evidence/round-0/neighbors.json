@@ -1,0 +1,22 @@
+{
+  "repos": {
+    "n": 49991,
+    "digest": "31157875459bfc8298a099e96d9b1e5632c4ef96ee0fb841208403da7a1f6025"
+  },
+  "pool_project_metadata": {
+    "n": 49991,
+    "digest": "9761b8ef7c512507f33c5a6cb5ce8307ba80693e189e1d13de4fa55a86541ed8"
+  },
+  "pool_files": {
+    "n": 49991,
+    "digest": "f5b3ca6b277ddc13dcc165542ce4a7177e13707adca97bbd8a7850fe6ddca0a4"
+  },
+  "pool_file_contents": {
+    "n": 49991,
+    "digest": "22b40cf09e794705b3cd517855057e2d98ddc17914bbf05ac0a5a5bedd58bd93"
+  },
+  "pool_nodes": {
+    "n": 49991,
+    "digest": "e58c333f7e0ef6f64805779533af63aa622961a1eb3a8d2efcb306ecb1e5df31"
+  }
+}

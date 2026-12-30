@@ -7,8 +7,9 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { CodeGraph } from '../src';
+import { QueryBuilder } from '../src/db/queries';
 import { GitSource } from '../src/git-source';
 import { pushFileContents } from '../src/db/spanner-push';
 
@@ -79,4 +80,42 @@ it('indexes and publishes pinned bytes, ignores symlinks, resumes and fences fai
       await expect(cg.pushToSpanner()).rejects.toThrow('Unsealed');
     } finally { other.close(); }
   } finally { cg?.close(); rmSync(root,{recursive:true,force:true}); }
+}, 60000);
+
+it('skips hidden changes even for a missing import, but removes selected files after reopen', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'cg-visible-'));
+  const git = (...args: string[]) => execFileSync('git', ['-C',root,'-c','user.name=test','-c','user.email=t@example.org',...args]);
+  const options = (revision: string) => ({git: {revision, paths: ['client.ts']}});
+  const lookup = vi.spyOn(QueryBuilder.prototype, 'getDependentFilePaths');
+  vi.stubEnv('SPANNERCG_DEMAND', '1');
+  let cg: CodeGraph | undefined;
+  try {
+    git('init','-q');
+    writeFileSync(join(root,'client.ts'), 'import {run} from "./hidden"; export function invoke() { run(); }');
+    git('add','client.ts');
+    git('commit','-qm','client');
+    writeFileSync(join(root,'hidden.ts'), 'export function run() {}');
+    git('add','hidden.ts');
+    git('commit','-qm','hidden');
+    git('rm','-q','client.ts');
+    git('commit','-qm','remove');
+    cg = CodeGraph.initSync(root);
+    expect((await cg.indexAll(options('HEAD~2'))).success).toBe(true);
+    lookup.mockClear();
+    expect(await cg.sync(options('HEAD~'))).toMatchObject({filesChecked:0,nodesUpdated:0,filesRemoved:0});
+    expect(lookup).not.toHaveBeenCalled();
+    expect(cg.gitStats).toMatchObject({changedEntries:1,blobs:0});
+    expect(await cg.getNodesByName('invoke')).toHaveLength(1);
+    cg.close();
+    cg = await CodeGraph.open(root);
+    expect(await cg.sync(options('HEAD'))).toMatchObject({filesChecked:1,filesRemoved:1});
+    expect(lookup).toHaveBeenCalledWith('client.ts');
+    expect(cg.gitStats).toMatchObject({changedEntries:1});
+    expect(await cg.getFiles()).toEqual([]);
+  } finally {
+    lookup.mockRestore();
+    vi.unstubAllEnvs();
+    cg?.close();
+    rmSync(root,{recursive:true,force:true});
+  }
 }, 60000);

@@ -1,0 +1,160 @@
+0
+10000
+20000
+30000
+40000
+[ { n: 50000 } ]
+0 loaded
+5000 loaded
+10000 loaded
+15000 loaded
+20000 loaded
+25000 loaded
+30000 loaded
+35000 loaded
+40000 loaded
+45000 loaded
+project_metadata 49991
+files 49991
+file_contents 49991
+nodes 49991
+{
+  "neighbors": {
+    "repos": {
+      "n": 49991,
+      "digest": "31157875459bfc8298a099e96d9b1e5632c4ef96ee0fb841208403da7a1f6025"
+    },
+    "pool_project_metadata": {
+      "n": 49991,
+      "digest": "9761b8ef7c512507f33c5a6cb5ce8307ba80693e189e1d13de4fa55a86541ed8"
+    },
+    "pool_files": {
+      "n": 49991,
+      "digest": "f5b3ca6b277ddc13dcc165542ce4a7177e13707adca97bbd8a7850fe6ddca0a4"
+    },
+    "pool_file_contents": {
+      "n": 49991,
+      "digest": "22b40cf09e794705b3cd517855057e2d98ddc17914bbf05ac0a5a5bedd58bd93"
+    },
+    "pool_nodes": {
+      "n": 49991,
+      "digest": "e58c333f7e0ef6f64805779533af63aa622961a1eb3a8d2efcb306ecb1e5df31"
+    }
+  },
+  "targets": [
+    {
+      "repo_id": "org/r49991",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49992",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49993",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49994",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49995",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49996",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49997",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49998",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49999",
+      "head_sha": null,
+      "segment_root": null,
+      "writer_epoch": 1,
+      "active_job_id": null
+    }
+  ],
+  "scopes": 49991
+}
+Ready at 127.0.0.1:9094
+start 0 org/r49991 26084db rows
+parent 26084db rows 1465 1564 3095 5261 verified
+start 1 org/r49992 26084db segments
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 segments 428 strictly equal
+parent 26084db segments 849 238 1134 1136 verified
+start 2 org/r49993 26084db demand
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 demand 428 strictly equal
+parent 26084db demand 1126 257 1453 1457 verified
+start 3 org/r49994 1821a1c segments
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 segments 428 strictly equal
+parent 1821a1c segments 1062 219 1341 1343 verified
+start 4 org/r49995 1821a1c demand
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 demand 428 strictly equal
+parent 1821a1c demand 1007 217 1273 1274 verified
+start 5 org/r49996 1821a1c rows
+parent 1821a1c rows 1029 1298 2381 4280 verified
+start 6 org/r49997 fa38120 demand
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 demand 1006 strictly equal
+parent fa38120 demand 7237 601 7909 7910 verified
+start 7 org/r49998 fa38120 rows
+parent fa38120 rows 6292 5194 11536 14426 verified
+start 8 org/r49999 fa38120 segments
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 segments 1006 strictly equal
+parent fa38120 segments 6450 249 6762 6763 verified
+Populated scopes 50000
+start 0 org/r49991 26084db rows
+update 26084db rows 94 114 260 2232 verified
+start 1 org/r49992 26084db segments
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 segments 428 strictly equal
+update 26084db segments 45 81 171 173 verified
+start 2 org/r49993 26084db demand
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 demand 428 strictly equal
+update 26084db demand 38 91 186 187 verified
+start 3 org/r49994 1821a1c segments
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 segments 428 strictly equal
+update 1821a1c segments 555 117 715 715 verified
+start 4 org/r49995 1821a1c demand
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 demand 428 strictly equal
+update 1821a1c demand 374 263 688 689 verified
+start 5 org/r49996 1821a1c rows
+update 1821a1c rows 456 895 1483 3428 verified
+start 6 org/r49997 fa38120 demand
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a demand 1006 strictly equal
+update fa38120 demand 5149 225 5444 5445 verified
+start 7 org/r49998 fa38120 rows
+update fa38120 rows 5033 893 5980 8485 verified
+start 8 org/r49999 fa38120 segments
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a segments 1006 strictly equal
+update fa38120 segments 4599 204 4862 4863 verified
