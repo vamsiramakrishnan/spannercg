@@ -86,3 +86,49 @@ mkdir "$RESULTS"
 export NEIGHBOR_MANIFEST="$RESULTS/neighbors.json"
 NO_WASM_GC=1 FLEET_SIZE=1000 AUDIT_ALL=1 EMULATOR_PORT=9092 bash fleet.sh bash -ec 'bash run.sh 2 4 6; GRAPH_ONLY=1 bash run.sh 10 12 17'
 ```
+
+## Incremental TypeScript binding experiment
+
+Set `SPANNERCG_TS_REUSE=1` on a sealed Git writer with TypeScript enabled. The gate is independent of the segment reader and has no schema or dependency requirements. There is no shared cache between writers.
+
+### What counts as evidence
+
+For an unqualified direct call, a unique, modifier-free top-level function declaration in a TypeScript external module binds the name locally. The scan allows that declaration and direct calls only. Any additional use disqualifies the name, including an overload, local binding, parameter or shorthand. Syntax errors, declaration files, modules with namespaces, enums, `with` and implicit `arguments` fall back to the compiler. This is intentionally conservative. A function body may change because this proof covers the binding of its name, not return types, method calls or its internal edges.
+
+1. On a cold writer, resolve the first call using the checker. Save only positive local function IDs by path and name. The existing Git and TypeScript input fence limits inheritance to the preceding revision in this writer.
+2. On an update, build the current call-site map and repeat the lexical check. Match the current declaration to exactly one graph target using the normal declaration range. The ID must equal the prior ID. If this fails, run the checker. Recreate the reference using the current caller and coordinates. A relocated site never gets a prior line number.
+3. Within a single program, other unambiguous direct calls to the same binding can use its first answer, including a miss. Named imports are rechecked in each program. For member calls, ask the checker for the current symbol each time, then memoize the symbol-to-graph mapping by the current compiler symbol object, after alias resolution. Discard all misses and these object keys between programs. The extraction cache, dependency invalidation, ambient hash, module probes and publication protocol are unchanged.
+
+The evidence supports an optimization of bindings in the selected graph. It cannot establish complete TypeScript language coverage. No answer is reused based on an edit offset, a matching function body, a matching call spelling alone, or a guess about the receiver.
+
+### Reproduce the binding trial
+
+Follow the installation and emulator instructions above. Use the private Git bundle to supply the prior Track 7 commit. From the patched root, keep the unmodified develop checkout at `TRACK7_DEVELOP`. Use new directories for all results.
+
+```bash
+export TRACK7_CONTROL="$scratch/prior"
+git worktree add --detach "$TRACK7_CONTROL" 2248b39721d2b792ad0c55c997606bc279fa16e4
+ln -s "$PWD/node_modules" "$TRACK7_CONTROL/node_modules"
+(cd "$TRACK7_CONTROL" && npm run build)
+cd benchmarks/ingestion/track7
+export RESULTS="$scratch/replay"
+mkdir "$RESULTS"
+EMULATOR_PORT=9094 bash rounds.sh
+python3 analyze.py "$RESULTS" > "$RESULTS/summary.json"
+RESULTS="$scratch/bindings" BINDING_AUDIT=1 bash run.sh
+SPANNERCG_TS_REUSE=1 bash tests.sh
+```
+
+For this experiment, each round starts a fresh emulator with 49,991 single-file neighbors and nine targets. The first attempt with 27 simultaneous parent writers exited 137 before timing any updates. Nine per process bounds memory while preserving all three arms for each commit and the 50,000 populated scopes at every timed update. No timing from the interrupted setup is used. The runner permits a single round number (0, 1 or 2) when starting a new round directory.
+
+With `TRACK7_CONTROL` supplied, the existing JSON keys have the following meanings.
+
+| Raw arm | Writer and reader |
+|---|---|
+| rows | Unmodified develop rows |
+| segments | Unmodified Track 7, one-batch demand reader |
+| demand | Current binding prototype, same one-batch demand reader |
+
+The two segment arms use the same encoding without hints. Only the TypeScript transition enables the compiler. Hono is a negative control for timing variation. All arms time the enclosing TypeScript resolver and count direct calls to the checker's `getSymbolAtLocation`. A symbol memo hit still incurred a checker call. Never add it to skipped checker calls. The inner timer excludes work outside the resolver, including creating the program and running invalidation.
+
+The separate audit drops only inherited IDs in a third run to measure marginal reuse. It compares sorted multisets of every resolver answer for the parent and tip, including misses. It uses clean physical checkouts with the previous resolver, preserves multiplicity and adds unchanged-owner calls back to the incremental tip. The same production indexer can share a bug across both paths, so this measures incremental parity.

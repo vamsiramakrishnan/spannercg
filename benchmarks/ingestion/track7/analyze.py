@@ -11,12 +11,18 @@ arms = ["rows", "segments", "demand"]
 prefixes = ["1", "2", "5", "10", "100"]
 data = {}
 modes = set()
-after = json.loads((root / "after.json").read_text())
-assert after["neighbors"] == json.loads((root / "neighbors.json").read_text())
+width = 9 if (root / "round-0").is_dir() else 27
 for i in range(27):
-    record = json.loads((root / f"{i}.json").read_text())
+    if i % width == 0:
+        folder = root / f"round-{i//width}" if width == 9 else root
+        after = json.loads((folder / "after.json").read_text())
+        assert after["neighbors"] == json.loads((folder / "neighbors.json").read_text())
+        assert len(after["targets"]) == width
+        assert after["scopes"] == after["neighbors"]["repos"]["n"] + width
+    record = json.loads((folder / f"{i}.json").read_text())
     name, arm, rep = record["name"], record["arm"], record["rep"]
-    final = after["targets"][i]
+    assert rep == i//9
+    final = after["targets"][i%width]
     case = cases[name]
     assert record["i"] == i and record["repo"] == final["repo_id"]
     assert record["from"] == case["from"] and record["to"] == final["head_sha"] == case["to"]
@@ -27,7 +33,13 @@ for i in range(27):
     assert len(s["first"]) == len(s["warm"]) == 100
     assert all(s["at"][a] < s["at"][b] for a,b in zip(prefixes, prefixes[1:]))
     assert len(case["probes"]) == 100 and (name, arm, rep) not in data
-    if arm == "demand":
+    if "symbolLookups" in s["writer"]:
+        assert s["writer"]["symbolLookups"] <= s["writer"]["compilerCalls"]
+        if arm == "demand" and name == "fa38120":
+            assert s["bindings"]["checks"] == s["writer"]["symbolLookups"]
+            assert s["bindings"]["inherited"] > 0
+            assert record["parent"]["bindings"]["inherited"] == 0
+    if arm == "demand" or (arm == "segments" and record.get("graphOnly")):
         batch = bool(record.get("graphOnly"))
         modes.add(batch)
         if batch:
@@ -35,7 +47,7 @@ for i in range(27):
         assert s["retained"]["owners"]["1"]["reused"] == s["sharing"]["allReused"]
     data[name, arm, rep] = s
 assert len(modes) == 1
-assert after["scopes"] == after["neighbors"]["repos"]["n"] + len(data)
+assert len(data)==27
 
 def distribution(xs):
     xs = sorted(xs)
@@ -59,6 +71,12 @@ def report(arm, names):
     out["later"] = distribution(v for s in xs for v in s["first"][1:])
     out["laterMaxPerRun"] = distribution(max(s["first"][1:]) for s in xs)
     out["calls"] = aggregate(lambda s:s["writer"]["compilerCalls"])
+    if "symbolLookups" in xs[0]["writer"]:
+        for k in ("symbolLookups", "resolveMs"):
+            out[k] = aggregate(lambda s:s["writer"][k])
+        if arm == "demand":
+            out["bindings"] = {k:aggregate(lambda s:s.get("bindings",{}).get(k,0))
+                               for k in ("checks","inherited","lexical","symbol")}
     out["writerSql"] = aggregate(lambda s:s["writer"]["sql"])
     out["sql"] = aggregate(lambda s:s["cold"]["sql"])
     out["blobs"] = aggregate(lambda s:s["git"]["blobs"])

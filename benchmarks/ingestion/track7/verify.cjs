@@ -8,9 +8,10 @@ const {client,instance} = require(root+'/benchmarks/ingestion/segments/replay/db
 const catalog = instance.database('catalog'), graph = instance.database('pool-a')
 const before = process.argv[2] === 'before'
 const manifest = process.env.NEIGHBOR_MANIFEST || path.join(__dirname,'neighbors.json')
-const floor = Number(process.env.FLEET_SIZE || 50000) - 27
+const slots=Number(process.env.SLOTS || 27)
+const floor = Number(process.env.FLEET_SIZE || 50000) - slots
 const repo = i => 'org/r'+String(i).padStart(5,'0')
-const targets = Array.from({length:27},(_,i)=>repo(floor+i))
+const targets = Array.from({length:slots},(_,i)=>repo(floor+i))
 const rows = async (db,sql) => (await db.run({sql,json:true}))[0]
 async function main(){
   const threshold = "'"+repo(floor)+"'"
@@ -38,7 +39,7 @@ async function main(){
   const segIds=(await rows(graph,'SELECT DISTINCT repo_id FROM pool_graph_segments'+scope)).map(x=>x.repo_id)
   assert.deepEqual(segIds,targetsStatus.filter(r=>r.segment_root).map(r=>r.repo_id))
   assert.deepEqual([...fileIds,...segIds].sort(),before?[]:targets)
-  if(!before) { assert.equal(fileIds.length,9); assert.equal(segIds.length,18) }
+  if(!before) { assert.equal(fileIds.length,slots/3); assert.equal(segIds.length,slots*2/3) }
   for(const r of targetsStatus){
     assert.equal(r.active_job_id,null)
     assert(before?r.head_sha===null && r.writer_epoch===1:r.head_sha && r.writer_epoch>1)

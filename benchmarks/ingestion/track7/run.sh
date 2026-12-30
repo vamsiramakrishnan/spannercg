@@ -14,6 +14,10 @@ ln -s "$TRACK7_DEVELOP" "$tmp/frozen"
 ln -s "$TRACK7_SRC/node_modules" "$TRACK7_REPLAY/node_modules"
 if [[ -n ${CORPUS:-} ]]; then ln -s "$CORPUS" "$tmp/corpus"; else node "$TRACK7_REPLAY/fetch.cjs"; fi
 mkdir -p "$RESULTS"
+if [[ ${BINDING_AUDIT:-0} == 1 ]]; then
+  SPANNERCG_TS_REUSE=1 node --no-wasm-code-gc bindings.cjs
+  exit
+fi
 if [[ ${SEMANTIC_ONLY:-0} == 1 ]]; then node semantic.cjs; exit; fi
 if [[ ${REGEN:-0} == 1 ]]; then
   cp oracle.cjs "$tmp/"

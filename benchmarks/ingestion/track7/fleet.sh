@@ -7,7 +7,9 @@ export FLEET_SIZE=${FLEET_SIZE:-50000}
 [[ $FLEET_SIZE == 50000 || $FLEET_SIZE == 1000 ]]
 [[ $SPANNER_EMULATOR_HOST =~ ^127\.0\.0\.1:90[0-9][0-9]$ ]]
 export NEIGHBOR_MANIFEST=${NEIGHBOR_MANIFEST:-"$PWD/neighbors.json"}
-neighbors=$((FLEET_SIZE-27))
+export SLOTS=${SLOTS:-27}
+[[ $SLOTS == 27 || $SLOTS == 9 ]]
+neighbors=$((FLEET_SIZE-SLOTS))
 if [[ -d ../scg/dist ]]; then fallback=../scg; else fallback=../../..; fi
 root=$(realpath "${DEVELOP_DIR:-$fallback}")
 emu=$(realpath "${EMULATOR_DIR:-../bench/emu/bin/cloud_spanner_emulator}")
@@ -34,7 +36,7 @@ if ! kill -0 "$pid"; then cat "$work/emulator.log"; exit 1; fi
  node - <<'NODE'
 const {client,instance,reg}=require('./db.cjs')
 const catalog=instance.database(reg.database)
-catalog.table('repos').update(Array.from({length:27},(_,i)=>({repo_id:'org/r'+String(Number(process.env.FLEET_SIZE)-27+i).padStart(5,'0'),head_sha:null})))
+catalog.table('repos').update(Array.from({length:+process.env.SLOTS},(_,i)=>({repo_id:'org/r'+String(Number(process.env.FLEET_SIZE)-Number(process.env.SLOTS)+i).padStart(5,'0'),head_sha:null})))
  .then(()=>catalog.close()).then(()=>client.close()).catch(e=>{console.error(e); process.exit(1)})
 NODE
 )
