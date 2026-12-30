@@ -83,6 +83,42 @@ describe('machine allowlisted catalog reads', () => {
     router.closeAll();
   });
 
+  it('bounds the memory of idle local copies, oldest first, and never closes one in use', async () => {
+    let now = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => now++);
+    const graphs = new Map<string, CodeGraph>();
+    const openGraph = vi.fn(async (cfg: { database: string }) => {
+      const graph = Object.assign(fakeGraph(), { residentBytes: cfg.database === 'cg-r9' ? 0 : cfg.database === 'cg-r8' ? 2 ** 31 : 400 << 20 });
+      graphs.set(cfg.database, graph);
+      return graph;
+    });
+    const router = new RepoRouter(home, { getRepo: lookup, openGraph });
+    const open = async (n: number) => {
+      const r = await router.resolve('team0::org/r' + n);
+      if (!r.ok) throw new Error('unresolved');
+      return router.open(r.repo);
+    };
+    const closed = () => [...graphs].filter(([, g]) => vi.mocked(g.destroy).mock.calls.length).map(([db]) => db);
+    await open(9); // rows stay in Spanner and cost nothing here
+    await open(1); await open(2);
+    await open(1);
+    expect(closed()).toEqual([]);
+    await open(3);
+    expect(closed()).toEqual(['cg-r2']);
+    await router.withHandles(async () => {
+      await open(1); await open(3); await open(4); await open(5);
+      expect(closed()).toEqual(['cg-r2']);
+    });
+    expect(closed()).toEqual(['cg-r1', 'cg-r2', 'cg-r3']);
+    // Even one copy beyond the budget must survive until its caller has used it.
+    await open(8);
+    expect(closed()).toEqual(['cg-r1', 'cg-r2', 'cg-r3', 'cg-r4', 'cg-r5']);
+    await open(1);
+    expect(closed()).toContain('cg-r8');
+    router.closeAll();
+    for (const { value } of openGraph.mock.results) expect((await value).destroy).toHaveBeenCalledTimes(1);
+  });
+
   it('scopes pooled consumers to the selected catalog, repository and published SHA', async () => {
     const { SpannerStore } = await import('../src/db/spanner-store');
     const snapshot = { readTimestamp: { seconds: 200, nanos: 0 } };

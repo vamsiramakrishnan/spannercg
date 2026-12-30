@@ -4,6 +4,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { matchesGlob, posix } from 'node:path';
+import { GitObjects } from './git-objects';
 import { parseConfig } from './project-config';
 
 export interface GitInput {
@@ -32,14 +33,47 @@ export class GitSource {
   private dirs?: Set<string>;
   private entries?: Map<string, Map<string, boolean>>;
 
+  // A continuing snapshot already established this repository through Git.
+  // Serve its later objects in process and fall back to Git on any surprise.
+  private readonly objects?: GitObjects;
+
   private git(args: string[], input?: string) {
     return execFileSync('git', ['--no-replace-objects', '--no-lazy-fetch', ...args], {
       cwd: this.root, input, maxBuffer: 128 << 20, stdio: ['pipe','pipe','pipe'],
     });
   }
 
+  private commit(revision: string): string {
+    if (this.objects && /^[a-f0-9]{40}$/.test(revision)) {
+      try { if (this.objects.hasCommit(revision)) return revision; } catch { /* ask Git */ }
+    }
+    return this.git(['rev-parse','--verify','--end-of-options',revision + '^{commit}']).toString().trim();
+  }
+
+  private changes(prior: string): Array<[before: string, after: string, from: string, to: string, path: string]> {
+    if (this.objects) {
+      try { return this.objects.diff(prior, this.sha).map(c => [c.before, c.after, c.from, c.to, c.path]); }
+      catch { /* ask Git */ }
+    }
+    const rows = this.records(['diff-tree','--no-renames','--no-abbrev','--raw','-r','-z',prior,this.sha]);
+    return Array.from({length: rows.length >> 1}, (_, i) => {
+      const [before, after, from, to] = rows[2*i]!.slice(1).split(' ');
+      return [before!, after!, from!, to!, rows[2*i+1]!];
+    });
+  }
+
+  private records(args: string[]) {
+    return new TextDecoder('utf-8', {fatal:true}).decode(this.git(args)).split('\0');
+  }
+
+  /** True when a bounded local walk proves it. Otherwise Git must decide. */
+  descendsFrom(old: string): boolean {
+    try { return !!this.objects?.isAncestor(old, this.sha); } catch { return false; }
+  }
+
   constructor(readonly root: string, input: GitInput, prior?: string, warm?: GitSource) {
-    this.sha = this.git(['rev-parse','--verify','--end-of-options',input.revision + '^{commit}']).toString().trim();
+    this.objects = warm && (warm.objects ?? GitObjects.at(root));
+    this.sha = this.commit(input.revision);
     const exact = new Set(input.paths);
     const prefixes = input.paths?.filter(p => p.endsWith('/')) ?? [];
     const globs = input.paths?.filter(p => /[*?\[{}]/.test(p)) ?? [];
@@ -52,7 +86,6 @@ export class GitSource {
     this.visible = reuse ? warm.visible : new Set();
     this.cache = reuse ? warm.cache : new Map();
     this.cached = reuse ? warm.cached : 0;
-    const records = (args: string[]) => new TextDecoder('utf-8', {fatal:true}).decode(this.git(args)).split('\0');
     const put = (p: string, mode: string, id: string) => {
       if (regular(mode)) {
         this.blobs.set(p, id);
@@ -60,7 +93,7 @@ export class GitSource {
       } else { this.blobs.delete(p); this.visible.delete(p); }
     };
     if (!reuse) {
-      for (const row of records(['ls-tree','-rz',this.sha])) {
+      for (const row of this.records(['ls-tree','-rz',this.sha])) {
         if (!row) continue;
         const tab = row.indexOf('\t');
         const [mode,,id] = row.slice(0, tab).split(' ');
@@ -71,21 +104,18 @@ export class GitSource {
     if (reuse) this.dirs = warm.dirs;
     if (prior && prior !== this.sha) {
       if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(prior)) throw Error('Invalid Git checkpoint');
-      const rows = records(['diff-tree','--no-renames','--no-abbrev','--raw','-r','-z',prior,this.sha]);
-      for (let i=0; i<rows.length-1; i+=2) {
-        const [before, after, from, to] = rows[i]!.slice(1).split(' ');
-        const p = rows[i+1]!;
-        if (regular(before!)) this.old.set(p, from!);
-        if (regular(before!) !== regular(after!)) this.dirs = undefined;
+      for (const [before, after, from, to, p] of this.changes(prior)) {
+        if (regular(before)) this.old.set(p, from);
+        if (regular(before) !== regular(after)) this.dirs = undefined;
         // Match the path spec so selected deletions survive a cold reopen.
         if (selected(p)) {
           this.visibleChanged.push(p);
-          if (regular(before!) !== regular(after!) ||
+          if (regular(before) !== regular(after) ||
               /(?:^|\/)(?:package\.json|go\.mod|Cargo\.toml|pyproject\.toml|[^/]+\.config\.[^/]+)$/.test(p)) {
             this.layoutChanged = true;
           }
         }
-        put(p, after!, to!);
+        put(p, after, to);
         this.changed.push(p);
       }
       this.stats.changedEntries = this.changed.length;
@@ -96,8 +126,16 @@ export class GitSource {
 
   private load(ids: string[]) {
     if (!ids.length) return;
-    const data = this.git(['cat-file','--batch'], ids.join('\n')+'\n');
     this.stats.batches++;
+    if (this.objects) {
+      let found: Buffer[] | undefined;
+      try { found = this.objects.blobs(ids); } catch { /* ask Git */ }
+      if (found) {
+        for (const [i, id] of ids.entries()) this.retain(id, found[i]!.toString('utf8'), found[i]!.length);
+        return this.trim();
+      }
+    }
+    const data = this.git(['cat-file','--batch'], ids.join('\n')+'\n');
     let off = 0;
     for (const id of ids) {
       const end = data.indexOf(10,off);
@@ -105,13 +143,20 @@ export class GitSource {
       off = end+1;
       const next = off + Number(size);
       if (end < 0 || oid !== id || type !== 'blob' || data[next] !== 10) throw Error('Missing or truncated Git blob '+id);
-      const text = data.toString('utf8',off,next);
-      this.stats.blobs++;
-      this.stats.bytes += next-off;
-      this.cache.set(id,text);
-      this.cached += text.length * 2 + 64;
+      this.retain(id, data.toString('utf8',off,next), next-off);
       off = next+1;
     }
+    this.trim();
+  }
+
+  private retain(id: string, text: string, bytes: number) {
+    this.stats.blobs++;
+    this.stats.bytes += bytes;
+    this.cache.set(id,text);
+    this.cached += text.length * 2 + 64;
+  }
+
+  private trim() {
     while (this.cached > limit && this.cache.size > 1) {
       const id = this.cache.keys().next().value!;
       this.cached -= this.cache.get(id)!.length * 2 + 64;

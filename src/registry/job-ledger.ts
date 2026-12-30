@@ -19,11 +19,17 @@
  * remote residue by design — the claim exists to protect remote writes, and
  * every remote write happens inside the claimed window. The platform runner
  * will claim before cloning, per §4.6.
+ *
+ * A continuing segment writer goes one step further. Its only write before
+ * the commit point is immutable, content-addressed and unreachable, which is
+ * all that a writer without its lease could ever leave behind. So it holds no
+ * lease while staging. commitPoint claims and completes in one transaction,
+ * under the same predicates, and records the same job and events.
  */
 import { releaseTransaction } from '../db/spanner-client';
 import * as os from 'os';
 import { randomUUID } from 'crypto';
-import type { RegistryStore } from './registry-store';
+import { SEGMENT_WRITER_COLUMNS, type RegistryStore, type SegmentWriterHead } from './registry-store';
 import type { RegistryReceipts } from './registry-push';
 import type { SpannerRwTransaction } from '../db/spanner-store';
 
@@ -35,6 +41,8 @@ export interface JobHandle {
   supportsSummary?: boolean;
   /** Undefined for row writers, null for the first snapshot. */
   segmentRoot?: string | null;
+  /** Not claimed yet. commitPoint takes this exact predecessor or is fenced. */
+  unclaimed?: { database: string; head: string };
 }
 
 export type ClaimResult =
@@ -238,6 +246,45 @@ export class JobLedger {
     });
   }
 
+  /** The handle of a job which commitPoint will claim and complete at once.
+   * Undefined whenever only the leased path can decide: a first snapshot, any
+   * active or dead job to take over, or an artifact policy to enforce. */
+  continueSegments(head: SegmentWriterHead | null | undefined, jobId: string): JobHandle | undefined {
+    if (!head?.segment_root || !head.head_sha || head.active_job_id || head.artifact_policy !== 'optional') return;
+    return { repoId: head.repo_id, jobId, epoch: Number(head.writer_epoch) + 1, ttlMs: this.ttlMs,
+      supportsSummary: true, segmentRoot: head.segment_root,
+      unclaimed: { database: head.graph_database, head: head.head_sha } };
+  }
+
+  /** claim() and the predicate of commitPoint() for an unclaimed handle. */
+  private async claimAndCommit(handle: JobHandle, targetSha: string, segmentRoot: string,
+    commit: (txn: SpannerRwTransaction, current: string, seq: number, policy: string) => void): Promise<boolean> {
+    const { repoId: repo_id, jobId: job_id, epoch, unclaimed } = handle;
+    return this.store.runTransaction<boolean>(async (txn) => {
+      const [rows] = await txn.read('repos', { keys: [[repo_id]], columns: SEGMENT_WRITER_COLUMNS, json: true });
+      const repo = rows[0] as SegmentWriterHead | undefined;
+      // A root names its job, so this can only be our own ambiguous commit.
+      const landed = repo?.segment_root === segmentRoot;
+      if (!repo || landed || repo.active_job_id || repo.artifact_policy !== 'optional' ||
+          repo.graph_database !== unclaimed!.database || repo.head_sha !== unclaimed!.head ||
+          repo.segment_root !== handle.segmentRoot || Number(repo.writer_epoch) + 1 !== epoch) {
+        await releaseTransaction(txn);
+        return landed;
+      }
+      txn.insert('index_jobs', {
+        repo_id, job_id, epoch, kind: 'index', target_sha: targetSha, corpus_hash: null,
+        state: 'PUSH_GRAPH', artifact_uri: null, worker: `${os.hostname()}:pid${process.pid}`,
+        heartbeat_at: 'spanner.commit_timestamp()', created_at: 'spanner.commit_timestamp()',
+      });
+      this.recordEvent(txn, handle, 1, null, 'PENDING', 'index');
+      this.recordEvent(txn, handle, 2, 'PENDING', 'PUSH_GRAPH', 'planned 0');
+      txn.update('repos', { repo_id, writer_epoch: epoch });
+      commit(txn, 'PUSH_GRAPH', 3, repo.artifact_policy);
+      await txn.commit();
+      return true;
+    });
+  }
+
   /** Raise this claim's epoch ABOVE a stale graph-side fence — the
    *  epoch-chain-reset state: the registry was purged or rebuilt while the
    *  graph database survived (canonically, a drop-repo killed between its
@@ -357,7 +404,7 @@ export class JobLedger {
     if ((handle.segmentRoot !== undefined) !== !!opts.segmentRoot || (opts.segmentRoot && !receipts)) {
       throw Error('Segment publication requires an atomic root and receipts');
     }
-    return this.predicated(handle, receipts ? 'PUSH_GRAPH' : 'PUSH_REGISTRY', (txn, current, seq, policy) => {
+    const commit = (txn: SpannerRwTransaction, current: string, seq: number, policy: string) => {
       if (receipts) {
         const repo_id = handle.repoId;
         if (receipts.upserts.size) txn.upsert('registry_files', Array.from(receipts.upserts,
@@ -381,7 +428,10 @@ export class JobLedger {
         finished_at: 'spanner.commit_timestamp()',
       });
       this.recordEvent(txn, handle, seq, 'PUSH_REGISTRY', 'DONE', opts.targetSha ?? undefined);
-    });
+    };
+    if (!handle.unclaimed) return this.predicated(handle, receipts ? 'PUSH_GRAPH' : 'PUSH_REGISTRY', commit);
+    if (!opts.segmentRoot || !opts.targetSha || opts.artifactCarried) throw Error('An unclaimed job can only publish a segment root');
+    return this.claimAndCommit(handle, opts.targetSha, opts.segmentRoot, commit);
   }
 }
 

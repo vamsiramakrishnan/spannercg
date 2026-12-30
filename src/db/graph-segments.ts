@@ -18,6 +18,7 @@ import { prepareRegistryPush } from '../registry/registry-push';
 import { encodeStatusSummary } from '../registry/status-summary';
 import { rowToEdge, type QueryBuilder } from './queries';
 import type { SqliteDatabase } from './sqlite-adapter';
+import { rpcCode } from './spanner-client';
 import { SpannerStore, type SpannerStoreOptions } from './spanner-store';
 import { readBodies, stampMetadata, MAX_MANIFEST_PATHS, type PushResult } from './spanner-push';
 import { hydrateSegments, segmentEncoder, visitSegment, type SegmentFile } from './segment-codec';
@@ -69,21 +70,34 @@ async function readManifest(store: SpannerStore, key: string, repoId: string, sh
   return m;
 }
 
-export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryConfig, expectedSha?: string) {
+/** The registry names no segment root for this repository and database. */
+export class MissingSegmentRoot extends Error {}
+
+export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryConfig,
+  expectedSha?: string, retried = false): Promise<{store: SpannerStore; m: Manifest; keys: Set<string>; root: string}> {
   if (!cfg.repoId) throw Error('A segment snapshot requires a repository ID');
-  const store = SpannerStore.open(cfg);
+  const store = SpannerStore.open(cfg, true);
   let catalog: RegistryStore | undefined;
   try {
-    catalog = RegistryStore.open(registry);
-    const head = await catalog.getSegmentHead(cfg.repoId);
+    catalog = RegistryStore.open(registry, true);
+    const head = await catalog.getSegmentHead(cfg.repoId).catch((e: Error) => {
+      // An absent catalog, or one older than segments, names no root either.
+      const code = rpcCode(e);
+      throw code === 3 || code === 5 ? Object.assign(new MissingSegmentRoot(e.message), { code }) : e;
+    });
     if (!head?.segment_root || !head.head_sha || head.graph_database !== cfg.database) {
-      throw Error('Missing committed segment root for this placement');
+      throw new MissingSegmentRoot('Missing committed segment root for this placement');
     }
     if (expectedSha !== undefined && head.head_sha !== expectedSha) throw Error('Unexpected published revision');
     const m = await readManifest(store, head.segment_root, cfg.repoId, head.head_sha);
     return {store, m, keys: references(m.files), root: head.segment_root};
   } catch (e) {
-    await store.close().catch(() => undefined);
+    // An inherited connection may have died while idle. Try once more on a new
+    // one. A connection that this reader opened itself has nothing to retry.
+    const retry = rpcCode(e) !== undefined && !retried && (store.reusedTransport || catalog?.reusedTransport);
+    await Promise.all([store.close(), catalog?.close()]).catch(() => undefined);
+    catalog = undefined;
+    if (retry) return pinSegments(cfg, registry, expectedSha, true);
     throw e;
   } finally {
     await catalog?.close().catch(() => undefined);
@@ -189,11 +203,16 @@ export function createSegmentEdgeReader(config: SpannerStoreOptions, catalog: Re
   });
 }
 
+/** What a writer knows after its own commit. A root is content-addressed and
+ * receipts change only together with it, so equal roots mean equal state. */
+export type SegmentState = { root: string; manifest: Manifest; receipts: ReadonlyMap<string, string> };
+
 export async function prepareSegments(opts: {
   handle: JobHandle; registry: RegistryStore; store: SpannerStore; database: string;
   db: SqliteDatabase; queries: QueryBuilder; git: GitSource; projectRoot: string; storeSource: boolean;
   priorSha: string | null; checkpointSha: string | null;
   journal: (epoch: number, priorJob: string | null, sha: string | null) => ReturnType<typeof beginPushManifest>;
+  known?: SegmentState;
 }) {
   const {handle, store, queries, db, git, projectRoot, storeSource, database} = opts;
   const {repoId, segmentRoot, epoch, jobId} = handle;
@@ -203,11 +222,16 @@ export async function prepareSegments(opts: {
   if (!segmentRoot && (await store.getMetadata('schema_version') !== null || await store.hasAnyGraphRows())) {
     throw Error('A segment writer requires a fresh scope');
   }
-  // Both inventories are stable under the claim. No new object is visible
-  // through the registry until all receipts and the head commit together.
+  // Both inventories are stable under the claim, or verified by the commit of
+  // an unclaimed job. No new object is visible through the registry until all
+  // receipts and the head commit together.
+  const known = segmentRoot && opts.known?.root === segmentRoot && opts.known.manifest.sha === opts.priorSha
+    ? opts.known : undefined;
+  const receipts = known ? Promise.resolve(new Map(known.receipts)) : opts.registry.getRegistryFiles(repoId);
   const [prior, plan] = await Promise.all([
-    segmentRoot ? readManifest(store, segmentRoot, repoId, opts.priorSha) : undefined,
-    prepareRegistryPush({raw: db, queries, store: opts.registry, repoId, graphDatabase: database, segments: true}),
+    known?.manifest ?? (segmentRoot ? readManifest(store, segmentRoot, repoId, opts.priorSha) : undefined),
+    prepareRegistryPush({raw: db, queries, store: opts.registry, repoId, graphDatabase: database, segments: true,
+      receiptsPromise: receipts, symbolFree: !!known}),
   ]);
   if (!plan.receipts) throw Error('Segment publication requires bounded symbol-free receipts');
   const journal = opts.journal(epoch, prior?.jobId ?? null, opts.checkpointSha);
@@ -292,7 +316,9 @@ export async function prepareSegments(opts: {
   raw = wire = 0;
   const root = put(Buffer.from(JSON.stringify(manifest)), 4 << 20);
   keys.add(root);
-  const inserted = await store.stageSegments(objects, keys);
+  // Stage only while the root this builds on still exists. Without a lease, a
+  // concurrent drop may already have purged the scope.
+  const inserted = await store.stageSegments(objects, segmentRoot ? new Set([...keys, segmentRoot]) : keys);
   const result: PushResult = {
     filesPushed: paths.length, filesDeleted: removed.length, unchanged: local.size - paths.length,
     splitPointsAdded: 0, edgesRestored: 0, segments: {root, inserted, reused: keys.size - inserted},
@@ -305,5 +331,9 @@ export async function prepareSegments(opts: {
       for (const r of dirty) if (r.value !== '[]') clear.run(r.key, r.value, r.updated_at);
     } catch { /* The registry committed. Replaying a dirty owner is safe. */ }
   };
-  return {root, summary, commit, result, plan};
+  const next = new Map(await receipts);
+  for (const [path, fingerprint] of plan.receipts.upserts) next.set(path, fingerprint);
+  for (const path of plan.receipts.removed) next.delete(path);
+  const state: SegmentState = {root, manifest, receipts: next};
+  return {root, summary, commit, result, plan, state};
 }

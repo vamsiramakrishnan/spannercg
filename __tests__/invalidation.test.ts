@@ -133,3 +133,34 @@ it('reuses only the signature corresponding to the sealed provider bytes', () =>
   expect(callers('api.ts')).toEqual(['c.ts']);
   expect(previousFile).toHaveBeenCalledTimes(2);
 });
+
+it('does not parse a provider whose line count alone proves a changed signature', () => {
+  const files = {'api.ts':'export function f(): number {\n return 1\n}\n', 'c.ts':'import {f} from "./api"'};
+  const { callers, previousFile } = fixture(files);
+  const seal = () => {
+    const sealed = files['api.ts'];
+    previousFile.mockImplementation(() => sealed);
+    db.prepare("UPDATE files SET content_hash=? WHERE path='api.ts'").run(hashContent(sealed));
+  };
+  const learned = () => db.prepare("SELECT count(*) n FROM resolution_surfaces WHERE path='api.ts'").get().n;
+  seal();
+  // A line inside a typed body still moves every later declaration ID.
+  files['api.ts'] = 'export function f(): number {\n // why\n return 1\n}\n';
+  expect(callers('api.ts')).toEqual(['c.ts']);
+  expect(learned()).toBe(0);
+  seal();
+  files['api.ts'] = 'export function f(): number {\n // why\n return 2\n}\n';
+  expect(callers('api.ts')).toEqual([]);
+  expect(learned()).toBe(1);
+  // The memo answers a later line change without the prior blob.
+  seal();
+  previousFile.mockClear();
+  files['api.ts'] = 'export function f(): number { return 2 }\n';
+  expect(callers('api.ts')).toEqual(['c.ts']);
+  expect(previousFile).not.toHaveBeenCalled();
+  // Unproven prior bytes must not decide anything by themselves.
+  db.exec("DELETE FROM resolution_surfaces; UPDATE files SET content_hash='h'");
+  files['api.ts'] = 'export function f(): number {\n return 3\n}\n';
+  expect(callers('api.ts')).toEqual(['c.ts']);
+  expect(learned()).toBe(1);
+});

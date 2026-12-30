@@ -111,6 +111,10 @@ import {
   ensureProfileHealthy,
   loadSpannerClient,
   loadSpannerModule,
+  borrowTransport,
+  readTable,
+  rpcCode,
+  type Transport,
   recordProfileRpcError,
   releaseTransaction,
   withOmniHealthWatch,
@@ -487,8 +491,7 @@ export class SpannerStore implements GraphStore {
     const prefixes = by ? by.keys.map(key => [...scope, key]) : [scope];
     try {
       await this.ensureReady();
-      const source = this.db.table(this.repoId ? 'pool_' + table : table);
-      const [rows] = await withOmniHealthWatch(this.profile, () => source.read({
+      const rows = await withOmniHealthWatch(this.profile, () => readTable(this.db, this.repoId ? 'pool_' + table : table, {
         columns,
         index: by?.index,
         ...(by || this.repoId
@@ -623,8 +626,11 @@ export class SpannerStore implements GraphStore {
     private readonly client: SpannerClient,
     private readonly db: SpannerDatabase,
     private readonly profile: SpannerConnectionProfile,
-    private readonly repoId?: string
+    private readonly repoId?: string,
+    private readonly transport?: Transport
   ) {}
+
+  private failed = false;
 
   private statement(sql: string, params?: Record<string, unknown>) {
     return this.repoId ? sharedQuery(this.repoId, sql, params) : { sql, params };
@@ -643,14 +649,20 @@ export class SpannerStore implements GraphStore {
   }
 
   private onRpcError(err: unknown): void {
+    if (rpcCode(err) !== undefined) this.failed = true;
     recordProfileRpcError(this.profile, err);
   }
 
   /** Open a store on an EXISTING project database. */
-  static open(opts: SpannerStoreOptions): SpannerStore {
+  /** `share` borrows a connection which other short-lived readers can reuse. */
+  static open(opts: SpannerStoreOptions, share = false): SpannerStore {
     const { database, repoId } = graphPlacement(opts.database, opts.repoId);
     const mod = loadSpannerModule();
     const profile = toConnectionProfile(opts);
+    if (share) {
+      const t = borrowTransport(profile, database, mod);
+      return new SpannerStore(mod, t.client, t.db, profile, repoId, t);
+    }
     const client = createSpannerClient(profile, { mod });
     const db = client.instance(profile.instance).database(database);
     return new SpannerStore(mod, client, db, profile, repoId);
@@ -704,9 +716,14 @@ export class SpannerStore implements GraphStore {
     for (const table of graphTables) {
       // Pools created before the opt-in format have no segment table.
       if (table === 'graph_segments' && !await this.hasSegmentTable()) continue;
-      await this.db.runPartitionedUpdate({
-        sql: `DELETE FROM pool_${table} WHERE repo_id = @repo`, params: { repo: repoId },
-      });
+      // A writer without a lease stages only beside the published root. The
+      // first pass removes the root, so the second also catches whatever was
+      // staged while the first was running.
+      for (let pass = table === 'graph_segments' ? 2 : 1; pass > 0; pass--) {
+        await this.db.runPartitionedUpdate({
+          sql: `DELETE FROM pool_${table} WHERE repo_id = @repo`, params: { repo: repoId },
+        });
+      }
     }
   }
 
@@ -785,8 +802,13 @@ export class SpannerStore implements GraphStore {
     return added;
   }
 
+  /** True if a failure can come from a connection that an earlier reader left. */
+  get reusedTransport(): boolean { return !!this.transport?.reused; }
+
+  /** A shared connection on which any call failed is not offered to a later reader. */
   async close(): Promise<void> {
     this.dropSearchShim();
+    if (this.transport) return this.transport.release(this.failed);
     await this.db.close();
     this.client.close();
   }
@@ -2558,13 +2580,18 @@ export class SpannerStore implements GraphStore {
       return await this.db.runTransactionAsync(async txn => {
         // Keep the existence check and corruption fence inside the transaction.
         // A generated column shifts hashing to mutation time, including repairs.
-        const actual = process.env.SPANNERCG_STORED_DIGEST === '1' ? 'payload_digest' : 'LOWER(TO_HEX(SHA256(payload)))';
-        const [rows] = await txn.run({
-          ...this.statement(`SELECT digest, ${actual} AS actual
-            FROM graph_segments WHERE digest IN UNNEST(@keys)`, {keys: [...required]}),
-          json: true,
-        });
-        if (rows.some(r => r.digest !== r.actual)) {
+        // Stored digests need no expression, so read them by primary key.
+        const [rows] = process.env.SPANNERCG_STORED_DIGEST === '1'
+          ? await txn.read(this.repoId ? 'pool_graph_segments' : 'graph_segments', {
+              keys: [...required].map(key => this.repoId ? [this.repoId, key] : [key]),
+              columns: ['digest', 'payload_digest'], json: true,
+            })
+          : await txn.run({
+              ...this.statement(`SELECT digest, LOWER(TO_HEX(SHA256(payload))) AS payload_digest
+                FROM graph_segments WHERE digest IN UNNEST(@keys)`, {keys: [...required]}),
+              json: true,
+            });
+        if (rows.some(r => r.digest !== r.payload_digest)) {
           await releaseTransaction(txn);
           throw Error('Corrupt graph segment');
         }

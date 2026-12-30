@@ -30,6 +30,16 @@ try {
 
 Use the existing graph and registry connection options. The database name in the registry must match the graph configuration, including the `shared:` prefix. A reader needs access to both databases. Keep the handle across requests and reopen to observe a later revision. A failed refresh can leave the previous handle in service.
 
+### Read from an attached clone
+
+An attached clone, `spannercg_*` tools with a `repo` argument and code search in the dashboard read a segment scope without extra configuration. This covers shared pools and dedicated databases. The scope needs a repository ID and a registry. If the graph has no rows, the reader looks up the committed root in the registry and loads it into memory. The tools then answer from that copy, with the same facts as from rows. Two differences come from the row store. It counts references that failed for good as pending in `spannercg_status`. It also returns some lists in no defined order, such as the files that use a file. `spannercg_node` shows the first eight of those, so it can name different ones.
+
+The copy stays at the revision it opened. The router opens a new copy after the next publication. If the published graph cannot be read, the error names the cause. An attached default project keeps its copy until the process reopens it.
+
+Opening loads the whole graph. A repository with 523 files took 0.7 to 0.8 seconds against a local emulator and 37 MB of memory. Most of that time blocks the process. The router closes idle copies, least recently used first, once they exceed 1 GB in total. Set `SPANNERCG_REPO_MEMORY_MB` to change this. Copies in use stay open and can exceed it.
+
+Dashboard statistics, cross-repository consumers and `sync --no-local-state` still require rows.
+
 ### Follow callers across revisions
 
 Create one reader per repository and access context. Keep the returned snapshot for a consistent sequence of queries. Call the reader again to pin the latest committed root.
@@ -47,7 +57,7 @@ console.log(before.root, after.root, after.sha, callers.length, callees.length)
 
 Each open reads the registry and verifies the manifest, even for an unchanged Git SHA. Any file can add a caller. On a cold open the reader fetches every graph and site pair in one request. On refresh it fetches pairs missing from the last successful open. A path, graph digest or site digest change requires a new projection. Before returning it checks owners, duplicate nodes and edges, and all targets against the new file set. An old handle never sees the new projections.
 
-This reader serves only incoming and outgoing edges. It skips source objects, SQLite, text search and retry storage. Use `openSegmentSnapshot` for source validation, search or a complete integrity check. A cache hit trusts previously verified immutable bytes and cannot detect subsequent storage damage to those objects. Start a new reader to force fresh graph and site reads. Network handles close before return. Release the reader and snapshots when the access context ends or before retiring the scope. There is no process-wide or disk cache.
+This reader serves only incoming and outgoing edges. It skips source objects, SQLite, text search and retry storage. Use `openSegmentSnapshot` for source validation, search or a complete integrity check. A cache hit trusts previously verified immutable bytes and cannot detect subsequent storage damage to those objects. Start a new reader to force fresh graph and site reads. The snapshot holds no network handle. The process keeps an unused connection for up to 30 seconds so that the next open can skip session setup. Each open still sends its own authorized reads. A change of credentials or environment selects a new connection. Federated and impersonated accounts can change identity elsewhere, so they connect afresh every time. An idle connection does not keep the process running. Release the reader and snapshots when the access context ends or before retiring the scope. There is no process-wide or disk cache.
 
 ## What gets written
 
@@ -69,9 +79,11 @@ The self-contained manifest lists file descriptors and object keys in search tie
 2. The graph transaction reads every required key in the repository's namespace, verifies existing payload digests and writes only absent objects. A missing object without a local replacement or a corrupt object aborts staging. Concurrent uploads of identical content converge.
 3. The registry commit verifies the active job, state and epoch. It changes the root, head, file receipts, status and completion events atomically. Only success advances the local checkpoint. This is the only visibility point.
 
-A writer that loses its lease can leave unreachable objects. It cannot change the root. A crash after staging leaves the prior revision readable. A lost acknowledgment after completion leaves a committed root and forces local reconciliation. Repeating the same SHA can change the source policy, so readers always use the root returned with the head. A reader never falls back to data in a neighboring repository or to a partially populated row graph.
+An ordinary update to an unclaimed segment scope takes no lease. The writer reads the head, stages objects, then claims and commits in one registry transaction. That transaction rereads the head by key. It aborts without writing if the placement, SHA, root, epoch, artifact policy or active job differs from what the writer planned against. A successful commit records the same job and events as a leased push. A failure leaves no job behind. Staging requires the published root in the same graph transaction, so it cannot add objects to a scope that has been purged. `drop-repo` refuses a scope with a leased writer. It cannot see one that has not committed yet. It then completes, and that push fails without leaving data. A first publication, a live writer or a required artifact still uses the lease and heartbeat.
 
-Opening a nonempty full snapshot takes three strong reads for the registry head, manifest and referenced objects. The reader verifies hashes, cardinality, ownership, source hashes and SQLite foreign keys. The reader batches inserts in manifest order and runs `foreign_key_check` on the private database before commit. It builds the usual FTS index once, enables query-only mode and closes the network handles. The returned store implements the local graph query interface plus file content lookup. Native GQL, the ordinary attach API, the dashboard and stateless hydration still require the row format.
+A writer that loses its lease or the race to commit can leave unreachable objects. It cannot change the root. A crash after staging leaves the prior revision readable. A lost acknowledgment after completion leaves a committed root and forces local reconciliation. Repeating the same SHA can change the source policy, so readers always use the root returned with the head. A reader never falls back to data in a neighboring repository or to a partially populated row graph.
+
+Opening a nonempty full snapshot takes three strong reads for the registry head, manifest and referenced objects. The reader verifies hashes, cardinality, ownership, source hashes and SQLite foreign keys. The reader batches inserts in manifest order and runs `foreign_key_check` on the private database before commit. It builds the usual FTS index once, enables query-only mode and releases the network handles. The returned store implements the local graph query interface plus file content lookup. Native GQL, dashboard statistics, cross-repository consumers and stateless hydration still require the row format.
 
 ## Deployment and rollback
 
@@ -100,4 +112,4 @@ Upgraded writers that claim a registry job reject mixed committed formats. Exclu
 
 **Retention.** Historical and unreachable objects remain until the scope is purged. Disabling source storage omits bodies from the next manifest but leaves prior bytes in storage and open readers. Apply source-equivalent access controls and retention policies. There is no online garbage collector. Stop all readers and writers, including superseded workers, before retiring an experimental scope with the existing repository deletion workflow. A stale worker cannot commit its root but can upload unreachable data after a purge. The protocol provides no online hard-delete guarantee.
 
-The [codec tests](../__tests__/segment-codec.test.ts) cover tie ordering, relocation, duplicate retries and malformed inputs. The [emulator tests](../__tests__/segment-publication.test.ts) cover same-SHA policy changes, takeover, a lost commit, reader isolation, corruption and missing-object recovery.
+The [codec tests](../__tests__/segment-codec.test.ts) cover tie ordering, relocation, duplicate retries and malformed inputs. The [attach test](../__tests__/segment-attach.test.ts) publishes one repository in both formats and compares the answer of every read tool. The [emulator tests](../__tests__/segment-publication.test.ts) cover same-SHA policy changes, takeover, a lost commit, reader isolation, corruption and missing-object recovery.

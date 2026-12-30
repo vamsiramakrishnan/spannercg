@@ -31,6 +31,10 @@ import {
   createSpannerClient,
   ensureProfileHealthy,
   loadSpannerModule,
+  borrowTransport,
+  readTable,
+  rpcCode,
+  type Transport,
   recordProfileRpcError,
   withOmniHealthWatch,
   type ReadBounds,
@@ -137,6 +141,11 @@ export interface RegistryFileBundle {
 
 /** Raw `repos` row as the portal reads it (Spanner JSON mode: timestamps are
  *  ISO strings, ARRAY<STRING> is a JS array). */
+export const SEGMENT_WRITER_COLUMNS = ['repo_id', 'graph_database', 'head_sha', 'segment_root',
+  'writer_epoch', 'active_job_id', 'artifact_policy'];
+export type SegmentWriterHead = Pick<RegistryRepoRow, 'repo_id' | 'graph_database' | 'head_sha' |
+  'writer_epoch' | 'active_job_id' | 'artifact_policy'> & {segment_root: string | null};
+
 export interface RegistryRepoRow {
   repo_id: string;
   git_remote: string | null;
@@ -250,14 +259,18 @@ export class RegistryStore {
     private readonly mod: SpannerModule,
     private readonly client: SpannerClient,
     private readonly db: SpannerDatabase,
-    private readonly profile: SpannerConnectionProfile
+    private readonly profile: SpannerConnectionProfile,
+    private readonly transport?: Transport
   ) {}
+
+  private failed = false;
 
   private async ensureReady(): Promise<void> {
     await ensureProfileHealthy(this.profile);
   }
 
   private onRpcError(err: unknown): void {
+    if (rpcCode(err) !== undefined) this.failed = true;
     recordProfileRpcError(this.profile, err);
   }
 
@@ -271,9 +284,14 @@ export class RegistryStore {
     }
   }
 
-  static open(cfg: RegistryConfig): RegistryStore {
+  /** `share` borrows a connection which other short-lived readers can reuse. */
+  static open(cfg: RegistryConfig, share = false): RegistryStore {
     const mod = loadSpannerModule();
     const profile = toConnectionProfile(cfg);
+    if (share) {
+      const t = borrowTransport(profile, cfg.database ?? REGISTRY_DEFAULT_DATABASE, mod);
+      return new RegistryStore(mod, t.client, t.db, profile, t);
+    }
     const client = createSpannerClient(profile, { mod });
     const db = client.instance(profile.instance).database(cfg.database ?? REGISTRY_DEFAULT_DATABASE);
     return new RegistryStore(mod, client, db, profile);
@@ -321,7 +339,11 @@ export class RegistryStore {
     }
   }
 
+  get reusedTransport(): boolean { return !!this.transport?.reused; }
+
+  /** A shared connection on which any call failed is not offered to a later reader. */
   async close(): Promise<void> {
+    if (this.transport) return this.transport.release(this.failed);
     await this.db.close();
     this.client.close();
   }
@@ -405,7 +427,7 @@ export class RegistryStore {
       'head_sha', 'extractor_version', 'artifact_policy', 'writer_epoch', 'active_job_id', 'updated_at'];
     if (!this.legacyStatus) columns.push('status_summary', 'status_published_at');
     try {
-      const [rows] = await withOmniHealthWatch(this.profile, () => this.db.table('repos').read({
+      const rows = await withOmniHealthWatch(this.profile, () => readTable(this.db, 'repos', {
         columns, ranges: [{ startOpen: [after], endClosed: [] }], limit,
         json: true, gaxOptions: { timeout: READ_TIMEOUT_MS },
       }));
@@ -735,7 +757,7 @@ export class RegistryStore {
     type Head = {segment_root: string | null; head_sha: string | null; graph_database: string};
     await this.ensureReady();
     try {
-      const [rows] = await withOmniHealthWatch(this.profile, () => this.db.table('repos').read({
+      const rows = await withOmniHealthWatch(this.profile, () => readTable(this.db, 'repos', {
         columns: ['segment_root', 'head_sha', 'graph_database'], ranges: [{startClosed: [repoId], endClosed: [repoId]}],
         json: true, gaxOptions: { timeout: READ_TIMEOUT_MS },
       }));
@@ -747,6 +769,24 @@ export class RegistryStore {
     const [row] = await this.q<Head>(
       'SELECT segment_root, head_sha, graph_database FROM repos WHERE repo_id = @repo', {repo: repoId});
     return row;
+  }
+
+  /** Everything a continuing segment writer validates, by primary key.
+   * Undefined on an older catalog, which takes the leased path. */
+  async getSegmentWriterHead(repoId: string): Promise<SegmentWriterHead | null | undefined> {
+    await this.ensureReady();
+    try {
+      const rows = await withOmniHealthWatch(this.profile, () => readTable(this.db, 'repos', {
+        columns: [...SEGMENT_WRITER_COLUMNS, 'status_summary', 'status_published_at'],
+        ranges: [{startClosed: [repoId], endClosed: [repoId]}],
+        json: true, gaxOptions: { timeout: READ_TIMEOUT_MS },
+      }));
+      return (rows as SegmentWriterHead[])[0] ?? null;
+    } catch (err) {
+      this.onRpcError(err);
+      if (![3, 5, 7, 9, 12].includes((err as {code?: number}).code ?? -1)) throw err;
+      return undefined;
+    }
   }
 
   /** One repos row, or null. The drop planner's identity read. */

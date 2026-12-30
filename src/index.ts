@@ -46,7 +46,11 @@ import { SpannerStore } from './db/spanner-store';
 import { type SpannerBackendConfig } from './db/spanner-config';
 import { formatSpannerBackendLabel } from './db/connection-profile';
 import { SpannerBackendError } from './errors';
-import { resolveAttachBackend, resolveWriterTarget, resolveWriterTargetSync, resolveRegistryTarget, AttachResolutionError } from './db/attach-resolver';
+import { MissingSegmentRoot, openSegmentSnapshot } from './db/graph-segments';
+import { SegmentSnapshot } from './db/segment-codec';
+import { rpcCode } from './db/spanner-client';
+import type { RegistryConfig } from './registry/registry-store';
+import { resolveAttachBackend, resolveRegistryCoords, resolveWriterTarget, resolveWriterTargetSync, resolveRegistryTarget, AttachResolutionError } from './db/attach-resolver';
 import { pushGraphToSpanner, PushResult, openOrCreateSpannerStore } from './db/spanner-push';
 import { assertScipRunPolicy, ScipGuardError, isScipGuardError } from './db/scip-guard';
 import { tlog } from './ui/timing-log';
@@ -222,8 +226,12 @@ export class CodeGraph {
    */
   private readonly attachMode: boolean;
   private spannerStore: SpannerStore | null = null;
+  /** What an attached instance reads: rows in Spanner, or a verified copy of the
+   *  committed segments in local memory. */
+  private attached: SpannerStore | SegmentSnapshot | null = null;
   private writerPlacement?: string;
-  private writerRegistry?: { placement: string; store: import('./registry/registry-store').RegistryStore };
+  private writerRegistry?: { placement: string; store: import('./registry/registry-store').RegistryStore;
+    segments?: import('./db/graph-segments').SegmentState };
   /** Registry lookups for an attached graph use the same published snapshot. */
   get readBounds() { return this.spannerStore?.readBounds; }
   /** Attach mode only: whether the §7 memory mirror is serving reads. */
@@ -244,7 +252,7 @@ export class CodeGraph {
     db: DatabaseConnection,
     queries: QueryBuilder,
     projectRoot: string,
-    attach?: { store: SpannerStore }
+    attach?: { store: SpannerStore } | { snapshot: SegmentSnapshot }
   ) {
     this.attachMode = !!attach;
     this.db = db;
@@ -254,8 +262,9 @@ export class CodeGraph {
       path.join(getCodeGraphDir(projectRoot), 'spannercg.lock')
     );
     if (attach) {
-      this.spannerStore = attach.store;
-      this.wireAttachedLayers(attach.store);
+      if ('store' in attach) this.spannerStore = attach.store;
+      else this.mirrorEngaged = true;
+      this.wireAttachedLayers('store' in attach ? attach.store : attach.snapshot);
     } else {
       this.wireLayers();
     }
@@ -276,9 +285,10 @@ export class CodeGraph {
     });
   }
 
-  /** Attach-mode wiring: reads flow through the SpannerStore; every
+  /** Attach-mode wiring: reads flow through the attached store; every
    *  local-index collaborator is a throwing stub. */
-  private wireAttachedLayers(store: SpannerStore): void {
+  private wireAttachedLayers(store: SpannerStore | SegmentSnapshot): void {
+    this.attached = store;
     try {
       store.setProjectNameTokens(deriveProjectNameTokens(this.projectRoot));
     } catch {
@@ -517,7 +527,7 @@ export class CodeGraph {
     // coordinates from env or the machine config — see attach-resolver.ts.
     if (!isInitialized(resolvedRoot)) {
       const res = await resolveAttachBackend(resolvedRoot);
-      if (res.ok) return CodeGraph.openAttachedFromConfig(res.cfg, resolvedRoot);
+      if (res.ok) return CodeGraph.openAttachedFromConfig(res.cfg, resolvedRoot, { repoId: res.repoId });
       if (res.reason === 'no-identity' || res.reason === 'no-coords') {
         // The pre-J3 shape of this error, kept verbatim — callers and agent
         // guidance key off "not initialized". The typed detail rides along.
@@ -560,7 +570,7 @@ export class CodeGraph {
       }
       throw new AttachResolutionError(res.reason, res.detail);
     }
-    return CodeGraph.openAttachedFromConfig(res.cfg, resolvedRoot);
+    return CodeGraph.openAttachedFromConfig(res.cfg, resolvedRoot, { repoId: res.repoId });
   }
 
   /**
@@ -571,7 +581,8 @@ export class CodeGraph {
    * ranking; it may point at a non-existent directory. Bodies come from the
    * graph's stored content (E3 part 1), so no local files are needed.
    */
-  static async openAttachedFromConfig(cfg: SpannerBackendConfig, displayRoot: string): Promise<CodeGraph> {
+  static async openAttachedFromConfig(cfg: SpannerBackendConfig, displayRoot: string,
+    identity: { repoId?: string; registry?: RegistryConfig } = {}): Promise<CodeGraph> {
     const resolvedRoot = path.resolve(displayRoot);
     const store = SpannerStore.open(cfg);
     // Connectivity + provenance probe: one metadata read tells us the
@@ -586,6 +597,16 @@ export class CodeGraph {
     }
     if (schemaVersion === null) {
       await store.close().catch(() => undefined);
+      const snapshot = await CodeGraph.openPublishedSegments(
+        { ...cfg, repoId: identity.repoId ?? cfg.repoId }, identity.registry ?? resolveRegistryCoords());
+      if (snapshot) {
+        return new CodeGraph(
+          CodeGraph.attachStub<DatabaseConnection>('the local database'),
+          CodeGraph.attachStub<QueryBuilder>('local queries'),
+          resolvedRoot,
+          { snapshot }
+        );
+      }
       throw new Error(
         `Spanner database "${cfg.database}" (${formatSpannerBackendLabel(cfg)}) has no SpannerCG ` +
           `graph yet. Index and push from a writer clone first (spannercg index).`
@@ -611,10 +632,28 @@ export class CodeGraph {
     return instance;
   }
 
+  /** The committed segments of a scope that has no rows, or null if the
+   * registry knows of none. Only the registry can say that a root is current. */
+  private static async openPublishedSegments(cfg: SpannerBackendConfig, registry: RegistryConfig | null): Promise<SegmentSnapshot | null> {
+    if (!cfg.repoId || !registry) return null;
+    try {
+      return await openSegmentSnapshot(cfg, registry);
+    } catch (err) {
+      if (err instanceof MissingSegmentRoot) return null;
+      // Name the cause. "Not indexed yet" would be a guess.
+      throw new SpannerBackendError(`Cannot look up or read segments for "${cfg.repoId}": ${err instanceof Error ? err.message : String(err)}`, rpcCode(err));
+    }
+  }
+
+  /** Memory held by a local copy of a segment graph, or 0 for any other. */
+  get residentBytes(): number {
+    return this.attached instanceof SegmentSnapshot ? this.attached.bytes : 0;
+  }
+
   /** Read-only operations for a dashboard request with a leased graph. */
   getAttachedSearchStore(): import('./portal/code-search').CodeSearchStore {
-    if (!this.attachMode || !this.spannerStore) throw new Error('Expected an attached graph');
-    return this.spannerStore;
+    if (!this.attached) throw new Error('Expected an attached graph');
+    return this.attached;
   }
 
   /**
@@ -633,6 +672,8 @@ export class CodeGraph {
     void this.writerRegistry?.store.close().catch(() => undefined);
     this.writerRegistry = undefined;
     if (this.attachMode) {
+      if (this.attached instanceof SegmentSnapshot) this.attached.close();
+      this.attached = null;
       return;
     }
     this.unwatch();
@@ -2015,7 +2056,7 @@ export class CodeGraph {
    */
   getProjectNameTokens(): Set<string> {
     return this.attachMode
-      ? this.spannerStore!.getProjectNameTokens()
+      ? this.attached!.getProjectNameTokens()
       : this.queries.getProjectNameTokens();
   }
 
@@ -2512,10 +2553,12 @@ export class CodeGraph {
     // Run-level SCIP guard: if the remote graph carries compiler-verified
     // coverage and THIS run did not supply `--scip`, refuse unless
     // `--no-scip-guard` acknowledges the downgrade for this run.
-    await assertScipRunPolicy(this.spannerStore, {
+    const store = this.spannerStore;
+    const guardScip = () => assertScipRunPolicy(store, {
       scipSupplied: carriedScip,
       acknowledged: opts?.noScip,
     });
+    if (!opts?.segments) await guardScip();
     const regCfg = resolveRegistryTarget(this.projectRoot);
     if (opts?.segments && (!regCfg || !this.snapshot || carriedScip)) {
       throw Error('Segment publication requires a registry-backed Git snapshot without SCIP');
@@ -2569,7 +2612,10 @@ export class CodeGraph {
     let stage = 'CLAIM';
     try {
       const tEnsure = Date.now();
-      const registered = await regStore.getRepo(regCfg.repoId);
+      const head = opts?.segments ? await regStore.getSegmentWriterHead(regCfg.repoId) : undefined;
+      // A committed root excludes row writers, and with them compiler rows.
+      if (opts?.segments && !head?.segment_root) await guardScip();
+      const registered = head ?? await regStore.getRepo(regCfg.repoId);
       if (!registered) await regStore.ensureRepo(regCfg.repoId, { graphDatabase: cfg.database });
       else if (registered.graph_database !== cfg.database) {
         throw new Error('Repository placement changed. Reopen the project before pushing.');
@@ -2584,7 +2630,7 @@ export class CodeGraph {
       // history) → proceed: the guard is a footgun-catch, not a gate.
       const priorSha = registered ? registered.head_sha : await regStore.getRepoHeadSha(regCfg.repoId);
       let checkpointSha = priorSha;
-      if (priorSha && targetSha && priorSha !== targetSha) {
+      if (priorSha && targetSha && priorSha !== targetSha && !this.snapshot?.descendsFrom(priorSha)) {
         const { execFileSync } = await import('child_process');
         try {
           execFileSync('git', ['merge-base', '--is-ancestor', priorSha, targetSha], {
@@ -2615,6 +2661,31 @@ export class CodeGraph {
         git: !!this.snapshot, jobId, epoch, targetSha, priorJob, priorSha,
       });
       const epoch = Number(registered?.writer_epoch) + 1;
+      const publishSegments = async (job: import('./registry/job-ledger').JobHandle, live?: () => void) => {
+        stage = 'PUSH_GRAPH';
+        const writer = this.writerRegistry!;
+        const { prepareSegments } = await import('./db/graph-segments');
+        const next = await prepareSegments({
+          handle: job, registry: regStore, database: cfg.database, store,
+          db: raw, queries: this.queries, git: this.snapshot!, projectRoot: this.projectRoot,
+          storeSource: !!storeSource, priorSha, checkpointSha, journal, known: writer.segments,
+        });
+        stage = 'PUSH_REGISTRY';
+        await testSeam('before-commit', this.projectRoot);
+        live?.();
+        if (!await ledger.commitPoint(job, {targetSha, artifactCarried: false,
+          receipts: next.plan.receipts, summary: next.summary, segmentRoot: next.root})) {
+          throw Error('fenced before segment commit');
+        }
+        hb?.stop();
+        next.commit();
+        writer.segments = next.state;
+        next.result.registry = next.plan.result();
+        return next.result;
+      };
+      // Nothing below needs a lease. The commit validates the head read above.
+      const job = targetSha && head?.graph_database === cfg.database ? ledger.continueSegments(head, jobId) : undefined;
+      if (job) return await publishSegments(job);
       const expectedJob = !opts?.segments && this.snapshot && checkpointSha && registered && !registered.active_job_id
         ? checkpointJob(raw) : null;
       const early = expectedJob ? journal(epoch, expectedJob, checkpointSha) : undefined;
@@ -2651,26 +2722,9 @@ export class CodeGraph {
       }
       handle = claim.handle;
       if (opts?.segments) {
-        stage = 'PUSH_GRAPH';
-        hb = new HeartbeatRunner(ledger, handle);
-        hb.start();
-        const { prepareSegments } = await import('./db/graph-segments');
-        const next = await prepareSegments({
-          handle, registry: regStore, database: cfg.database, store: this.spannerStore,
-          db: raw, queries: this.queries, git: this.snapshot!, projectRoot: this.projectRoot,
-          storeSource: !!storeSource, priorSha, checkpointSha, journal,
-        });
-        stage = 'PUSH_REGISTRY';
-        await testSeam('before-commit', this.projectRoot);
-        hb.assertLive();
-        if (!await ledger.commitPoint(handle, {targetSha, artifactCarried: false,
-          receipts: next.plan.receipts, summary: next.summary, segmentRoot: next.root})) {
-          throw Error('fenced before segment commit');
-        }
-        hb.stop();
-        next.commit();
-        next.result.registry = next.plan.result();
-        return next.result;
+        const lease = hb = new HeartbeatRunner(ledger, handle);
+        lease.start();
+        return await publishSegments(handle, () => lease.assertLive());
       }
       if (claim.adopted && preview?.paths) throw new Error('Ambiguous plan claim. Retry the push to reconcile.');
       let myEpoch = handle.epoch;

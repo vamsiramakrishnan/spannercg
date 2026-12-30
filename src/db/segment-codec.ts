@@ -86,8 +86,30 @@ export function segmentEncoder(db: SqliteDatabase, put: (data: unknown, sites?: 
 }
 
 export class SegmentSnapshot extends SqliteStore {
+  private readonly queries: QueryBuilder;
+
   constructor(readonly db: SqliteDatabase, private readonly bodies: Map<string, string>) {
-    super(new QueryBuilder(db));
+    const queries = new QueryBuilder(db);
+    super(queries);
+    this.queries = queries;
+    const pages = db.prepare('SELECT page_count * page_size AS n FROM pragma_page_count(), pragma_page_size()').get() as { n: number };
+    this.bytes = [...bodies.values()].reduce((sum, body) => sum + 2 * body.length, pages.n);
+  }
+
+  /** The size in memory of the database and stored source. Neither changes after loading. */
+  readonly bytes: number;
+
+  setProjectNameTokens(tokens: Set<string>): void {
+    this.queries.setProjectNameTokens(tokens);
+  }
+
+  getProjectNameTokens(): Set<string> {
+    return this.queries.getProjectNameTokens();
+  }
+
+  async getTopCallTargets(limit = 20): Promise<Array<{ id: string; count: number }>> {
+    return this.db.prepare(`SELECT target AS id, COUNT(*) AS count FROM edges WHERE kind = 'calls'
+      GROUP BY target ORDER BY count DESC LIMIT ?`).all(limit) as Array<{ id: string; count: number }>;
   }
 
   async getFileContents(paths: readonly string[]): Promise<Map<string, string>> {

@@ -7,7 +7,8 @@
  */
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
-import { FunctionReuse, type FunctionCheckpoint } from './function-reuse';
+import { isDeepStrictEqual } from 'node:util';
+import { before, firstDifference, FunctionReuse, type Before, type FunctionCheckpoint } from './function-reuse';
 import type * as TS from 'typescript';
 import type { ResolutionContext, ResolvedRef, UnresolvedRef } from './types';
 
@@ -48,10 +49,14 @@ export class TypeScriptCalls {
   readonly functions?: FunctionReuse;
   readonly stats = { skippedBodies: 0, skippedCalls: 0, skippedMisses: 0, checks: 0, inherited: 0, lexical: 0, symbol: 0 };
 
+  // Set once a successor starts to move this program's nodes into its own.
+  private spent = false;
+
   constructor(private readonly context: ResolutionContext, options: TypeScriptOptions, changed: readonly string[] = [],
     previous?: TypeScriptCalls, modified: readonly string[] = [], private checkpoint?: FunctionCheckpoint) {
     this.root = context.getProjectRoot();
     const { ts, root } = this;
+    if (previous?.spent) previous = undefined; // an earlier successor failed
     const { source, config, conditions } = options;
     this.reuse = !!source && process.env.SPANNERCG_TS_REUSE === '1';
     if (this.reuse) this.prior = previous?.bindings;
@@ -93,11 +98,34 @@ export class TypeScriptCalls {
     }
     if (conditions) settings.customConditions = [...(settings.customConditions ?? []), ...conditions];
     const host = Object.assign(ts.createCompilerHost(settings, true), reads);
+    const functions = !!source && process.env.SPANNERCG_FUNCTIONS === '1';
+    const captured = new Map<string, Before | undefined>();
     if (old) {
-      const parse = host.getSourceFile;
+      const parse = host.getSourceFile, parsed = new Map<string, TS.SourceFile | undefined>();
+      const sameOptions = !!source && isDeepStrictEqual(settings, old.getCompilerOptions());
+      // Read every old tree before moving any of them. Checking the old side
+      // of one edit can consult the program's other files.
+      if (sameOptions) for (const file of dirty) {
+        const prior = old.getSourceFile(path.resolve(root, file)), text = source.readFile(file);
+        if (prior && text !== undefined && !('redirectInfo' in prior)) captured.set(file, functions ? before(ts, prior, text, old) : undefined);
+      }
       host.getSourceFile = (file, target, error, fresh) => {
-        const prior = !fresh && !dirty.has(this.relative(file)) && old?.getSourceFile(file);
-        return prior && !('redirectInfo' in prior) ? prior : parse(file, target, error, fresh);
+        const name = this.relative(file);
+        const prior = !fresh && old?.getSourceFile(file);
+        if (prior && !('redirectInfo' in prior)) {
+          if (!dirty.has(name)) return prior;
+          // The compiler asks again after an import changes. An old tree can
+          // move only once.
+          const moved = parsed.get(name);
+          if (moved) return moved;
+          if (captured.has(name) && !parsed.has(name)) {
+            previous!.spent = true;
+            const next = this.reparse(prior, source!.readFile(name)!, target);
+            parsed.set(name, next);
+            if (next) return next;
+          }
+        }
+        return parse(file, target, error, fresh);
       };
       // A new path can shadow a previously resolved module. Re-probe imports
       // even on reused ASTs, keeping this revision's complete reverse graph.
@@ -120,10 +148,26 @@ export class TypeScriptCalls {
       return results;
     };
     this.program = ts.createProgram(roots, settings, host, old);
-    if (source && process.env.SPANNERCG_FUNCTIONS === '1') {
-      this.functions = new FunctionReuse(context,ts,this.program,old,previous?.functions,modified,f => path.resolve(root,f),checkpoint);
+    if (functions) {
+      this.functions = new FunctionReuse(context,ts,this.program,old,previous?.functions,modified,f => path.resolve(root,f),checkpoint,captured);
     }
     old = undefined; // the host must not retain the chain of earlier programs
+  }
+
+  /** Parse one edit in proportion to the edit, as an editor's language service
+   * does. Take a complete parse whenever the two could disagree. */
+  private reparse(prior: TS.SourceFile, text: string, target: TS.ScriptTarget | TS.CreateSourceFileOptions): TS.SourceFile | undefined {
+    const {ts} = this;
+    const broken = (f: TS.SourceFile) => (f as unknown as {parseDiagnostics?: unknown[]}).parseDiagnostics?.length !== 0;
+    const format = typeof target === 'object' ? target.impliedNodeFormat : undefined;
+    const version = typeof target === 'object' ? target.languageVersion : target;
+    if (!/\.[cm]?tsx?$/i.test(prior.fileName) || prior.languageVersion !== version || prior.impliedNodeFormat !== format ||
+        broken(prior)) return;
+    const start = firstDifference(prior.text, text);
+    let end = prior.text.length, next = text.length;
+    while (end > start && next > start && prior.text.charCodeAt(end - 1) === text.charCodeAt(next - 1)) { end--; next--; }
+    const file = ts.updateSourceFile(prior, text, {span: {start, length: end - start}, newLength: next - start});
+    return broken(file) || file.impliedNodeFormat !== format ? undefined : file;
   }
 
   saveFunctions() {

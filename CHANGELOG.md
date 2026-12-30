@@ -7,7 +7,13 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Performance
+
+- Incremental Git updates do less repeated work, with no new switches. The writer reads commits, trees and blobs directly instead of starting several `git` processes, and falls back to `git` for any repository layout it does not support. TypeScript reparses only the edited part of a changed file. Publishing to a segment scope takes one registry transaction in place of separate claim, progress and completion transactions. Segment readers share a connection and use one round trip per read. See the [Track 9 results](benchmarks/ingestion/track9/RESULTS.md).
+
 ### New Features
+
+- Attached clones, the `spannercg_*` tools with a `repo` argument and dashboard code search now read repositories published as graph segments. Opening one used to fail with "no SpannerCG graph yet". The graph is loaded into memory at one published revision. The router limits idle copies to 1 GB in total (`SPANNERCG_REPO_MEMORY_MB`). See [docs/graph-segments.md](docs/graph-segments.md).
 
 - Terraform template for platform teams (`terraform/`, also shipped in the npm package): provisions the shared Spanner Enterprise instance (or validates an existing one), the `codegraph-registry` catalog database, optional pre-created `cg-*` repo databases (with `repo_database_overrides` for colliding names), instance-level IAM for engineers and writers, a keyless CI service account with optional GitHub Actions / GitLab CI Workload Identity Federation, and an optional Cloud Run job + Cloud Scheduler that runs `spannercg sync --ephemeral` for a list of repositories using `@google-cloud/spannercg`. The bundled schema copies are refreshed by `npm run build` and verified by unit tests, and the module ships with mock-provider `terraform test` suites. See [Deploy SpannerCG with Terraform](terraform/README.md).
 
