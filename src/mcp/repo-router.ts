@@ -130,6 +130,9 @@ const HANDLE_MAX_AGE_MS = 30 * 60_000;
 const HANDLE_IDLE_MS = Number(process.env.SPANNERCG_REPO_IDLE_MS ?? 30 * 60_000);
 const ceiling = Number(process.env.SPANNERCG_REPO_HANDLE_CEILING);
 const HANDLE_CEILING = Number.isInteger(ceiling) && ceiling > 0 ? ceiling : 64;
+// A segment repository is read from a copy in this process. Rows cost nothing here.
+const memory = Number(process.env.SPANNERCG_REPO_MEMORY_MB);
+const COPY_BUDGET = (memory > 0 ? memory : 1024) * 2 ** 20;
 // A registry read that never answers (unreachable endpoint) must NOT hang a
 // cross-repo tool call for the 120s Spanner RPC deadline — bound it so the
 // call fails fast into success-shaped outage guidance.
@@ -327,6 +330,7 @@ export class RepoRouter {
         if ((this.closed || h.retired) && !h.leases && h.cg) this.dispose(h);
       }
       held.clear();
+      this.trim();
     }
   }
 
@@ -366,6 +370,7 @@ export class RepoRouter {
       handle.graph.then(cg => {
         handle.cg = cg;
         if ((this.closed || handle.retired) && !handle.leases) this.dispose(handle);
+        this.trim(handle);
       }, () => this.handles.delete(handle));
     }
     h.lastUsed = now;
@@ -388,7 +393,7 @@ export class RepoRouter {
     );
     return this.deps?.openGraph
       ? this.deps.openGraph(cfg, displayRoot)
-      : (await import('../index')).CodeGraph.openAttachedFromConfig(cfg, displayRoot);
+      : (await import('../index')).CodeGraph.openAttachedFromConfig(cfg, displayRoot, { repoId, registry: reg });
   }
 
   async consumers(cg: CodeGraph, roots: { id: string; name: string; filePath: string }[]): Promise<string> {
@@ -415,6 +420,20 @@ export class RepoRouter {
         await store.close().catch(() => undefined);
       }
     }, alias), LIST_TIMEOUT_MS);
+  }
+
+  /** Close idle local copies, least recently used first, until the rest fit.
+   * One in use stays open, and so does one that its caller has just asked for. */
+  private trim(keep?: Handle): void {
+    const size = (h: Handle) => h.cg?.residentBytes ?? 0;
+    const copies = [...this.handles].filter(size).sort((a, b) => a.lastUsed - b.lastUsed);
+    let total = copies.reduce((sum, h) => sum + size(h), 0);
+    for (const h of copies) {
+      if (total <= COPY_BUDGET) return;
+      if (h === keep || h.leases) continue;
+      total -= size(h);
+      this.dispose(h);
+    }
   }
 
   private dispose(h: Handle): void {

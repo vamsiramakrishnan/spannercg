@@ -70,6 +70,9 @@ async function readManifest(store: SpannerStore, key: string, repoId: string, sh
   return m;
 }
 
+/** The registry names no segment root for this repository and database. */
+export class MissingSegmentRoot extends Error {}
+
 export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryConfig,
   expectedSha?: string, retried = false): Promise<{store: SpannerStore; m: Manifest; keys: Set<string>; root: string}> {
   if (!cfg.repoId) throw Error('A segment snapshot requires a repository ID');
@@ -77,9 +80,13 @@ export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryCo
   let catalog: RegistryStore | undefined;
   try {
     catalog = RegistryStore.open(registry, true);
-    const head = await catalog.getSegmentHead(cfg.repoId);
+    const head = await catalog.getSegmentHead(cfg.repoId).catch((e: Error) => {
+      // An absent catalog, or one older than segments, names no root either.
+      const code = rpcCode(e);
+      throw code === 3 || code === 5 ? Object.assign(new MissingSegmentRoot(e.message), { code }) : e;
+    });
     if (!head?.segment_root || !head.head_sha || head.graph_database !== cfg.database) {
-      throw Error('Missing committed segment root for this placement');
+      throw new MissingSegmentRoot('Missing committed segment root for this placement');
     }
     if (expectedSha !== undefined && head.head_sha !== expectedSha) throw Error('Unexpected published revision');
     const m = await readManifest(store, head.segment_root, cfg.repoId, head.head_sha);

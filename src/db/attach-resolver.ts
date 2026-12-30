@@ -281,8 +281,9 @@ export async function resolveAttachBackend(
 
   const block = envSpannerBackendConfig(env);
   if (block) {
-    const id = block.database.startsWith('shared:') ? env.SPANNERCG_REGISTRY_REPO_ID?.trim() ?? readCommittedRepoId(projectRoot) : null;
-    return { ok: true, source: 'env', cfg: scopeGraphConfig(block, id) };
+    const id = env.SPANNERCG_REGISTRY_REPO_ID?.trim() ?? readCommittedRepoId(projectRoot);
+    return { ok: true, source: 'env', ...(id ? { repoId: id } : {}),
+      cfg: scopeGraphConfig(block, block.database.startsWith('shared:') ? id : null) };
   }
 
   const repoId = attachRepoIdentity(projectRoot);
