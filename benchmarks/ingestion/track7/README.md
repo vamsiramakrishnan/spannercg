@@ -134,3 +134,53 @@ With `TRACK7_CONTROL` supplied, the existing JSON keys have the following meanin
 The two segment arms use the same encoding without hints. Only the TypeScript transition enables the compiler. Hono is a negative control for timing variation. All arms time the enclosing TypeScript resolver and count direct calls to the checker's `getSymbolAtLocation`. A symbol memo hit still incurred a checker call. Never add it to skipped checker calls. The inner timer excludes work outside the resolver, including creating the program and running invalidation.
 
 The separate audit drops only inherited IDs in a third run to measure marginal reuse. It compares sorted multisets of every resolver answer for the parent and tip, including misses. It uses clean physical checkouts with the previous resolver, preserves multiplicity and adds unchanged-owner calls back to the incremental tip. The same production indexer can share a bug across both paths, so this measures incremental parity.
+
+## Function and fragment replay
+
+From the prototype root with Node 24, the emulator directory and corpus prepared as above, run the following in a new shell. Both controls must point to the same build of the merged fork.
+
+```bash
+set -eu
+npm ci
+npm run build
+scratch=$(mktemp -d)
+export TRACK7_DEVELOP="$scratch/develop" RESULTS="$scratch/results"
+export TRACK7_CONTROL="$TRACK7_DEVELOP" FUNCTION_TRIAL=1
+git worktree add --detach "$TRACK7_DEVELOP" 2892608b15fededdd4e2e1875c900a64c134c6f8
+ln -s "$PWD/node_modules" "$TRACK7_DEVELOP/node_modules"
+(cd "$TRACK7_DEVELOP" && npm run build)
+cd benchmarks/ingestion/track7
+EMULATOR_PORT=9094 bash rounds.sh
+python3 analyze.py "$RESULTS" > "$RESULTS/summary.json"
+```
+
+The three rotating arms in this replay are `rows` (develop, default resolver), `segments` (develop, binding reuse, one-batch demand reader) and `demand` (same options plus `SPANNERCG_FUNCTIONS=1` and `SPANNERCG_FRAGMENTS=1`). The first Hono update changes no selected files. The second changes two. Only the TypeScript update runs the compiler. Its bypassed calls plus actual resolver invocations must equal the control's resolver invocations. The resolver timer excludes work before that entry point. The end-to-end timer includes it.
+
+The immutable inventory counts distinct digests per kind. `parts` reports new payloads and their base64 bytes, plus payloads retained inside edited files (`kept`, `keptBytes`). Different kinds can share a digest. Use `added` and `addedBytes` for deduplicated totals including the new manifest. These are stored payloads, excluding RPC framing, keys and registry rows. A smaller payload can still require more writes.
+
+The `read` totals count read batches, requested payloads and the corresponding bytes from snapshot open through query 100. The observer records only the requested digest lists in the timed path. Afterward the inventory check verifies the digest of each payload, rejects references outside the selected revision and sums base64 lengths including the root. Repeated requests count each time.
+
+### When a body can be skipped
+
+`SPANNERCG_FUNCTIONS=1` applies to an in-process transition between two sealed Git snapshots with explicit TypeScript resolution. The previous writer must have recorded the call outcomes. Each edited TypeScript module can change one top-level statement. The supported edits are inside a module-local function with an explicit void result or the final block arrow in a standalone call. Recheck the entire edited statement, including nested callbacks. The caller and coordinates always come from the current reference.
+
+1. Compare compiler options, ordered input files and the complete Git delta, including hidden files. Require unchanged source outside the block, unchanged top-level structure and no syntax diagnostics. Fall back on ambiguous constructs such as escaping assignments, dynamic imports and changed control flow. Both the old and new callback registration call are checked for assertion predicates and never returns.
+2. A separate extraction shortcut requires stable IDs, matching pre-resolution facts and a statement that contributes only calls. Re-extract the old and new statements in the parent file scope. Require the old records to agree before shifting the remaining source locations and splicing the replacement. Fall back for declarations, possible value shadows, framework extraction or missing facts. The in-memory cache holds up to eight serialized results of at most 2 MiB each.
+3. Revalidate the current declaration IDs and locations outside the statement before reusing an answer. Match the adjusted line, column, caller and name. A missing key restores the ordinary call walk for the file. At most 100,000 call outcomes are recorded per program. The compiler still parses edited files, and the writer reconstructs site rows and rechecks other reference kinds.
+
+### What a fragment contains
+
+`SPANNERCG_FRAGMENTS=1` selects a v2 manifest for an opt-in segment scope. Graph tuples, locations and source have independent content boundaries. The encoder stores line differences so inserting lines need not rewrite all later positions. A rolling hash chooses boundaries and the existing SHA-256 digest identifies each compressed payload. The manifest contains the complete ordered list of fragments and requires no ancestor lookup. The writer still serializes changed owners, verifies referenced digests, stages missing payloads and publishes a new fenced root. Unchanged bytes inside a changed fragment can be republished. A fresh adjacency reader requests node and edge tuples and edge sites. Full materialization verifies and reconstructs all tables and source.
+
+Use a fresh experimental scope with upgraded readers. The new reader understands v1 and v2. A v2 scope keeps its version when the switch is cleared, and old readers reject it. Roll back by routing to a separate verified v1 or row scope. The format can increase key counts, active snapshot size and manifest overhead. Existing limits, including the 4 MiB manifest bound, apply.
+
+### Verify binding outcomes separately
+
+With the same variables and working directory as the function replay, run
+
+```bash
+RESULTS="$scratch/bindings" BINDING_AUDIT=1 bash run.sh
+SPANNERCG_TS_REUSE=1 SPANNERCG_FUNCTIONS=1 SPANNERCG_FRAGMENTS=1 bash tests.sh
+```
+
+The audit records each reference before the reuse decision, including every negative result. It compares a warm writer, the same writer with function reuse disabled and clean physical builds at both revisions. It restores unchanged-file outcomes for the whole-tip comparison. A shared gap in the original compiler integration can survive this test.

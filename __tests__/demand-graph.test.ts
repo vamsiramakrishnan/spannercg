@@ -20,11 +20,12 @@ it('orders file IDs with supplementary characters in SQLite byte order', () => {
 });
 
 const local = /^127\.0\.0\.1:\d+$/.test(process.env.SPANNER_EMULATOR_HOST ?? '');
-it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only unchanged owners and pins lazy reads to the committed root', async () => {
+it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each([1,2,3])('v%s reuses only unchanged owners and pins lazy reads to the committed root', async version => {
+  const fragments = version >= 2 ? '1' : '0';
   const { CodeGraph, openDemandSnapshot, openSegmentSnapshot } = await import('../src');
   const cfg = { backend: 'cloud' as const, instance: process.env.SPANNERCG_SPANNER_TEST_INSTANCE!,
     gcpProjectId: process.env.SPANNERCG_SPANNER_TEST_PROJECT };
-  const id = Date.now().toString(36), repoId = 'org/demand';
+  const id = 'd' + version + Date.now().toString(36), repoId = 'org/demand';
   const graphCfg = { ...cfg, database: 'shared:pool-' + id, repoId };
   const regCfg = { ...cfg, database: 'catalog-' + id };
   const graph = await SpannerStore.create(graphCfg), registry = await RegistryStore.create(regCfg);
@@ -42,6 +43,9 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only un
   const open = (sha: string) => openDemandSnapshot(graphCfg, regCfg, sha);
   const full = () => openSegmentSnapshot(graphCfg, regCfg);
   try {
+    vi.stubEnv('SPANNERCG_FRAGMENTS', fragments);
+    vi.stubEnv('SPANNERCG_COLUMNS', version === 3 ? '1' : '0');
+    vi.stubEnv('SPANNERCG_BLOCK_CACHE', version === 3 ? '1' : '0');
     vi.stubEnv('SPANNERCG_SPANNER_BACKEND', cfg.backend);
     vi.stubEnv('SPANNERCG_SPANNER_INSTANCE', cfg.instance);
     vi.stubEnv('SPANNERCG_SPANNER_PROJECT', cfg.gcpProjectId);
@@ -73,11 +77,15 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only un
     const rootKey = (await registry.getSegmentHead(repoId))!.segment_root!;
     const packed = (await graph.readSegments([rootKey])).get(rootKey)!;
     const manifest = JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString());
+    expect(manifest.v).toBe(version);
     const client = manifest.files.find((f: {path: string}) => f.path === 'client.ts');
     const reads = vi.spyOn(SpannerStore.prototype, 'readSegments');
     expect(await Promise.all([old.getOutgoingEdges(caller), old.getOutgoingEdges(caller)])).toEqual([expected, expected]);
     expect(old.stats.loaded).toBe(1);
-    expect(reads.mock.calls).toEqual([[[client.graph, client.sites]]]);
+    const expectedKeys = fragments === '1'
+      ? [...client.graph.split('/').slice(0,2), client.sites.split('/')[1]]
+      : [client.graph, client.sites];
+    expect(reads.mock.calls).toEqual([[[...new Set(expectedKeys)]]]);
     const returned = await old.getOutgoingEdges(caller);
     returned[0]!.line = 777;
     expect(await old.getOutgoingEdges(caller)).toEqual(expected);
@@ -86,6 +94,14 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only un
     expect(await old.getIncomingEdges(target, ['calls'])).toEqual(original);
     expect(await old.getOutgoingEdges(caller, ['calls'], 'scip')).toEqual([]);
     expect(await old.getIncomingEdges('missing')).toEqual([]);
+    if (version === 3) {
+      const second = keep(await open(first));
+      expect(await second.getOutgoingEdges(caller)).toEqual(expected);
+      expect(second.stats.cached).toBe(1);
+      const isolated = keep(await openDemandSnapshot({...graphCfg}, regCfg, first));
+      expect(await isolated.getOutgoingEdges(caller)).toEqual(expected);
+      expect(isolated.stats.cached).toBe(0);
+    }
 
     const moved = commit('\n\n' + source);
     await writer.sync({git:{revision:moved}});
@@ -120,7 +136,8 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only un
     const key = (await registry.getSegmentHead(repoId))!.segment_root!;
     const payload = (await graph.readSegments([key])).get(key)!;
     const files = JSON.parse(inflateRawSync(Buffer.from(payload,'base64')).toString()).files;
-    const digest = files.find((f: {path: string}) => f.path === 'client.ts').sites;
+    const sites = files.find((f: {path: string}) => f.path === 'client.ts').sites;
+    const digest = fragments === '1' ? sites.split('/')[1] : sites;
     await graph['db'].table('pool_graph_segments').update({repo_id:repoId, digest, payload});
     const broken = keep(await open(third));
     await expect(broken.getOutgoingEdges(replacement)).rejects.toThrow(/digest|corrupt|integrity/i);

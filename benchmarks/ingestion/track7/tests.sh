@@ -20,4 +20,4 @@ cd "$root"
 export SPANNERCG_SPANNER_TEST_PROJECT=local-fleet SPANNERCG_SPANNER_TEST_INSTANCE=test
 unset SPANNERCG_BATCHWRITE_CONCURRENCY SPANNERCG_INCREMENTAL_RESOLUTION SPANNERCG_EXTRACTION_CACHE
 node_modules/.bin/vitest run --minWorkers=1 --maxWorkers=2 --testTimeout=60000 --hookTimeout=90000 \
-  __tests__/{binding-reuse,demand-graph,segment-codec,segment-publication,git-source,git-invalidation,invalidation,typescript-calls,extraction-facts,position-map,symbol-identity,push-manifest,publication,sync-rebinding,architecture-guards}.test.ts
+  __tests__/{edge-columns,function-targets,parallel-sync,function-restart,function-reuse,function-cuts,binding-reuse,demand-graph,segment-codec,segment-publication,git-source,git-invalidation,invalidation,typescript-calls,extraction-facts,position-map,symbol-identity,push-manifest,publication,sync-rebinding,architecture-guards}.test.ts

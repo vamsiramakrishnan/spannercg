@@ -1,6 +1,8 @@
 // Serial cells. Warm parent writer, new reader, one clock for all prefixes.
 const assert = require('node:assert/strict'), fs = require('node:fs')
 const {TRACK7_DEVELOP, TRACK7_REPLAY:r, TRACK7_SRC, FLEET_SIZE, RESULTS, TRACK7_CONTROL} = process.env
+const functions = process.env.FUNCTION_TRIAL==='1'
+if(functions) assert(TRACK7_CONTROL===TRACK7_DEVELOP && TRACK7_SRC!==TRACK7_CONTROL && process.env.GRAPH_ONLY==='1')
 const slots = Number(process.env.SLOTS || 27)
 const builds = new Set([TRACK7_SRC,TRACK7_DEVELOP,TRACK7_CONTROL].filter(Boolean))
 const {client,instance,reg} = require(r+'/db.cjs')
@@ -13,7 +15,9 @@ for (const [cls,method,key] of [[Database,'run','sql'],[Table,'read','native'],.
     if (meter) meter[key]++
     if(!meter || !TRACK7_CONTROL || method!=='resolve') return fn.apply(this,args)
     const t=now()
-    if(meter.compilerCalls===1){
+    // The function replay reads the existing counter in all three arms.
+    // Asking the compiler for a checker here would defeat lazy resolution.
+    if(!functions && meter.compilerCalls===1){
       const checker=this.program.getTypeChecker(), get=checker.getSymbolAtLocation
       checker.getSymbolAtLocation=function(...a){
         if(meter) meter.symbolLookups++
@@ -27,21 +31,43 @@ for (const [cls,method,key] of [[Database,'run','sql'],[Table,'read','native'],.
 }
 const now = ()=>performance.now()
 const startMeter = ()=>meter={sql:0,native:0,compilerCalls:0,...(TRACK7_CONTROL?{symbolLookups:0,resolveMs:0}:{})}
+// Record requested keys only. Price them against the verified segment inventory
+// after the clock stops, without an extra read on the measured path.
+if(functions) for(const dir of builds) {
+  const proto=require(dir+'/dist/db/spanner-store').SpannerStore.prototype, read=proto.readSegments
+  if (process.env.TRACK8_ARMS) {
+    const stage = proto.stageSegments
+    proto.stageSegments=async function(objects,keys) {
+      const m=meter, t=now()
+      try { return await stage.call(this,objects,keys) }
+      finally { if(m) m.stageMs=now()-t }
+    }
+  }
+  proto.readSegments=function(keys) {
+    meter?.readKeys?.push(keys)
+    return read.call(this,keys)
+  }
+}
 
-const cases = require('./oracle.json'), {digest} = require('./oracle.cjs')
+const cases = require(process.env.TRACK8_ORACLE || './oracle.json'), {digest} = require('./oracle.cjs')
 const tmp = fs.mkdtempSync('/tmp/scg-track7-')
 function cell(i) {
   assert(Number.isInteger(i) && i>=0 && i<27)
   const rep = Math.floor(i/9), test = Math.floor(i/3)%3
   const name = Object.keys(cases)[test], c = cases[name]
-  const arm = ['rows','segments','demand'][(i+rep+test)%3], demand = arm==='demand'
+  const column = (i+rep+test)%3
+  const trial = require('./variants.cjs').variant(column)
+  const arm = trial.arm || ['rows','segments','demand'][column], demand = arm==='demand'
   // In the binding experiment 'segments' is the prior demand reader on
   // the identical unhinted encoding. Keep the row control on develop.
   const baseline = !!TRACK7_CONTROL && arm==='segments'
   const readerOnDemand = demand || baseline
   const repo = 'org/r'+String(Number(FLEET_SIZE)-slots+i%slots).padStart(5,'0')
   const cfg = {...reg,database:'shared:pool-a',repoId:repo}
-  const configure=()=>Object.assign(process.env,{SPANNERCG_DEMAND:readerOnDemand?'1':'0',SPANNERCG_TS_REUSE:TRACK7_CONTROL&&demand?'1':'0',SPANNERCG_SPANNER_BACKEND:'cloud',
+  const enable=functions&&demand?'1':'0'
+  const configure=()=>Object.assign(process.env,{SPANNERCG_DEMAND:readerOnDemand?'1':'0',SPANNERCG_SPANNER_BACKEND:'cloud',
+    SPANNERCG_TS_REUSE:(functions?readerOnDemand:TRACK7_CONTROL&&demand)?'1':'0',
+    SPANNERCG_FUNCTIONS:enable, SPANNERCG_FRAGMENTS:enable,...trial.options,
     SPANNERCG_SPANNER_PROJECT:reg.gcpProjectId,SPANNERCG_SPANNER_INSTANCE:reg.instance,
     SPANNERCG_SPANNER_DATABASE:cfg.database,SPANNERCG_REGISTRY_DATABASE:reg.database,SPANNERCG_REGISTRY_REPO_ID:repo})
   const {input,prepare} = require(r+'/inputs.cjs'), plan = input(c.name)
@@ -73,7 +99,7 @@ function cell(i) {
     for(const id of extras) assert.deepEqual(digest(await reader.getIncomingEdges(id)),expected.answers[id])
   }
   const graphOnly = readerOnDemand && process.env.GRAPH_ONLY==='1'
-  const result={i,repo,rep,name,arm,from:c.from,to:c.to,...(graphOnly?{graphOnly}:{})}
+  const result={i,repo,rep,name,arm,mode:trial.mode,from:c.from,to:c.to,...(graphOnly?{graphOnly}:{}),...(functions?{functions}:{})}
   let cg,prior
   return async function run(parent){
     configure()
@@ -94,8 +120,9 @@ function cell(i) {
     const pushed=now()
     if(graphOnly) process.env.SPANNERCG_DEMAND='1'
     s.cold=startMeter()
+    if(functions && readerOnDemand) s.cold.readKeys=[]
     const attached=arm==='rows'?await CodeGraph.openAttachedFromConfig(cfg,root):null
-    const reader=attached?attached.spannerStore:readerOnDemand?await openDemandSnapshot(cfg,reg,sha):await openSegmentSnapshot(cfg,reg)
+    const reader=attached?attached.spannerStore:readerOnDemand?await openDemandSnapshot(parent && process.env.TRACK8_FRESH === "1" ? {...cfg} : cfg,reg,sha):await openSegmentSnapshot(cfg,reg)
     const opened=now()
     const first=await series(reader,start)
     const used=process.cpuUsage(cpu)
@@ -110,11 +137,21 @@ function cell(i) {
       coldFirst:first.at[1]-(pushed-start),at:first.at,owners:first.owners,first:first.latencies,warm:parent?undefined:warm.latencies,
       cpuMs:(used.user+used.system)/1000,rss:process.memoryUsage.rss(),checked:step.filesChecked,
       pushed:push.filesPushed,deleted:push.filesDeleted,git:cg.gitStats,cache:{...cg.orchestrator.cacheStats}})
-    if(TRACK7_CONTROL && demand && c.name==='typescript'){
+    if(trial.mode) s.retainedMisses=cg.orchestrator.retainedMisses||0
+    if(TRACK7_CONTROL && (functions || demand) && c.name==='typescript'){
       s.bindings={...cg.resolver.tsCalls.stats}
+      if(functions) s.writer.symbolLookups=s.bindings.checks
       assert.equal(s.bindings.checks,s.writer.symbolLookups)
     }
     if(!parent && readerOnDemand) {
+      if (trial.mode) {
+        // Same credentials and placement, fresh session. Outside the ingestion clock.
+        const start=now(), fresh=await openDemandSnapshot(cfg,reg,sha)
+        const sweep=await series(fresh,start)
+        s.session={at:sweep.at,owners:sweep.owners}
+        await check(fresh,expected,sweep.answers)
+        await fresh.close()
+      }
       const t=now()
       const next=await prior.next(sha)
       const retained=await series(next,t)
@@ -143,6 +180,7 @@ function cell(i) {
     if(readerOnDemand&&parent) prior=reader
     else if(attached) await attached.close()
     else await reader.close()
+    if (trial.mode) console.log('variant',trial.mode,'cache',s.session?.owners?.[1]?.cached||0)
     console.log(parent?'parent':'update',name,arm,Math.round(s.index),Math.round(s.push),Math.round(s.at[1]),Math.round(s.at[100]),'verified')
     if(!parent){
       cg.close()

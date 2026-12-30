@@ -34,14 +34,16 @@ async function generate() {
       for(const {target} of db.prepare('SELECT DISTINCT target FROM edges ORDER BY target').all()){
         answers[target]=digest(cg.queries.getIncomingEdges(target))
       }
-      return {answers,summary:summary(local(cg,root))}
+      const empty=process.env.TRACK8_HELD ? db.prepare('SELECT id FROM nodes ORDER BY id').all().map(n=>n.id).filter(id=>!answers[id]) : []
+      return {answers,empty,summary:summary(local(cg,root))}
     }finally{
       if(cg) cg.close()
       fs.rmSync(root,{recursive:true,force:true})
     }
   }
   const results={}
-  for(const [name,short] of [['hono','26084db'],['hono','1821a1c'],['typescript','fa38120']]){
+  const held = [['zod','a68a1ae'],['guava','957506d'],['kubernetes','61f9bbb']]
+  for(const [name,short] of process.env.TRACK8_HELD ? held : [['hono','26084db'],['hono','1821a1c'],['typescript','fa38120']]){
     const plan=input(name)
     assert.deepEqual(plan.revs,require(replay+'/revisions.json')[name])
     const index=plan.revs.findIndex(r=>r.startsWith(short))
@@ -49,7 +51,7 @@ async function generate() {
     const from=plan.revs[index-1],to=plan.revs[index]
     const a=await clean(plan,from), b=await clean(plan,to)
     const ids=Object.keys(b.answers).sort((x,y)=>b.answers[y][0]-b.answers[x][0] || Buffer.compare(Buffer.from(x),Buffer.from(y)))
-    const changed=id=>a.answers[id]?.[1]!==b.answers[id][1]
+    const changed=id=>a.answers[id]?.[1]!==b.answers[id]?.[1]
     // Seed the high-degree probe, mix changed and stable answers, then sample
     // the degree range uniformly. All timed targets have nonempty answers.
     const probes=new Set([ids[0],ids.find(changed),ids.find(id=>!changed(id)),ids.at(-1)])
@@ -57,6 +59,8 @@ async function generate() {
     const n=Math.min(100,ids.length)
     for(let j=0;j<n&&probes.size<n;j++)probes.add(ids[Math.floor(j*ids.length/n)])
     for(const id of ids)if(probes.size<n)probes.add(id)
+    for (const id of b.empty) if (probes.size < 100) probes.add(id)
+    if (process.env.TRACK8_HELD) while (probes.size < 100) probes.add('__missing_'+probes.size)
     const negative='__absent_probe__'
     const removed=Object.keys(a.answers).find(id=>!b.answers[id])
     const tested=[...probes,negative,...(removed?[removed]:[])]
@@ -66,4 +70,4 @@ async function generate() {
   }
   return results
 }
-if(require.main===module)generate().then(r=>fs.writeFileSync(path.join(__dirname,'oracle.json'),JSON.stringify(r)+'\n')).catch(e=>{console.error(e);process.exitCode=1})
+if(require.main===module)generate().then(r=>fs.writeFileSync(process.env.TRACK8_HELD || path.join(__dirname,'oracle.json'),JSON.stringify(r)+'\n')).catch(e=>{console.error(e);process.exitCode=1})

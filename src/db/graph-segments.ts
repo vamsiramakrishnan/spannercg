@@ -7,7 +7,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { deflateRaw, deflateRawSync, inflateRawSync } from 'node:zlib';
+import { promisify } from 'node:util';
 import type { GitSource } from '../git-source';
 import type { JobHandle } from '../registry/job-ledger';
 import { RegistryStore, type RegistryConfig } from '../registry/registry-store';
@@ -17,6 +18,7 @@ import type { QueryBuilder } from './queries';
 import type { SqliteDatabase } from './sqlite-adapter';
 import { SpannerStore, type SpannerStoreOptions } from './spanner-store';
 import { readBodies, stampMetadata, MAX_MANIFEST_PATHS, type PushResult } from './spanner-push';
+import { assemble, fragment } from './segment-fragments';
 import { hydrateSegments, segmentEncoder, type SegmentFile } from './segment-codec';
 import type { beginPushManifest } from './push-manifest';
 
@@ -27,16 +29,21 @@ const MAX_WIRE = 8 << 20;
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 type FileEntry = SegmentFile & { raw: number; wire: number };
 type Manifest = {
-  v: 1; repoId: string; sha: string; jobId: string; epoch: number;
+  v: 1 | 2 | 3; repoId: string; sha: string; jobId: string; epoch: number;
   metadata: Record<string, string>; files: FileEntry[];
 };
 
-export function unpack(objects: Map<string, string>, key: string, limit: number) {
-  const payload = objects.get(key);
-  if (!payload) throw Error('Missing graph segment');
-  if (digest(payload) !== key) throw Error('Graph segment digest mismatch');
-  const data = inflateRawSync(Buffer.from(payload, 'base64'), {maxOutputLength: limit});
-  return {value: JSON.parse(data.toString()), raw: data.length};
+export function unpack(objects: Map<string, string>, key: string, limit: number, direct = false) {
+  let raw = 0;
+  const value = assemble(key, id => {
+    const payload = objects.get(id);
+    if (!payload) throw Error('Missing graph segment');
+    if (digest(payload) !== id) throw Error('Graph segment digest mismatch');
+    const data = inflateRawSync(Buffer.from(payload, 'base64'), {maxOutputLength: limit - raw});
+    raw += data.length;
+    return data;
+  }, direct);
+  return {value, raw};
 }
 
 function references(files: FileEntry[]) {
@@ -45,16 +52,16 @@ function references(files: FileEntry[]) {
   for (const f of files) {
     if (!Number.isSafeInteger(f.raw) || f.raw <= 0 || !Number.isSafeInteger(f.wire) || f.wire <= 0 ||
         (raw += f.raw) > MAX_RAW || (wire += f.wire) > MAX_WIRE) throw Error('Graph snapshot exceeds segment budget');
-    keys.add(f.graph);
-    keys.add(f.sites);
-    if (f.body) keys.add(f.body);
+    for (const ref of [f.graph, f.sites, f.body]) {
+      if (ref !== undefined) for (const key of ref.split(/[/:]/)) keys.add(key);
+    }
   }
   return keys;
 }
 
 async function readManifest(store: SpannerStore, key: string, repoId: string, sha: string | null): Promise<Manifest> {
   const m: Manifest = unpack(await store.readSegments([key]), key, 4 << 20).value;
-  if (m.v !== 1 || m.repoId !== repoId || m.sha !== sha || m.metadata.indexed_commit_sha !== sha ||
+  if ((m.v !== 1 && m.v !== 2 && m.v !== 3) || m.repoId !== repoId || m.sha !== sha || m.metadata.indexed_commit_sha !== sha ||
       m.metadata.push_manifest_job !== m.jobId || m.metadata['writer_epoch:' + repoId] !== String(m.epoch) ||
       !Array.isArray(m.files) || m.files.length > MAX_MANIFEST_PATHS) throw Error('Invalid graph manifest');
   return m;
@@ -138,17 +145,25 @@ export async function prepareSegments(opts: {
   const bodies = new Map(storeSource ? readBodies(projectRoot, paths, local, git, MAX_RAW).map(b => [b.path, b.content]) : []);
   const objects = new Map<string, string>();
   let raw = 0, wire = 0;
-  const put = (value: unknown, max = MAX_RAW) => {
-    const bytes = Buffer.from(JSON.stringify(value));
-    if (bytes.length > max) throw Error('Graph manifest too large');
-    if ((raw += bytes.length) > MAX_RAW) throw Error('Graph segment expansion budget exceeded');
-    const payload = deflateRawSync(bytes, {level: 1}).toString('base64');
+  const pending: Buffer[] = [];
+  const storeBlock = (compressed: Buffer) => {
+    const payload = compressed.toString('base64');
     if ((wire += payload.length) > MAX_WIRE) throw Error('Graph segment wire budget exceeded');
     const key = digest(payload);
     objects.set(key, payload);
     return key;
   };
-  const encode = segmentEncoder(db, put);
+  const put = (bytes: Buffer, max = MAX_RAW) => {
+    if (bytes.length > max) throw Error('Graph manifest too large');
+    if ((raw += bytes.length) > MAX_RAW) throw Error('Graph segment expansion budget exceeded');
+    if (max === MAX_RAW && bytes.length >= 32768 && process.env.SPANNERCG_PARALLEL_ENCODE === '1')
+      return '@' + (pending.push(bytes) - 1);
+    return storeBlock(deflateRawSync(bytes, {level: 1}));
+  };
+  const v = prior?.v === 3 || process.env.SPANNERCG_COLUMNS === '1' ? 3
+    : prior?.v === 2 || process.env.SPANNERCG_FRAGMENTS === '1' ? 2 : 1;
+  const encode = segmentEncoder(db, (value, sites) => v >= 2
+    ? fragment(value, !!sites, put) : put(Buffer.from(JSON.stringify(value))));
   const metadata: Record<string, string> = {push_manifest_job: jobId, ['writer_epoch:' + repoId]: String(epoch)};
   let summary: string | undefined;
   await stampMetadata({setMetadata: async (k, v) => { metadata[k] = v; }}, queries, projectRoot,
@@ -164,14 +179,34 @@ export async function prepareSegments(opts: {
     const before = {raw, wire};
     return {...encode(path, bodies.get(path)), raw: raw - before.raw, wire: wire - before.wire};
   });
+  if (pending.length) {
+    // Compression runs on the native zlib pool. Resolve handles in input order
+    // so completion order cannot change the manifest or mutation order.
+    const compress = promisify(deflateRaw);
+    const digests: string[] = [];
+    for (let i = 0; i < pending.length; i += 4) {
+      const batch = await Promise.all(pending.slice(i,i+4).map(b => compress(b, {level:1})));
+      digests.push(...batch.map(storeBlock));
+    }
+    for (const f of files) if (changed.has(f.path)) {
+      const resolve = (key: string) => key.replace(/@(\d+)/g, (_, i) => {
+        const id = digests[Number(i)]!;
+        f.wire += objects.get(id)!.length;
+        return id;
+      });
+      f.graph = resolve(f.graph);
+      f.sites = resolve(f.sites);
+      if (f.body) f.body = resolve(f.body);
+    }
+  }
   const keys = references(files);
-  const manifest: Manifest = {v: 1, repoId, sha: git.sha, epoch, jobId, files, metadata};
+  const manifest: Manifest = {v, repoId, sha: git.sha, epoch, jobId, files, metadata};
   // Optional routing hints must never prevent a previously valid publication.
   if (files.some(f => f.endpointsV1) && Buffer.byteLength(JSON.stringify(manifest)) > (4 << 20)) {
     for (const f of files) delete f.endpointsV1;
   }
   raw = wire = 0;
-  const root = put(manifest, 4 << 20);
+  const root = put(Buffer.from(JSON.stringify(manifest)), 4 << 20);
   keys.add(root);
   const inserted = await store.stageSegments(objects, keys);
   const result: PushResult = {

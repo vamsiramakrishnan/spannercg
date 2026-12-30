@@ -63,7 +63,7 @@ function endpoints(edges: unknown[][]) {
   return bits.toString('base64');
 }
 
-export function segmentEncoder(db: SqliteDatabase, put: (data: unknown) => string) {
+export function segmentEncoder(db: SqliteDatabase, put: (data: unknown, sites?: boolean) => string) {
   const file = db.prepare(`SELECT path,content_hash contentHash,language,size,modified_at modifiedAt,
     indexed_at indexedAt,node_count nodeCount,errors,scip_doc_hash scipDocHash FROM files WHERE path=?`);
   const reads = tables.map(t => ({
@@ -79,7 +79,7 @@ export function segmentEncoder(db: SqliteDatabase, put: (data: unknown) => strin
       graph.push(rows.map(r => r.slice(0, split)));
       sites.push(rows.map(r => r.slice(split)));
     }
-    return { ...record, graph: put(graph), sites: put(sites),
+    return { ...record, graph: put(graph), sites: put(sites, true),
       endpointsV1: process.env.SPANNERCG_DEMAND === '1' ? endpoints(graph[1]!) : undefined,
       body: body === undefined ? undefined : put(checkedBody(body, record.contentHash)) };
   };

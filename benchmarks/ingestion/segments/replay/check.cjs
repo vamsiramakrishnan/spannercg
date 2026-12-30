@@ -141,31 +141,45 @@ async function segmented(graph,catalog,repo,sha,epoch,stats,reader){
   for(const digest of previous)assert(objects.has(digest),'old content vanished')
   const root=objects.get(r.segment_root)
   const manifest=JSON.parse(require('node:zlib').inflateRawSync(Buffer.from(root,'base64')))
-  assert.deepEqual([manifest.v,manifest.repoId,manifest.sha,manifest.jobId,manifest.epoch],[1,repo,sha,job.job_id,epoch])
+  const version=process.env.SPANNERCG_COLUMNS==='1'?3:process.env.SPANNERCG_FRAGMENTS==='1'?2:1
+  assert.deepEqual([manifest.v,manifest.repoId,manifest.sha,manifest.jobId,manifest.epoch],[version,repo,sha,job.job_id,epoch])
   const m=manifest.metadata
   assert.deepEqual([m.push_manifest_job,m.indexed_commit_sha,m['writer_epoch:'+repo],m.store_source],[job.job_id,sha,String(epoch),'1'])
   const active=new Set([r.segment_root])
+  const last=catalogues.get(repo)||new Map()
+  const surviving=manifest.files.filter(f=>last.has(f.path))
+  const moved=surviving.filter(f=>f.contentHash!==last.get(f.path).contentHash)
   const data={}
   for(const kind of ['graph','sites','body']){
-    const ids=new Set(manifest.files.map(f=>f[kind]))
+    const keys=f=>version>=2?f[kind].split(/[/:]/):[f[kind]]
+    const ids=new Set(manifest.files.flatMap(keys))
     const added=[...ids].filter(id=>!previous.has(id))
     for(const digest of ids){
       assert(objects.has(digest),'missing '+kind)
       active.add(digest)
     }
     data[kind]={active:ids.size,added:added.length,bytes:added.reduce((n,id)=>n+objects.get(id).length,0)}
+    if(process.env.FUNCTION_TRIAL==='1'){
+      // Count distinct retained payloads in edited files, excluding untouched neighbors.
+      const kept=[...new Set(moved.flatMap(keys))].filter(id=>previous.has(id))
+      data[kind].kept=kept.length
+      data[kind].keptBytes=kept.reduce((n,id)=>n+objects.get(id).length,0)
+    }
   }
   const added=[...objects.keys()].filter(id=>!previous.has(id))
   const bytes=ids=>[...ids].reduce((n,id)=>n+Buffer.byteLength(objects.get(id)),0)
+  if(stats.cold?.readKeys){
+    const batches=stats.cold.readKeys, ids=batches.flat()
+    assert(ids.includes(r.segment_root) && ids.every(id=>active.has(id)))
+    Object.assign(stats.cold,{batches:batches.length,payloads:ids.length,bytes:bytes(ids)})
+    delete stats.cold.readKeys
+  }
   assert.equal(added.length,stats.tables['pool_graph_segments.insertOrUpdate'])
   assert(!previous.has(r.segment_root))
   for(const id of added)assert(active.has(id),'unexpected orphan segment')
   stats.segments={root:r.segment_root,manifestBytes:root.length,data,added:added.length,addedBytes:bytes(added),
     active:active.size,activeBytes:bytes(active),retained:objects.size,retainedBytes:bytes(objects.keys())}
   inventory.set(repo,new Set(objects.keys()))
-  const last=catalogues.get(repo)||new Map()
-  const surviving=manifest.files.filter(f=>last.has(f.path))
-  const moved=surviving.filter(f=>f.contentHash!==last.get(f.path).contentHash)
   stats.sharing={owners:manifest.files.length,prior:surviving.length,contentChanges:moved.length,
     stableGraph:surviving.filter(f=>f.graph===last.get(f.path).graph).length,
     stableGraphWithContentChange:moved.filter(f=>f.graph===last.get(f.path).graph).length,

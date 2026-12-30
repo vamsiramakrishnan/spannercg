@@ -1,0 +1,64 @@
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 segments 428 strictly equal
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 demand 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 segments 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 demand 428 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 demand 1006 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 segments 1006 strictly equal
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 segments 428 strictly equal
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 demand 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 demand 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 segments 428 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 segments 1006 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 demand 1006 strictly equal
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 demand 428 strictly equal
+complete adjacency 79bd2775db214be949e258783caed80ac1e11d06 segments 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 segments 428 strictly equal
+complete adjacency ef4f663760e353fe3695bda08199e05bea5947c2 demand 428 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 segments 1006 strictly equal
+complete adjacency 0b5d008e7a17f2222e7b234689e064b4eca66ce9 demand 1006 strictly equal
+Populated scopes 50000
+update 26084db rows 91 140 278 2228 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 segments 428 strictly equal
+update 26084db segments 62 98 206 207 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 demand 428 strictly equal
+update 26084db demand 60 103 207 208 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 segments 428 strictly equal
+update 1821a1c segments 907 136 1087 1088 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 demand 428 strictly equal
+update 1821a1c demand 529 181 774 775 verified
+update 1821a1c rows 651 990 1698 3399 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a demand 1006 strictly equal
+update fa38120 demand 2644 332 3321 3389 verified
+update fa38120 rows 5341 1160 6558 9562 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a segments 1006 strictly equal
+update fa38120 segments 5444 226 5730 5732 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 segments 428 strictly equal
+update 26084db segments 72 98 214 215 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 demand 428 strictly equal
+update 26084db demand 61 167 305 307 verified
+update 26084db rows 87 110 246 2012 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 demand 428 strictly equal
+update 1821a1c demand 459 143 643 645 verified
+update 1821a1c rows 465 983 1506 3115 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 segments 428 strictly equal
+update 1821a1c segments 486 130 655 656 verified
+update fa38120 rows 5501 1014 6572 8924 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a segments 1006 strictly equal
+update fa38120 segments 4004 222 4284 4285 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a demand 1006 strictly equal
+update fa38120 demand 2362 224 2635 2636 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 demand 428 strictly equal
+update 26084db demand 113 161 321 323 verified
+update 26084db rows 86 112 242 2332 verified
+complete adjacency 26084dbd0522fbd3dcaba550b8f345254e504e74 segments 428 strictly equal
+update 26084db segments 67 101 219 221 verified
+update 1821a1c rows 791 667 1502 3542 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 segments 428 strictly equal
+update 1821a1c segments 396 124 562 563 verified
+complete adjacency 1821a1c1624d177dd2fc1e371dec00af0e2ded48 demand 428 strictly equal
+update 1821a1c demand 423 125 933 935 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a segments 1006 strictly equal
+update fa38120 segments 5373 231 5664 5665 verified
+complete adjacency fa381208a351c8293d38ea796aed80374e92b87a demand 1006 strictly equal
+update fa38120 demand 2194 241 2474 2474 verified
+update fa38120 rows 5421 595 6067 8504 verified

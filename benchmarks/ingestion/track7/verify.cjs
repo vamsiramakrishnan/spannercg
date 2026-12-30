@@ -39,7 +39,12 @@ async function main(){
   const segIds=(await rows(graph,'SELECT DISTINCT repo_id FROM pool_graph_segments'+scope)).map(x=>x.repo_id)
   assert.deepEqual(segIds,targetsStatus.filter(r=>r.segment_root).map(r=>r.repo_id))
   assert.deepEqual([...fileIds,...segIds].sort(),before?[]:targets)
-  if(!before) { assert.equal(fileIds.length,slots/3); assert.equal(segIds.length,slots*2/3) }
+  if(!before) {
+    const arms = process.env.TRACK8_ARMS?.split(',')
+    const count = arms && !arms.includes('rows') ? 0 : slots/3
+    assert.equal(fileIds.length,count)
+    assert.equal(segIds.length,slots-count)
+  }
   for(const r of targetsStatus){
     assert.equal(r.active_job_id,null)
     assert(before?r.head_sha===null && r.writer_epoch===1:r.head_sha && r.writer_epoch>1)

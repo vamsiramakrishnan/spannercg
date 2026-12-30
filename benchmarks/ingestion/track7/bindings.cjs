@@ -1,5 +1,6 @@
 /** Offline Track 7 binding oracle. No external or database service. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict')
+const functions=process.env.FUNCTION_TRIAL==='1'
 const sha=s=>require('node:crypto').createHash('sha256').update(s).digest('hex')
 for(const k of Object.keys(process.env))if(/^SPANNERCG_(SPANNER|REGISTRY)_/.test(k))delete process.env[k]
 Object.assign(process.env,{SPANNERCG_STABLE_IDS:'1',SPANNERCG_POSITION_MAPS:'1',SPANNERCG_TELEMETRY:'0',
@@ -23,12 +24,14 @@ function stats(rows) {
 }
 async function trial(clean,dropPrior=false){
   process.env.SPANNERCG_TS_REUSE=clean?'0':'1'
+  if(functions) process.env.SPANNERCG_FUNCTIONS=clean||dropPrior?'0':'1'
   const dir=(clean?CTRL:CANDIDATE)+'/dist', {CodeGraph}=require(dir),{GitSource}=require(dir+'/git-source')
   const {TypeScriptCalls}=require(dir+'/resolution/typescript')
-  const original=TypeScriptCalls.prototype.resolve
+  const method = TypeScriptCalls.prototype.call ? 'call' : 'resolve'
+  const original=TypeScriptCalls.prototype[method]
   let rows=[],cg
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'cg-binding-'))
-  TypeScriptCalls.prototype.resolve=function(ref){
+  TypeScriptCalls.prototype[method]=function(ref){
     const v=original.call(this,ref)
     rows.push([ref.filePath,ref.line,ref.column,ref.fromNodeId,ref.referenceName,ref.referenceKind,v?.targetNodeId??null,v?.resolvedBy??null,v?.confidence??null])
     return v
@@ -44,9 +47,9 @@ async function trial(clean,dropPrior=false){
       const options=clean?{typeScript:{...typeScript,source:new GitSource(root,{revision}).compilerSource()}}:{typeScript,git:{revision,paths:plan.patterns}}
       if(clean||stage==='before'){const report=await cg.indexAll(options);assert(report.success&&!report.filesErrored,JSON.stringify(report.errors))}
       else {
-        // Keep the warm syntax tree, compiler inputs and per-program caches.
-        // Only remove the inherited binding IDs for the ablation.
-        if(dropPrior) cg.resolver.tsCalls.bindings.clear()
+        // The function control keeps all develop caches. The older
+        // binding-only experiment drops just the inherited IDs.
+        if(dropPrior&&!functions) cg.resolver.tsCalls.bindings.clear()
         await cg.sync(options)
       }
       const name=(clean?'clean-':dropPrior?'isolated-':'warm-')+stage
@@ -62,17 +65,21 @@ async function trial(clean,dropPrior=false){
       if(clean){cg.close();cg=undefined;fs.rmSync(path.join(root,'.spannercg'),{recursive:true,force:true})}
     }
     return result
-  } finally {TypeScriptCalls.prototype.resolve=original;cg?.close();fs.rmSync(root,{recursive:true,force:true})}
+  } finally {TypeScriptCalls.prototype[method]=original;cg?.close();fs.rmSync(root,{recursive:true,force:true})}
 }
 async function main(){
   fs.mkdirSync(out,{recursive:true})
   const warm=await trial(false),clean=await trial(true)
+  if(functions) assert(warm.meter.skippedCalls>0,'no body reuse')
   const isolated=await trial(false,true)
   assert(stable(isolated.before)===stable(warm.before) && stable(isolated.after)===stable(warm.after))
-  assert.equal(isolated.meter.inherited,0)
+  if(functions) {
+    assert.equal(isolated.meter.skippedCalls,0)
+    assert(isolated.meter.inherited>0)
+  } else assert.equal(isolated.meter.inherited,0)
   const files=new Set(warm.after.map(r=>r[0]))
   const whole=[...warm.after,...warm.before.filter(r=>!files.has(r[0]))]
-  const checked={warm:warm.meter,withoutInheritance:isolated.meter,from:c.from,to:c.to,warmBefore:stats(warm.before),warmAfter:stats(warm.after),cleanBefore:stats(clean.before),cleanAfter:stats(clean.after),wholeAfter:stats(whole)}
+  const checked={warm:warm.meter,[functions?'withoutFunctions':'withoutInheritance']:isolated.meter,from:c.from,to:c.to,warmBefore:stats(warm.before),warmAfter:stats(warm.after),cleanBefore:stats(clean.before),cleanAfter:stats(clean.after),wholeAfter:stats(whole)}
   assert.equal(stable(warm.before)===stable(clean.before),true,'parent mismatch')
   assert.equal(stable(warm.after)===stable(clean.after.filter(r=>files.has(r[0]))),true,'changed-file mismatch')
   assert.equal(stable(whole)===stable(clean.after),true,'complete-revision mismatch')

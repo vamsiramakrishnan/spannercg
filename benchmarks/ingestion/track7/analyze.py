@@ -20,6 +20,9 @@ for i in range(27):
         assert len(after["targets"]) == width
         assert after["scopes"] == after["neighbors"]["repos"]["n"] + width
     record = json.loads((folder / f"{i}.json").read_text())
+    if i == 0:
+        functions = record.get("functions", False)
+    assert record.get("functions", False) == functions
     name, arm, rep = record["name"], record["arm"], record["rep"]
     assert rep == i//9
     final = after["targets"][i%width]
@@ -35,9 +38,10 @@ for i in range(27):
     assert len(case["probes"]) == 100 and (name, arm, rep) not in data
     if "symbolLookups" in s["writer"]:
         assert s["writer"]["symbolLookups"] <= s["writer"]["compilerCalls"]
-        if arm == "demand" and name == "fa38120":
+        if (functions or arm == "demand") and name == "fa38120":
             assert s["bindings"]["checks"] == s["writer"]["symbolLookups"]
-            assert s["bindings"]["inherited"] > 0
+            if arm == ("segments" if functions else "demand"):
+                assert s["bindings"]["inherited"] > 0
             assert record["parent"]["bindings"]["inherited"] == 0
     if arm == "demand" or (arm == "segments" and record.get("graphOnly")):
         batch = bool(record.get("graphOnly"))
@@ -48,6 +52,12 @@ for i in range(27):
     data[name, arm, rep] = s
 assert len(modes) == 1
 assert len(data)==27
+if functions:
+    for i in range(3):
+        for c in cases:
+            rows, control, trial = (data[c,a,i] for a in arms)
+            assert rows["writer"]["compilerCalls"] == control["writer"]["compilerCalls"]
+            assert trial["writer"]["compilerCalls"] + trial.get("bindings",{}).get("skippedCalls",0) == control["writer"]["compilerCalls"]
 
 def distribution(xs):
     xs = sorted(xs)
@@ -74,16 +84,26 @@ def report(arm, names):
     if "symbolLookups" in xs[0]["writer"]:
         for k in ("symbolLookups", "resolveMs"):
             out[k] = aggregate(lambda s:s["writer"][k])
-        if arm == "demand":
+        if arm == "demand" or functions:
+            counters = ["checks","inherited","lexical","symbol"]
+            if functions:
+                counters += ["skippedCalls","skippedMisses","skippedBodies"]
             out["bindings"] = {k:aggregate(lambda s:s.get("bindings",{}).get(k,0))
-                               for k in ("checks","inherited","lexical","symbol")}
+                               for k in counters}
     out["writerSql"] = aggregate(lambda s:s["writer"]["sql"])
     out["sql"] = aggregate(lambda s:s["cold"]["sql"])
     out["blobs"] = aggregate(lambda s:s["git"]["blobs"])
     if arm!="rows":
         out["manifestBytes"] = aggregate(lambda s:s["segments"]["manifestBytes"])
         out["addedBytes"] = aggregate(lambda s:s["segments"]["addedBytes"])
-    if arm=="demand":
+        if functions:
+            for k in ("added","activeBytes","retainedBytes"):
+                out[k] = aggregate(lambda s:s["segments"][k])
+            out["read"] = {k:aggregate(lambda s:s["cold"][k]) for k in ("batches","payloads","bytes")}
+            out["parts"] = {kind:{k:aggregate(lambda s:s["segments"]["data"][kind][k])
+                                  for k in ("active","added","bytes","kept","keptBytes")}
+                            for kind in ("graph","sites","body")}
+    if arm=="demand" or (functions and arm=="segments"):
         out["graphOnly"] = next(iter(modes))
         out["loadedByFive"] = aggregate(lambda s:s["owners"]["5"]["loaded"])
         out["loadedFirst"] = aggregate(lambda s:s["owners"]["1"]["loaded"])
