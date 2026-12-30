@@ -9,17 +9,19 @@
 import { createHash } from 'node:crypto';
 import { deflateRaw, deflateRawSync, inflateRawSync } from 'node:zlib';
 import { promisify } from 'node:util';
+import type { Edge, EdgeKind } from '../types';
+import { compareEdgesCanonical } from './driver';
 import type { GitSource } from '../git-source';
 import type { JobHandle } from '../registry/job-ledger';
 import { RegistryStore, type RegistryConfig } from '../registry/registry-store';
 import { prepareRegistryPush } from '../registry/registry-push';
 import { encodeStatusSummary } from '../registry/status-summary';
-import type { QueryBuilder } from './queries';
+import { rowToEdge, type QueryBuilder } from './queries';
 import type { SqliteDatabase } from './sqlite-adapter';
 import { SpannerStore, type SpannerStoreOptions } from './spanner-store';
 import { readBodies, stampMetadata, MAX_MANIFEST_PATHS, type PushResult } from './spanner-push';
+import { hydrateSegments, segmentEncoder, visitSegment, type SegmentFile } from './segment-codec';
 import { assemble, fragment } from './segment-fragments';
-import { hydrateSegments, segmentEncoder, type SegmentFile } from './segment-codec';
 import type { beginPushManifest } from './push-manifest';
 
 // A bounded, self-contained manifest. A reader never walks a parent chain.
@@ -79,7 +81,7 @@ export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryCo
     }
     if (expectedSha !== undefined && head.head_sha !== expectedSha) throw Error('Unexpected published revision');
     const m = await readManifest(store, head.segment_root, cfg.repoId, head.head_sha);
-    return {store, m, keys: references(m.files)};
+    return {store, m, keys: references(m.files), root: head.segment_root};
   } catch (e) {
     await store.close().catch(() => undefined);
     throw e;
@@ -98,11 +100,93 @@ export async function materializeSegments({store,m,keys}: Awaited<ReturnType<typ
   });
 }
 
-/** Pin the committed root once. All later reads use only immutable objects. */
-export async function openSegmentSnapshot(cfg: SpannerStoreOptions, registry: RegistryConfig) {
+/** Close eager readers on both success and failure. Lazy readers retain their pin. */
+async function withRoot<T>(cfg: SpannerStoreOptions, registry: RegistryConfig,
+  read: (pin: Awaited<ReturnType<typeof pinSegments>>) => Promise<T>) {
   const pin = await pinSegments(cfg, registry);
-  try { return await materializeSegments(pin); }
+  try { return await read(pin); }
   finally { await pin.store.close().catch(() => undefined); }
+}
+
+export function openSegmentSnapshot(cfg: SpannerStoreOptions, registry: RegistryConfig) {
+  return withRoot(cfg, registry, materializeSegments);
+}
+
+type Index = Map<string, Edge[]>;
+
+function projectEdges(objects: Map<string, string>, file: FileEntry) {
+  const graph = unpack(objects, file.graph, file.raw);
+  const sites = unpack(objects, file.sites, file.raw - graph.raw);
+  const incoming: Index = new Map(), outgoing: Index = new Map();
+  const identities = new Set<string>();
+  const add = (index: Index, id: string, edge: Edge) => {
+    if (!index.has(id)) index.set(id, []);
+    index.get(id)!.push(edge);
+  };
+  const nodes = visitSegment(graph.value, sites.value, (table, row, point) => {
+    if (table !== 1) return;
+    const [source, target, kind, metadata, provenance] = row;
+    const [line, col] = point;
+    if (typeof source !== 'string' || typeof target !== 'string' || typeof kind !== 'string' ||
+        !(metadata === null || typeof metadata === 'string') || !(provenance === null || typeof provenance === 'string') ||
+        !(line === null || typeof line === 'number') || !(col === null || typeof col === 'number')) {
+      throw Error('Malformed segment edge');
+    }
+    const key = JSON.stringify([source, target, kind, line ?? -1, col ?? -1]);
+    if (identities.has(key)) throw Error('Duplicate segment edge');
+    identities.add(key);
+    const edge = rowToEdge({source, target, kind, metadata, provenance, line, col});
+    add(incoming, target, edge);
+    add(outgoing, source, edge);
+  });
+  return {nodes, incoming, outgoing, raw: graph.raw + sites.raw};
+}
+
+/** Bind a cache to one placement. Each call pins a fresh head, even for the same SHA. */
+export function createSegmentEdgeReader(config: SpannerStoreOptions, catalog: RegistryConfig) {
+  const cfg = {...config}, registry = {...catalog};
+  type Owner = ReturnType<typeof projectEdges>;
+  let previous = new Map<string, Owner>();
+  return () => withRoot(cfg, registry, async ({store, m, root}) => {
+    // Eager readers still validate all graph and site tables, even with hints.
+    const prior = previous, keys = new Set<string>();
+    const entries = m.files.map(file => {
+      const key = JSON.stringify([file.path, file.graph, file.sites]);
+      if (!prior.has(key)) {
+        for (const ref of [file.graph, file.sites]) for (const id of ref.split(/[/:]/)) keys.add(id);
+      }
+      return {file, key};
+    });
+    const objects = keys.size ? await store.readSegments([...keys]) : new Map<string, string>();
+    const next = new Map<string, Owner>(), nodes = new Set<string>(), paths = new Set<string>();
+    for (const {file, key} of entries) {
+      if (paths.has(file.path)) throw Error('Duplicate segment owner');
+      paths.add(file.path);
+      const part = prior.get(key) ?? projectEdges(objects, file);
+      if (part.raw > file.raw) throw Error('Invalid graph expansion budget');
+      for (const id of part.nodes) {
+        if (nodes.has(id)) throw Error('Duplicate segment node');
+        nodes.add(id);
+      }
+      next.set(key, part);
+    }
+    const owners = [...next.values()];
+    for (const part of owners) {
+      for (const target of part.incoming.keys()) if (!nodes.has(target)) throw Error('Dangling segment edge');
+    }
+    previous = next;
+    function edges(by: 'incoming' | 'outgoing', id: string, kinds?: EdgeKind[], provenance?: string) {
+      const hits = owners.flatMap(owner => owner[by].get(id) ?? []);
+      return hits.filter(e => (!kinds?.length || kinds.includes(e.kind)) && (!provenance || e.provenance === provenance))
+        .sort((a,b) => compareEdgesCanonical(a, b, by === 'incoming' ? 'source' : 'target'))
+        .map(e => e.metadata ? {...e, metadata: structuredClone(e.metadata)} : {...e});
+    }
+    return {
+      sha: m.sha, root,
+      getIncomingEdges: async (id: string, kinds?: EdgeKind[]) => edges('incoming', id, kinds),
+      getOutgoingEdges: async (id: string, kinds?: EdgeKind[], provenance?: string) => edges('outgoing', id, kinds, provenance),
+    };
+  });
 }
 
 export async function prepareSegments(opts: {

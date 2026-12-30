@@ -78,6 +78,15 @@ Each fresh session still reads the selected payloads under its own credentials a
 their digests. The least-recently-used cache holds at most 128 owners and charges up to 8 MiB
 of raw file bytes. Actual heap usage can exceed this accounting limit.
 
+### Existing reader contracts
+
+`openSegmentSnapshot` retains batched SQLite hydration and the final foreign-key check.
+`createSegmentEdgeReader` still reads every uncached graph and site table eagerly,
+checks cross-file targets and returns a detached result. Neither eager path needs the
+new block cache. Both release the store after reading. The separate demand API checks
+only the owners it visits. Always await `close()` on each demand snapshot, including
+any successor created by `next()`. Use a full read for whole-graph validation.
+
 ## Independent work and deterministic assembly
 
 - `SPANNERCG_PARALLEL=1` permits incremental parsing for multiple immutable Git files when
@@ -92,7 +101,7 @@ of raw file bytes. Actual heap usage can exceed this accounting limit.
 ## Review gates
 
 Exercise `segment-codec`, `segment-publication`, `edge-columns`, `demand-graph` and
-`parallel-sync` tests. Include the local emulator for takeover, retry, missing or corrupt
+`parallel-sync` tests. The existing `segment-edges` suite covers eager reads. Include the local emulator for takeover, retry, missing or corrupt
 objects, sibling isolation and pinned readers. Compare clean builds and full adjacency lists.
 
 The 256 KiB target had the lowest publication time in a single TypeScript size sweep.

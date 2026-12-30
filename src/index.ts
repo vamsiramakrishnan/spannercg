@@ -185,7 +185,7 @@ function checkIdentity(queries: QueryBuilder, initialize = false): void {
   queries.setMetadata('symbol_identity', target);
 }
 
-export { openSegmentSnapshot } from './db/graph-segments';
+export { createSegmentEdgeReader, openSegmentSnapshot } from './db/graph-segments';
 export { openDemandSnapshot } from './db/demand-graph';
 
 /**

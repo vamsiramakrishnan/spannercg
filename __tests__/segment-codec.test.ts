@@ -137,3 +137,16 @@ it.each([64,256,1024])('reassembles deterministic %i KiB target blocks with no n
   vi.stubEnv('SPANNERCG_BLOCK_KIB','typo');
   expect(encode).toThrow(/block size/);
 });
+
+it('keeps retry order and checks dangling targets beyond a full batch', () => {
+  const { db, encode, get, b } = fixture();
+  const insert = db.prepare("INSERT INTO unresolved_refs(from_node_id,reference_name,reference_kind,line,col,file_path) VALUES ('a',?,'call',1,2,'a.ts')");
+  for (let i = 0; i < 257; i++) insert.run('symbol' + i);
+  const a = encode('a.ts');
+  const snap = hydrateSegments([a, b], {}, get);
+  close.push(snap);
+  const sql = 'SELECT * FROM unresolved_refs ORDER BY id';
+  expect(snap.db.prepare(sql).all()).toEqual(db.prepare(sql).all());
+  expect(snap.db.pragma('foreign_keys', {simple: true})).toBe(1);
+  expect(() => hydrateSegments([a], {}, get)).toThrow(/FOREIGN KEY/);
+});
