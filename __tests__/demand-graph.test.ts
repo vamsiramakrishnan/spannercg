@@ -10,6 +10,14 @@ import { inflateRawSync } from 'node:zlib';
 import { expect, it, vi } from 'vitest';
 import { SpannerStore } from '../src/db/spanner-store';
 import { RegistryStore } from '../src/registry/registry-store';
+import { compareEdgesCanonical } from '../src/db/driver';
+
+it('orders file IDs with supplementary characters in SQLite byte order', () => {
+  const ids = ['file:\u{10000}.ts', 'file:\uF900.ts', 'file:a.ts'];
+  const edges = ids.map(source => ({source, target:'service', kind:'calls'}));
+  edges.sort((a,b) => compareEdgesCanonical(a,b,'source'));
+  expect(edges.map(e => e.source)).toEqual([ids[2], ids[1], ids[0]]);
+});
 
 const local = /^127\.0\.0\.1:\d+$/.test(process.env.SPANNER_EMULATOR_HOST ?? '');
 it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE)('reuses only unchanged owners and pins lazy reads to the committed root', async () => {
