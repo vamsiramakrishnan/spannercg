@@ -223,7 +223,8 @@ export class CodeGraph {
   private readonly attachMode: boolean;
   private spannerStore: SpannerStore | null = null;
   private writerPlacement?: string;
-  private writerRegistry?: { placement: string; store: import('./registry/registry-store').RegistryStore };
+  private writerRegistry?: { placement: string; store: import('./registry/registry-store').RegistryStore;
+    segments?: import('./db/graph-segments').SegmentState };
   /** Registry lookups for an attached graph use the same published snapshot. */
   get readBounds() { return this.spannerStore?.readBounds; }
   /** Attach mode only: whether the §7 memory mirror is serving reads. */
@@ -2512,10 +2513,12 @@ export class CodeGraph {
     // Run-level SCIP guard: if the remote graph carries compiler-verified
     // coverage and THIS run did not supply `--scip`, refuse unless
     // `--no-scip-guard` acknowledges the downgrade for this run.
-    await assertScipRunPolicy(this.spannerStore, {
+    const store = this.spannerStore;
+    const guardScip = () => assertScipRunPolicy(store, {
       scipSupplied: carriedScip,
       acknowledged: opts?.noScip,
     });
+    if (!opts?.segments) await guardScip();
     const regCfg = resolveRegistryTarget(this.projectRoot);
     if (opts?.segments && (!regCfg || !this.snapshot || carriedScip)) {
       throw Error('Segment publication requires a registry-backed Git snapshot without SCIP');
@@ -2569,7 +2572,10 @@ export class CodeGraph {
     let stage = 'CLAIM';
     try {
       const tEnsure = Date.now();
-      const registered = await regStore.getRepo(regCfg.repoId);
+      const head = opts?.segments ? await regStore.getSegmentWriterHead(regCfg.repoId) : undefined;
+      // A committed root excludes row writers, and with them compiler rows.
+      if (opts?.segments && !head?.segment_root) await guardScip();
+      const registered = head ?? await regStore.getRepo(regCfg.repoId);
       if (!registered) await regStore.ensureRepo(regCfg.repoId, { graphDatabase: cfg.database });
       else if (registered.graph_database !== cfg.database) {
         throw new Error('Repository placement changed. Reopen the project before pushing.');
@@ -2584,7 +2590,7 @@ export class CodeGraph {
       // history) → proceed: the guard is a footgun-catch, not a gate.
       const priorSha = registered ? registered.head_sha : await regStore.getRepoHeadSha(regCfg.repoId);
       let checkpointSha = priorSha;
-      if (priorSha && targetSha && priorSha !== targetSha) {
+      if (priorSha && targetSha && priorSha !== targetSha && !this.snapshot?.descendsFrom(priorSha)) {
         const { execFileSync } = await import('child_process');
         try {
           execFileSync('git', ['merge-base', '--is-ancestor', priorSha, targetSha], {
@@ -2615,6 +2621,31 @@ export class CodeGraph {
         git: !!this.snapshot, jobId, epoch, targetSha, priorJob, priorSha,
       });
       const epoch = Number(registered?.writer_epoch) + 1;
+      const publishSegments = async (job: import('./registry/job-ledger').JobHandle, live?: () => void) => {
+        stage = 'PUSH_GRAPH';
+        const writer = this.writerRegistry!;
+        const { prepareSegments } = await import('./db/graph-segments');
+        const next = await prepareSegments({
+          handle: job, registry: regStore, database: cfg.database, store,
+          db: raw, queries: this.queries, git: this.snapshot!, projectRoot: this.projectRoot,
+          storeSource: !!storeSource, priorSha, checkpointSha, journal, known: writer.segments,
+        });
+        stage = 'PUSH_REGISTRY';
+        await testSeam('before-commit', this.projectRoot);
+        live?.();
+        if (!await ledger.commitPoint(job, {targetSha, artifactCarried: false,
+          receipts: next.plan.receipts, summary: next.summary, segmentRoot: next.root})) {
+          throw Error('fenced before segment commit');
+        }
+        hb?.stop();
+        next.commit();
+        writer.segments = next.state;
+        next.result.registry = next.plan.result();
+        return next.result;
+      };
+      // Nothing below needs a lease. The commit validates the head read above.
+      const job = targetSha && head?.graph_database === cfg.database ? ledger.continueSegments(head, jobId) : undefined;
+      if (job) return await publishSegments(job);
       const expectedJob = !opts?.segments && this.snapshot && checkpointSha && registered && !registered.active_job_id
         ? checkpointJob(raw) : null;
       const early = expectedJob ? journal(epoch, expectedJob, checkpointSha) : undefined;
@@ -2651,26 +2682,9 @@ export class CodeGraph {
       }
       handle = claim.handle;
       if (opts?.segments) {
-        stage = 'PUSH_GRAPH';
-        hb = new HeartbeatRunner(ledger, handle);
-        hb.start();
-        const { prepareSegments } = await import('./db/graph-segments');
-        const next = await prepareSegments({
-          handle, registry: regStore, database: cfg.database, store: this.spannerStore,
-          db: raw, queries: this.queries, git: this.snapshot!, projectRoot: this.projectRoot,
-          storeSource: !!storeSource, priorSha, checkpointSha, journal,
-        });
-        stage = 'PUSH_REGISTRY';
-        await testSeam('before-commit', this.projectRoot);
-        hb.assertLive();
-        if (!await ledger.commitPoint(handle, {targetSha, artifactCarried: false,
-          receipts: next.plan.receipts, summary: next.summary, segmentRoot: next.root})) {
-          throw Error('fenced before segment commit');
-        }
-        hb.stop();
-        next.commit();
-        next.result.registry = next.plan.result();
-        return next.result;
+        const lease = hb = new HeartbeatRunner(ledger, handle);
+        lease.start();
+        return await publishSegments(handle, () => lease.assertLive());
       }
       if (claim.adopted && preview?.paths) throw new Error('Ambiguous plan claim. Retry the push to reconcile.');
       let myEpoch = handle.epoch;

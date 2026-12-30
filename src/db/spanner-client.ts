@@ -38,6 +38,9 @@
  *      (`recordOmniRpcError`).
  */
 
+import { createHash, randomUUID } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { CodeGraphPackageVersion } from '../mcp/version';
 import {
   parseOmniEndpoint,
@@ -66,6 +69,8 @@ export interface SpannerMutationGroup {
 
 export interface SpannerRwTransaction {
   run(query: { sql: string; params?: Record<string, unknown>; json?: boolean }): Promise<[Array<Record<string, unknown>>]>;
+  /** Locking primary-key read. Missing keys are absent from the result. */
+  read(table: string, query: { keys: Array<Array<string>>; columns: string[]; json: true }): Promise<[Array<Record<string, unknown>>]>;
   insert(table: string, rows: Record<string, unknown> | Array<Record<string, unknown>>): void;
   update(table: string, rows: Record<string, unknown> | Array<Record<string, unknown>>): void;
   upsert(table: string, rows: Record<string, unknown> | Array<Record<string, unknown>>): void;
@@ -718,3 +723,107 @@ export function loadSpannerClient(
   return createSpannerClient(profile, { mod });
 }
 
+
+type ReadQuery = Parameters<ReturnType<SpannerDatabase['table']>['read']>[0];
+type SingleUse = { read(table: string, query: ReadQuery): Promise<[unknown[]]>; end(): void };
+type SessionSource = {
+  isMultiplexedEnabled?(): boolean;
+  getSession?(done: (err: Error | null, session?: { snapshot?(bounds?: ReadBounds): SingleUse }) => void): void;
+};
+
+/** One strong or bounded read in one round trip. The SDK's own table.read()
+ * begins a read-only transaction first. Its runStream() does not, and this
+ * takes the same path for keys. Any other SDK shape uses the public method. */
+export async function readTable(db: SpannerDatabase, table: string, query: ReadQuery, bounds?: ReadBounds): Promise<unknown[]> {
+  const source = (db as { sessionFactory_?: SessionSource }).sessionFactory_;
+  // Pooled sessions would also need to be released, retried and discarded.
+  if (source?.getSession && source.isMultiplexedEnabled?.()) {
+    const session = await new Promise<{ snapshot?(bounds?: ReadBounds): SingleUse } | undefined>((resolve, reject) =>
+      source.getSession!((err, value) => err ? reject(err) : resolve(value)));
+    if (session?.snapshot) {
+      const snapshot = session.snapshot(bounds);
+      try { return (await snapshot.read(table, query))[0]; }
+      finally { snapshot.end(); }
+    }
+  }
+  return (await db.table(table).read(query, bounds))[0];
+}
+
+type Shared = { client: SpannerClient; databases: Map<string, SpannerDatabase>; users: number; timer?: NodeJS.Timeout };
+const pools = new WeakMap<SpannerModule, Map<string, Shared>>();
+export const TRANSPORT_IDLE_MS = 30_000;
+
+export interface Transport {
+  client: SpannerClient;
+  db: SpannerDatabase;
+  /** An earlier borrower opened it, so its session may have expired since. */
+  reused: boolean;
+  release(broken?: boolean): Promise<void>;
+}
+
+/** The credentials file that google-auth-library would load, in its own order of
+ * preference. Empty variables count as unset. The file can change under a running process. */
+function defaultCredentials(): string | null {
+  const { GOOGLE_APPLICATION_CREDENTIALS, google_application_credentials, CLOUDSDK_CONFIG, APPDATA, HOME } = process.env;
+  const dir = CLOUDSDK_CONFIG || (process.platform === 'win32' ? APPDATA && path.join(APPDATA, 'gcloud') : HOME && path.join(HOME, '.config', 'gcloud'));
+  const file = GOOGLE_APPLICATION_CREDENTIALS || google_application_credentials || (dir && path.join(dir, 'application_default_credentials.json'));
+  if (!file) return null;
+  try { return fs.readFileSync(file, 'utf8'); }
+  catch { return null; }
+}
+
+/** Whether a credentials file alone settles the identity. Federated and
+ * impersonated accounts take theirs from sources that can change separately. */
+function fixedIdentity(credentials: string): boolean {
+  try { return ['authorized_user', 'service_account'].includes(JSON.parse(credentials).type); }
+  catch { return false; }
+}
+
+/** The gRPC status of a failure, as thrown by the SDK or by a store. */
+export function rpcCode(err: unknown): number | undefined {
+  const e = err as { grpcCode?: unknown; code?: unknown } | undefined;
+  const code = e?.grpcCode ?? e?.code;
+  return typeof code === 'number' ? code : undefined;
+}
+
+/** Share connections, never results, among short-lived readers. Every read is
+ * still authorized and evaluated by the server. An idle connection neither
+ * outlives TRANSPORT_IDLE_MS nor keeps the process running. */
+export function borrowTransport(profile: SpannerConnectionProfile, database: string, mod: SpannerModule): Transport {
+  // A new client would take its endpoint and identity from the environment and
+  // from a credentials file. Any change to either selects a new connection.
+  const credentials = defaultCredentials(), shareable = credentials === null || fixedIdentity(credentials);
+  const key = shareable
+    ? createHash('sha256').update(JSON.stringify([profile, Object.entries(process.env).sort(), credentials])).digest('hex')
+    : randomUUID();
+  let transports = pools.get(mod);
+  if (!transports) pools.set(mod, transports = new Map());
+  const pool = transports;
+  let entry = transports.get(key);
+  if (!entry) transports.set(key, entry = { client: createSpannerClient(profile, { mod }), databases: new Map(), users: 0 });
+  const shared = entry;
+  clearTimeout(shared.timer);
+  shared.users++;
+  const reused = shared.databases.has(database);
+  if (!reused) shared.databases.set(database, shared.client.instance(profile.instance).database(database));
+  const close = async () => {
+    if (pool.get(key) === shared) pool.delete(key);
+    if (shared.users) return; // the last borrower closes an evicted client
+    await Promise.all([...shared.databases.values()].map(db => db.close()));
+    shared.client.close();
+  };
+  let released = false;
+  return {
+    client: shared.client, db: shared.databases.get(database)!, reused,
+    async release(broken = false) {
+      if (released) return;
+      released = true;
+      shared.users--;
+      if (broken || !shareable || pool.get(key) !== shared) return close();
+      if (!shared.users) {
+        shared.timer = setTimeout(() => { void close().catch(() => undefined); }, TRANSPORT_IDLE_MS);
+        shared.timer.unref();
+      }
+    },
+  };
+}

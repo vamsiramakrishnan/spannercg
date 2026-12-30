@@ -52,51 +52,96 @@ function safe(ts: Compiler, program: TS.Program, stmt: TS.Statement) {
 // A module-private function with a fixed void return, or a callback in a
 // discarded call. Recheck the entire enclosing statement, since
 // overloads, inference and local control flow can affect sibling calls in it.
-function cut(ts: Compiler, before: TS.SourceFile, after: TS.SourceFile): Cut | undefined {
-  if (!ts.isExternalModule(before) || !ts.isExternalModule(after) || before.isDeclarationFile ||
-      before.statements.length !== after.statements.length ||
+function body(ts: Compiler, s: TS.Statement) {
+  if (ts.isFunctionDeclaration(s) && !s.modifiers?.length && !s.asteriskToken &&
+      s.type?.kind === ts.SyntaxKind.VoidKeyword) return s.body;
+  if (!ts.isExpressionStatement(s) || !ts.isCallExpression(s.expression) ||
+      !ts.isIdentifier(s.expression.expression)) return;
+  const last = s.expression.arguments.at(-1);
+  return last && ts.isArrowFunction(last) && ts.isBlock(last.body) ? last.body : undefined;
+}
+
+function effects(ts: Compiler, block: TS.Block) {
+  // A closure writing captured state can change narrowing in another
+  // closure. Dynamic loading can bring new ambient declarations into scope.
+  const escapes = (n: TS.Node): boolean =>
+    ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      n.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
+    ts.isPostfixUnaryExpression(n) || ts.isPrefixUnaryExpression(n) &&
+      (n.operator === ts.SyntaxKind.PlusPlusToken || n.operator === ts.SyntaxKind.MinusMinusToken) ||
+    ts.isDeleteExpression(n) || ts.isWithStatement(n) || ts.isModuleDeclaration(n) ||
+    ts.isForInStatement(n) || ts.isForOfStatement(n) || n.kind === ts.SyntaxKind.ImportKeyword ||
+    ts.isIdentifier(n) && (n.text === 'eval' || n.text === 'require') ||
+    !!ts.forEachChild(n,escapes);
+  // Changing a callback return can select an assertion overload on
+  // the outer call, narrowing variables in a later closure.
+  const changesResult = (n: TS.Node): boolean => !ts.isFunctionLike(n) &&
+    (ts.isReturnStatement(n) || ts.isThrowStatement(n) || !!ts.forEachChild(n,changesResult));
+  return escapes(block) || changesResult(block);
+}
+
+/** The first UTF-16 offset at which two texts differ. */
+export function firstDifference(a: string, b: string): number {
+  const limit = Math.min(a.length, b.length);
+  let at = 0;
+  // Compare flat slices natively. Only the last one needs a scan.
+  for (let size = 1 << 16; size >= 64; size >>= 4) {
+    while (at + size <= limit && a.slice(at,at+size) === b.slice(at,at+size)) at += size;
+  }
+  while (at < limit && a.charCodeAt(at) === b.charCodeAt(at)) at++;
+  return at;
+}
+
+/** What a later comparison needs from an old tree. An incremental parse moves
+ * the old nodes into the new tree, so nothing may read them afterwards. The
+ * file is kept for its text and line map only. */
+export type Before = {
+  file: TS.SourceFile;
+  module: boolean;
+  statements: {kind: TS.SyntaxKind; pos: number; end: number; start: number; body?: [start: number, end: number]}[];
+  /** The one statement which can hold the edit, if its old side permits a cut. */
+  index?: number;
+  safe?: boolean;
+};
+
+export function before(ts: Compiler, file: TS.SourceFile, after: string, program?: TS.Program): Before {
+  const at = firstDifference(file.text, after);
+  const result: Before = {file, module: ts.isExternalModule(file) && !file.isDeclarationFile,
+    statements: file.statements.map(s => {
+      const b = body(ts,s);
+      return {kind: s.kind, pos: s.pos, end: s.end, start: s.getStart(file), body: b && [b.getStart(file),b.end]};
+    })};
+  // Both bodies are balanced blocks, so they first differ before the old end.
+  const index = result.statements.findIndex(s => s.pos <= at && at < s.end);
+  const statement = file.statements[index], block = statement && body(ts,statement);
+  if (!result.module || !block || effects(ts,block) || program?.getSyntacticDiagnostics(file).length) return result;
+  return {...result, index, safe: program && safe(ts,program,statement)};
+}
+
+function cut(ts: Compiler, old: Before, after: TS.SourceFile): Cut | undefined {
+  const before = old.file;
+  if (!old.module || !ts.isExternalModule(after) ||
+      old.statements.length !== after.statements.length ||
       /\r(?!\n)|[\u2028\u2029]/.test(before.text) || /\r(?!\n)|[\u2028\u2029]/.test(after.text)) return;
-  const body = (s: TS.Statement) => {
-    if (ts.isFunctionDeclaration(s) && !s.modifiers?.length && !s.asteriskToken &&
-        s.type?.kind === ts.SyntaxKind.VoidKeyword) return s.body;
-    if (!ts.isExpressionStatement(s) || !ts.isCallExpression(s.expression) ||
-        !ts.isIdentifier(s.expression.expression)) return;
-    const last = s.expression.arguments.at(-1);
-    return last && ts.isArrowFunction(last) && ts.isBlock(last.body) ? last.body : undefined;
-  };
   let changed: Cut | undefined, bodies = 0;
-  for (let i=0; i<before.statements.length; i++) {
-    const a = before.statements[i]!, b = after.statements[i]!;
+  for (let i=0; i<old.statements.length; i++) {
+    const a = old.statements[i]!, b = after.statements[i]!;
     if (a.kind !== b.kind || ts.isModuleDeclaration(b) || ts.isExportAssignment(b) ||
         (ts.canHaveModifiers(b) && ts.getModifiers(b)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword))) return;
-    if (a.getFullText(before) === b.getFullText(after)) {
-      if (body(b) || (ts.isFunctionDeclaration(b) && b.body)) bodies++;
+    if (before.text.slice(a.pos,a.end) === b.getFullText(after)) {
+      if (body(ts,b) || (ts.isFunctionDeclaration(b) && b.body)) bodies++;
       continue;
     }
-    const x = body(a), y = body(b);
-    if (changed || !x || !y || before.text.slice(0,x.getStart(before)) !== after.text.slice(0,y.getStart(after)) ||
-        before.text.slice(x.end) !== after.text.slice(y.end)) return;
+    const x = a.body, y = body(ts,b);
+    if (changed || i !== old.index || !x || !y ||
+        before.text.slice(0,x[0]) !== after.text.slice(0,y.getStart(after)) ||
+        before.text.slice(x[1]) !== after.text.slice(y.end)) return;
     const line = (s: TS.SourceFile, pos: number) => s.getLineAndCharacterOfPosition(pos).line + 1;
-    const ownLines = (s: TS.SourceFile, st: TS.Statement) =>
-      !s.text.slice(s.getLineStarts()[line(s,st.getStart(s))-1], st.getStart(s)).trim() &&
-      !s.text.slice(st.end).split('\n',1)[0]!.trim();
-    if (!ownLines(before,a) || !ownLines(after,b)) return;
-    // A closure writing captured state can change narrowing in another
-    // closure. Dynamic loading can bring new ambient declarations into scope.
-    const escapes = (n: TS.Node): boolean =>
-      ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-        n.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
-      ts.isPostfixUnaryExpression(n) || ts.isPrefixUnaryExpression(n) &&
-        (n.operator === ts.SyntaxKind.PlusPlusToken || n.operator === ts.SyntaxKind.MinusMinusToken) ||
-      ts.isDeleteExpression(n) || ts.isWithStatement(n) || ts.isModuleDeclaration(n) ||
-      ts.isForInStatement(n) || ts.isForOfStatement(n) || n.kind === ts.SyntaxKind.ImportKeyword ||
-      ts.isIdentifier(n) && (n.text === 'eval' || n.text === 'require') ||
-      !!ts.forEachChild(n,escapes);
-    // Changing a callback return can select an assertion overload on
-    // the outer call, narrowing variables in a later closure.
-    const changesResult = (n: TS.Node): boolean => !ts.isFunctionLike(n) &&
-      (ts.isReturnStatement(n) || ts.isThrowStatement(n) || !!ts.forEachChild(n,changesResult));
-    if (escapes(x) || escapes(y) || changesResult(x) || changesResult(y)) return;
+    const ownLines = (s: TS.SourceFile, start: number, end: number) =>
+      !s.text.slice(s.getLineStarts()[line(s,start)-1], start).trim() &&
+      !s.text.slice(end).split('\n',1)[0]!.trim();
+    if (!ownLines(before,a.start,a.end) || !ownLines(after,b.getStart(after),b.end)) return;
+    if (effects(ts,y)) return;
     changed = {start: line(after,b.getStart(after)), oldEnd: line(before,a.end), end: line(after,b.end), index: i, bodies: 0};
   }
   return changed && bodies ? {...changed, bodies} : undefined;
@@ -120,7 +165,8 @@ export class FunctionReuse {
 
   constructor(private context: ResolutionContext, ts: Compiler, current: TS.Program,
     old: TS.Program | undefined, previous: FunctionReuse | undefined, modified: readonly string[],
-    absolute: (file: string) => string, checkpoint?: FunctionCheckpoint) {
+    absolute: (file: string) => string, checkpoint?: FunctionCheckpoint,
+    captured?: ReadonlyMap<string,Before | undefined>) {
     if (!modified.length) return;
     let records = previous?.records;
     if (old) {
@@ -144,12 +190,14 @@ export class FunctionReuse {
       if (!b && !/\.(?:[cm]?[jt]sx?|jsonc?)$/i.test(path)) continue;
       const saved = records.get(path);
       if (!saved || !this.required?.has(path) || !b || !path.endsWith('.ts') || current.getSyntacticDiagnostics(b).length) return;
-      const prior = old ? undefined : checkpoint?.source.previousFile(path);
-      const a = old?.getSourceFile(file) ?? (prior && ts.createSourceFile(file,prior,b.languageVersion,true));
-      if (!a || old?.getSyntacticDiagnostics(a).length) return;
+      let a = captured?.get(path);
+      if (!old) {
+        const prior = checkpoint?.source.previousFile(path);
+        a = prior === undefined ? undefined : before(ts,ts.createSourceFile(file,prior,b.languageVersion,true),b.text);
+      }
+      if (a?.index === undefined || !(old ? a.safe : saved.safe?.includes(a.index))) return;
       const edit = cut(ts,a,b);
-      if (!edit || !(old ? safe(ts,old,a.statements[edit.index]!) : saved.safe?.includes(edit.index)) ||
-          !safe(ts,current,b.statements[edit.index]!)) return;
+      if (!edit || !safe(ts,current,b.statements[edit.index]!)) return;
       this.prior.set(path,saved);
       this.cuts.set(path,edit);
     }

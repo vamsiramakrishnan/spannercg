@@ -52,6 +52,8 @@ interface RegistryPushOptions {
   diff?: PushDiff;
   /** Immutable graph scopes require the complete receipt delta at commit. */
   segments?: boolean;
+  /** This writer's own last root proves that the scope holds no symbol rows. */
+  symbolFree?: boolean;
 }
 
 export interface RegistryReceipts {
@@ -162,7 +164,8 @@ export async function prepareRegistryPush(opts: RegistryPushOptions) {
   }
 
   // Pre-read existing keys for changed+removed (feeds in-group keyed deletes).
-  const existing = await store.getExistingSymbolKeys(repoId, [...changed, ...removed]);
+  const existing = opts.symbolFree ? {defKeys: new Map<string, Buffer[]>(), refKeys: new Map<string, Array<{ hash: Buffer; edgeKind: string }>>()}
+    : await store.getExistingSymbolKeys(repoId, [...changed, ...removed]);
   // Row writers retain the 32-file fast path. A bounded segment writer
   // commits every receipt with its root or rejects the whole snapshot.
   const inline = !count || (count <= (opts.segments ? MAX_MANIFEST_PATHS : 32) && !defRows && !refRows &&

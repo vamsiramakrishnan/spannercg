@@ -18,6 +18,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import CodeGraph from '../src';
+import { loadGrammarsForLanguages } from '../src/extraction/grammars';
+import { TreeSitterExtractor } from '../src/extraction/tree-sitter';
 
 async function valueRefReaders(cg: CodeGraph, constName: string): Promise<string[]> {
   // Aggregate across ALL nodes of this name — a conditionally-defined module
@@ -35,6 +37,19 @@ async function valueRefReaders(cg: CodeGraph, constName: string): Promise<string
   }
   return [...readers];
 }
+
+it('finds reads only within the visit limit, and never in words that merely contain a target', async () => {
+  await loadGrammarsForLanguages(['typescript']);
+  const reads = (body: string) => {
+    const r = new TreeSitterExtractor('a.ts', `const LIMIT = 5;\nfunction reader() { ${body} }\n`, 'typescript').extract();
+    return r.edges.filter(e => e.metadata?.valueRef).length;
+  };
+  expect(reads('return LIMIT;')).toBe(1);
+  expect(reads('/* LIMIT */ return OVER_LIMIT_BY + "LIMIT" + x.LIMIT;')).toBe(0);
+  // The walk visits the last statements first. Skipping text must not extend its reach.
+  expect(reads('use(LIMIT);' + 'call(1);'.repeat(100))).toBe(1);
+  expect(reads('use(LIMIT);' + 'call(1);'.repeat(8000))).toBe(0);
+});
 
 describe('value-reference edges', () => {
   let dir: string;

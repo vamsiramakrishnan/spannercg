@@ -91,6 +91,12 @@ export function recordDependencies(db: SqliteDatabase, root: string, paths?: rea
   })();
 }
 
+function lineBreaks(text: string): number {
+  let count = 0;
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) count++;
+  return count;
+}
+
 // Only mask bodies with an explicit result type. Inferred return values can
 // change the target of a call in another file. Keep declaration lines (IDs).
 function surface(language: Language, text: string, detachedModule?: string): string | undefined {
@@ -132,7 +138,10 @@ function surface(language: Language, text: string, detachedModule?: string): str
         (declarations ? '{}' : '\n'.repeat(body.endPosition.row - body.startPosition.row));
       start = body.endIndex;
     }
-    return hashContent(JSON.stringify([language, declarations, result + text.slice(start)]));
+    // A masked body keeps its newlines, so line counts of attached surfaces are
+    // those of the whole file. Declaration IDs depend on them.
+    return (declarations === undefined ? lineBreaks(text) + ':' : '') +
+      hashContent(JSON.stringify([language, declarations, result + text.slice(start)]));
   } finally { tree.delete(); }
 }
 
@@ -180,9 +189,15 @@ export function affectedFiles(db: SqliteDatabase, _root: string, changed: readon
       const detached = currentDependents && !direct.length && file.language !== 'go' ? p : undefined;
       const cached = read.get(p, file.contentHash);
       const before = cached ? undefined : source.previousFile(p);
-      const old = cached?.signature ?? (before === undefined ? undefined : surface(file.language, before, detached));
       const after = source.readFile(p);
-      if (after !== undefined) {
+      // An attached signature leads with its line count, which needs no parse.
+      // Different counts cannot sign alike. A memo from before this prefix, or
+      // from a detached surface, takes the full comparison.
+      const count = cached ? /^(\d+):/.exec(cached.signature)?.[1]
+        : before !== undefined && hashContent(before) === file.contentHash ? String(lineBreaks(before)) : undefined;
+      const moved = !detached && count !== undefined && after !== undefined && count !== String(lineBreaks(after));
+      if (after !== undefined && !moved) {
+        const old = cached?.signature ?? (before === undefined ? undefined : surface(file.language, before, detached));
         const next = surface(file.language, after, detached);
         if (next !== undefined) {
           write.run(p, hashContent(after), next);

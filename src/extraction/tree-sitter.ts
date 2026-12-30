@@ -892,6 +892,17 @@ export class TreeSitterExtractor {
       if (targets.size === 0) return;
     }
 
+    const mentions = this.textMentions(targets);
+    const mentioned = (n: SyntaxNode) => {
+      if (!mentions) return true;
+      let low = 0, high = mentions.length;
+      const start = n.startIndex;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (mentions[mid]! < start) low = mid + 1; else high = mid;
+      }
+      return low < mentions.length && mentions[low]! < n.endIndex;
+    };
     for (const scope of scopes) {
       const seen = new Set<string>();
       const stack: SyntaxNode[] = [scope.node];
@@ -905,6 +916,10 @@ export class TreeSitterExtractor {
       // elsewhere.)
       const sib = scope.node.nextNamedSibling;
       if (sib && (sib.type === 'function_body' || sib.type === 'block')) stack.push(sib);
+      // A read must spell its target, so text without one cannot hold a read.
+      if (!stack.some(mentioned)) continue;
+      // Skip silent subtrees too, unless that could move the visit limit.
+      const prune = mentions && stack.reduce((sum, n) => sum + n.descendantCount, 0) <= TreeSitterExtractor.MAX_VALUE_REF_NODES;
       let visited = 0;
       while (stack.length > 0 && visited < TreeSitterExtractor.MAX_VALUE_REF_NODES) {
         const n = stack.pop()!;
@@ -939,10 +954,22 @@ export class TreeSitterExtractor {
         }
         for (let i = 0; i < n.namedChildCount; i++) {
           const c = n.namedChild(i);
-          if (c) stack.push(c);
+          if (c && (!prune || mentioned(c))) stack.push(c);
         }
       }
     }
+  }
+
+  /** Sorted offsets at which the source spells any target, in whatever role.
+   * Undefined if the search itself could cost more than the walk it saves. */
+  private textMentions(targets: ReadonlyMap<string, string>): number[] | undefined {
+    if (targets.size * this.source.length > 32 << 20) return undefined;
+    const found: number[] = [];
+    for (const name of targets.keys()) {
+      if (!name) return undefined;
+      for (let at = this.source.indexOf(name); at >= 0; at = this.source.indexOf(name, at + 1)) found.push(at);
+    }
+    return found.sort((a, b) => a - b);
   }
 
   /**

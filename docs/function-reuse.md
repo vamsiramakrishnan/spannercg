@@ -4,8 +4,9 @@
 
 A change inside one callback used to send every call in that file through the
 compiler and the pending-reference table. The writer can avoid both operations
-for some edits. It still builds a TypeScript program, parses changed source,
-constructs current references and writes resolved edges. The experiment uses
+for some edits. It still builds a TypeScript program,
+constructs current references and writes resolved edges. TypeScript reparses
+only the edited part of a changed file while the process stays warm. The experiment uses
 the existing graph schema and can run independently of storage changes.
 
 ## Enable on a disposable local writer
