@@ -15,6 +15,7 @@ import { clearAttachCaches } from '../src/db/attach-resolver';
 import { SpannerStore } from '../src/db/spanner-store';
 import { RepoRouter } from '../src/mcp/repo-router';
 import { ToolHandler } from '../src/mcp/tools';
+import { collectPortalData } from '../src/portal/collect';
 import { buildSymbolGraph, getFileForViewer, popularSymbolHint, searchSymbol, suggestSymbols } from '../src/portal/code-search';
 import { RegistryStore } from '../src/registry/registry-store';
 
@@ -134,6 +135,30 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each(['shared:p
     };
     expect(await portal(segments)).toEqual(await portal(rows));
 
+    // The dashboard shows the same figures. Only job times, names of the
+    // placement and the order of equal counts may differ.
+    const card = async (place: Place) => {
+      const data = await collectPortalData({ registry: places[place].registry, project: null, nowMs: Date.now(), repoId });
+      const { scale, quality, shape, freshness, unavailable } = data.repos[0]!;
+      const sorted = <T,>(rows: T[]) => rows.map(x => JSON.stringify(x)).sort();
+      return { scale: { ...scale, filesByLanguage: sorted(scale.filesByLanguage) },
+        quality: { ...quality, edgesByProvenance: sorted(quality.edgesByProvenance) },
+        shape: { ...shape, nodesByKind: sorted(shape.nodesByKind), edgesByKind: sorted(shape.edgesByKind) },
+        unavailable, schema: freshness.schemaVersion, sha: freshness.headShaFull };
+    };
+    const shown = await card('segments');
+    expect.soft(shown).toEqual(await card('rows'));
+    expect.soft(shown.scale.nodes).toBe((await rows.getStats()).nodeCount);
+    expect.soft(shown.quality.unresolvedRefs).toBeGreaterThan(0);
+    // A refresh rechecks the published root, but loads an unchanged graph once.
+    const reads = vi.spyOn(SpannerStore.prototype, 'readSegments');
+    expect.soft(await card('segments')).toEqual(shown);
+    expect.soft(reads).toHaveBeenCalledTimes(1);
+    vi.spyOn(SpannerStore.prototype, 'readSegments').mockRejectedValue(Object.assign(Error('denied'), { code: 7 }));
+    // An unreadable graph is unavailable. It must not look like an empty one.
+    expect.soft(await card('segments')).toMatchObject({ unavailable: true, quality: { unresolvedRefs: null } });
+    vi.restoreAllMocks();
+
     // The registry alone leads an unpinned clone to the same graph.
     vi.stubEnv('SPANNERCG_SPANNER_DATABASE', undefined);
     vi.stubEnv('SPANNERCG_REGISTRY_REPO_ID', undefined);
@@ -163,6 +188,10 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each(['shared:p
     await expect.soft(CodeGraph.openForQueries(clone)).rejects.toThrow(/injected 3/);
     vi.restoreAllMocks();
     expect(await ask()).toContain('square');
+    // Segments carry no SCIP data. A retry cannot find consumers.
+    const consumers = (await failing.execute('spannercg_explore', { query: 'square', repo: repoId, includeConsumers: true })).content[0]!.text;
+    expect.soft(consumers).toMatch(/segment format, which has no SCIP data/);
+    expect.soft(consumers).not.toMatch(/Retry/);
 
     // A router serves the committed revision, and moves when a later one lands.
     const router = new RepoRouter(places.segments.registry);

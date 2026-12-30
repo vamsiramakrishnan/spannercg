@@ -20,6 +20,7 @@
 
 import { formatSpannerBackendLabel, isOmniConfig } from '../db/connection-profile';
 import { bytesLabel, countLabel } from './metrics';
+import { uncounted } from './text-status';
 import type { PortalData, RepoStatus, RepoSummary } from './types';
 
 function esc(s: string | null | undefined): string {
@@ -138,6 +139,7 @@ export function repoCard(repo: RepoSummary, expanded = false): string {
   const langs = id.languages.length ? id.languages.join(', ') : '—';
   const verified = pctLabel(ql.compilerVerifiedPct);
   const resolved = pctLabel(ql.refResolutionPct);
+  const size = (n: number) => repo.unavailable ? '—' : countLabel(n);
   const heartbeat = fr.activeHeartbeatAgeSec != null ? ` · heartbeat ${fr.activeHeartbeatAgeSec}s ago` : '';
   const dominant = sh.dominantFile
     ? `<div class="detail-row"><span class="detail-k">Busiest file</span><span class="detail-v mono">${esc(sh.dominantFile.path)} <span class="muted">(${countLabel(sh.dominantFile.edgeCount)} edges)</span></span></div>`
@@ -172,12 +174,12 @@ export function repoCard(repo: RepoSummary, expanded = false): string {
       <span class="repo-id">${esc(id.repoId)}</span>
       ${statusChip(repo.status)}
     </div>
-    <div class="card-sub muted">${esc(langs)}${fr.ageLabel ? ` · indexed ${esc(fr.ageLabel)}` : ''}${heartbeat}</div>
+    <div class="card-sub muted">${repo.unavailable ? 'graph unavailable · ' : ''}${esc(langs)}${fr.ageLabel ? ` · indexed ${esc(fr.ageLabel)}` : ''}${heartbeat}</div>
   </header>
   <div class="metrics">
-    ${metric(countLabel(sc.nodes), 'symbols')}
-    ${metric(countLabel(sc.edges), 'relationships')}
-    ${metric(countLabel(sc.files), 'files')}
+    ${metric(size(sc.nodes), 'symbols')}
+    ${metric(size(sc.edges), 'relationships')}
+    ${metric(size(sc.files), 'files')}
     ${metric(verified, 'SCIP-covered relationships', { emphasis: true, tip: 'Of the call and reference relationships — the only kinds a compiler index produces — the share covered by the SCIP index rather than inferred from syntax. Structural edges (containment, imports, inheritance) are excluded: SCIP never emits them, so counting them would only understate coverage.' })}
     ${repo.overviewOnly ? '' : metric(resolved, 'refs resolved')}
   </div>`;
@@ -1000,6 +1002,7 @@ export function renderPortal(data: PortalData, opts: { live?: boolean; search?: 
       ${metric(countLabel(inst.totalNodes), 'symbols')}
       ${metric(countLabel(inst.totalEdges), 'relationships')}
       ${metric(countLabel(inst.totalFiles), 'files')}
+      <span class="muted">${uncounted(data.repos)}</span>
       ${inst.totalIndexedBytes > 0 ? metric(bytesLabel(inst.totalIndexedBytes), 'indexed') : ''}
     </div>
   </div>

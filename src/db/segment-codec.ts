@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QueryBuilder } from './queries';
+import type { EdgeKind } from '../types';
 import { createDatabase, type SqliteDatabase } from './sqlite-adapter';
 import { SqliteStore } from './sqlite-store';
 
@@ -110,6 +111,25 @@ export class SegmentSnapshot extends SqliteStore {
   async getTopCallTargets(limit = 20): Promise<Array<{ id: string; count: number }>> {
     return this.db.prepare(`SELECT target AS id, COUNT(*) AS count FROM edges WHERE kind = 'calls'
       GROUP BY target ORDER BY count DESC LIMIT ?`).all(limit) as Array<{ id: string; count: number }>;
+  }
+
+  /** Pending and failed references together, as the row store counts them. */
+  async getUnresolvedTotal(): Promise<number> {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM unresolved_refs').get() as { n: number }).n;
+  }
+
+  async getUnresolvedDistinctCount(): Promise<number> {
+    return (this.db.prepare('SELECT COUNT(DISTINCT reference_name) AS n FROM unresolved_refs').get() as { n: number }).n;
+  }
+
+  async getTopUnresolvedRefNames(limit = 10): Promise<Array<{ name: string; count: number }>> {
+    return this.db.prepare(`SELECT reference_name AS name, COUNT(*) AS count FROM unresolved_refs
+      GROUP BY reference_name ORDER BY count DESC, name LIMIT ?`).all(limit) as Array<{ name: string; count: number }>;
+  }
+
+  async getEdgeProvenanceCounts(kinds: EdgeKind[]): Promise<Array<{ provenance: string; count: number }>> {
+    return this.db.prepare(`SELECT COALESCE(provenance, 'tree-sitter') AS provenance, COUNT(*) AS count FROM edges
+      WHERE kind IN (${kinds.map(() => '?')}) GROUP BY 1 ORDER BY count DESC`).all(...kinds) as Array<{ provenance: string; count: number }>;
   }
 
   async getFileContents(paths: readonly string[]): Promise<Map<string, string>> {

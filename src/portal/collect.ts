@@ -29,6 +29,8 @@ import {
   type RegistryJobRow,
   type RegistryJobEventRow,
 } from '../registry/registry-store';
+import { MissingSegmentRoot, materializeSegments, pinSegments } from '../db/graph-segments';
+import { SegmentSnapshot } from '../db/segment-codec';
 import { SpannerStore } from '../db/spanner-store';
 import { readStatusSummary } from '../registry/status-summary';
 import {
@@ -46,6 +48,7 @@ import {
   pct,
   tsToMs,
 } from './metrics';
+import { matchRepo } from './text-status';
 import type {
   InstanceSummary,
   JobSummary,
@@ -211,6 +214,7 @@ async function buildRepo(row: RegistryRepoRow, src: PortalSources, overview: boo
 
   return {
     ...(published && { overviewOnly: true as const }),
+    ...(!published && !sample && (row.head_sha || lastDone) && { unavailable: true as const }),
     identity: {
       repoId: row.repo_id,
       gitRemote: row.git_remote,
@@ -313,12 +317,13 @@ export async function buildPortalData(src: PortalSources, overview = false): Pro
 export async function collectPortalData(
   cfg: {
     registry: RegistryConfig; project: string | null; nowMs: number;
-    repoId?: string; overview?: boolean; limit?: number; after?: string;
+    /** `repoId` is exact. `repoName` matches as leniently as `status --repo`. */
+    repoId?: string; repoName?: string; overview?: boolean; limit?: number; after?: string;
   },
 ): Promise<PortalData> {
   const registry = RegistryStore.open(cfg.registry);
   const isOmni = isOmniConfig(cfg.registry);
-  let page: PortalData['page'];
+  let page: PortalData['page'], unmatched: PortalData['unmatched'];
   const sources: PortalSources = {
     instance: {
       backend: isOmni ? 'omni' : 'cloud',
@@ -334,6 +339,14 @@ export async function collectPortalData(
       if (cfg.repoId !== undefined) {
         const row = await registry.getRepo(cfg.repoId);
         return row ? [row] : [];
+      }
+      if (cfg.repoName) {
+        // Choose from the registry, so that no other graph is opened.
+        const rows = (await registry.listRepos()).map(row => ({ identity: { repoId: row.repo_id }, row }));
+        const match = matchRepo(rows, cfg.repoName);
+        if (match.ok) return [match.repo.row];
+        unmatched = { reason: match.reason, names: match.names };
+        return [];
       }
       if (cfg.limit !== undefined || cfg.after !== undefined) {
         const limit = cfg.limit ?? 100;
@@ -351,10 +364,53 @@ export async function collectPortalData(
   try {
     const data = await buildPortalData(sources, !!cfg.overview && cfg.repoId === undefined);
     if (page) data.page = page;
+    if (unmatched) data.unmatched = unmatched;
     return data;
   } finally {
     await registry.close().catch(() => {});
   }
+}
+
+async function readSample(store: SpannerStore | SegmentSnapshot): Promise<GraphSample> {
+  const [stats, unresolvedRefs, unresolvedDistinct, topUnresolvedRefs, prov, dominant, indexedAtMs, schemaRaw] = await Promise.all([
+    store.getStats(),
+    (store instanceof SegmentSnapshot ? store.getUnresolvedTotal() : store.getUnresolvedReferencesCount()).catch(() => null),
+    store.getUnresolvedDistinctCount().catch(() => null),
+    store.getTopUnresolvedRefNames(10).catch(() => [] as Array<{ name: string; count: number }>),
+    store.getEdgeProvenanceCounts(['calls', 'references']).catch(() => [] as Array<{ provenance: string; count: number }>),
+    store.getDominantFile().catch(() => null),
+    store.getLastIndexedAt().catch(() => null),
+    store.getMetadata('schema_version').catch(() => null),
+  ]);
+  return {
+    stats,
+    unresolvedRefs,
+    unresolvedDistinct,
+    topUnresolvedRefs,
+    edgesByProvenance: prov,
+    dominantFile: dominant ? { path: dominant.filePath, edgeCount: dominant.edgeCount } : null,
+    indexedAtMs,
+    schemaVersion: schemaRaw != null ? Number(schemaRaw) || null : null,
+  };
+}
+
+// A published root never changes, so neither do its figures. A dashboard that
+// polls a repository without a summary then loads the graph only once.
+const samples = new Map<string, GraphSample>();
+
+async function sampleSegments(...at: Parameters<typeof pinSegments>): Promise<GraphSample> {
+  const pin = await pinSegments(...at);
+  try {
+    const known = samples.get(pin.root);
+    if (known) return known;
+    const snapshot = await materializeSegments(pin);
+    try {
+      const sample = await readSample(snapshot);
+      if (samples.size >= 100) samples.delete(samples.keys().next().value!);
+      samples.set(pin.root, sample);
+      return sample;
+    } finally { snapshot.close(); }
+  } finally { await pin.store.close().catch(() => {}); }
 }
 
 /** Open one repo's graph DB (same instance, its own database) and pull
@@ -366,31 +422,20 @@ async function sampleGraphDb(
 ): Promise<GraphSample | null> {
   let store: SpannerStore | null = null;
   try {
-    store = SpannerStore.open({
+    const cfg = {
       ...fromConnectionProfile(toConnectionProfile(reg)),
       database: repo.graph_database,
       repoId: repo.repo_id,
-    });
-    const [stats, unresolvedRefs, unresolvedDistinct, topUnresolvedRefs, prov, dominant, indexedAtMs, schemaRaw] = await Promise.all([
-      store.getStats(),
-      store.getUnresolvedReferencesCount().catch(() => null),
-      store.getUnresolvedDistinctCount().catch(() => null),
-      store.getTopUnresolvedRefNames(10).catch(() => [] as Array<{ name: string; count: number }>),
-      store.getEdgeProvenanceCounts(['calls', 'references']).catch(() => [] as Array<{ provenance: string; count: number }>),
-      store.getDominantFile().catch(() => null),
-      store.getLastIndexedAt().catch(() => null),
-      store.getMetadata('schema_version').catch(() => null),
-    ]);
-    return {
-      stats,
-      unresolvedRefs,
-      unresolvedDistinct,
-      topUnresolvedRefs,
-      edgesByProvenance: prov,
-      dominantFile: dominant ? { path: dominant.filePath, edgeCount: dominant.edgeCount } : null,
-      indexedAtMs,
-      schemaVersion: schemaRaw != null ? Number(schemaRaw) || null : null,
     };
+    store = SpannerStore.open(cfg);
+    const sample = await readSample(store);
+    if (sample.schemaVersion !== null || sample.stats.fileCount > 0) return sample;
+    // Without a row graph, the repo may be published as segments. If those
+    // cannot be read, report no sample instead of an empty graph.
+    return await sampleSegments(cfg, reg).catch(err => {
+      if (err instanceof MissingSegmentRoot) return sample;
+      throw err;
+    });
   } catch {
     return null;
   } finally {
