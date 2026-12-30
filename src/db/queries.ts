@@ -165,7 +165,7 @@ function rowToNode(row: NodeRow): Node {
 /**
  * Convert database row to Edge object
  */
-function rowToEdge(row: EdgeRow): Edge {
+export function rowToEdge(row: Omit<EdgeRow, 'id'>): Edge {
   return {
     source: row.source,
     target: row.target,

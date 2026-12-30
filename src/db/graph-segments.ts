@@ -31,7 +31,7 @@ type Manifest = {
   metadata: Record<string, string>; files: FileEntry[];
 };
 
-function unpack(objects: Map<string, string>, key: string, limit: number) {
+export function unpack(objects: Map<string, string>, key: string, limit: number) {
   const payload = objects.get(key);
   if (!payload) throw Error('Missing graph segment');
   if (digest(payload) !== key) throw Error('Graph segment digest mismatch');
@@ -60,8 +60,7 @@ async function readManifest(store: SpannerStore, key: string, repoId: string, sh
   return m;
 }
 
-/** Pin the committed root once. All later reads use only immutable objects. */
-export async function openSegmentSnapshot(cfg: SpannerStoreOptions, registry: RegistryConfig) {
+export async function pinSegments(cfg: SpannerStoreOptions, registry: RegistryConfig, expectedSha?: string) {
   if (!cfg.repoId) throw Error('A segment snapshot requires a repository ID');
   const store = SpannerStore.open(cfg);
   let catalog: RegistryStore | undefined;
@@ -71,18 +70,32 @@ export async function openSegmentSnapshot(cfg: SpannerStoreOptions, registry: Re
     if (!head?.segment_root || !head.head_sha || head.graph_database !== cfg.database) {
       throw Error('Missing committed segment root for this placement');
     }
+    if (expectedSha !== undefined && head.head_sha !== expectedSha) throw Error('Unexpected published revision');
     const m = await readManifest(store, head.segment_root, cfg.repoId, head.head_sha);
-    const keys = references(m.files);
-    const objects = keys.size ? await store.readSegments([...keys]) : new Map<string, string>();
-    let remaining = MAX_RAW;
-    return hydrateSegments(m.files, m.metadata, key => {
-      const part = unpack(objects, key, remaining);
-      remaining -= part.raw;
-      return part.value;
-    });
+    return {store, m, keys: references(m.files)};
+  } catch (e) {
+    await store.close().catch(() => undefined);
+    throw e;
   } finally {
-    await Promise.allSettled([catalog?.close(), store.close()]);
+    await catalog?.close().catch(() => undefined);
   }
+}
+
+export async function materializeSegments({store,m,keys}: Awaited<ReturnType<typeof pinSegments>>) {
+  const objects = keys.size ? await store.readSegments([...keys]) : new Map<string, string>();
+  let remaining = MAX_RAW;
+  return hydrateSegments(m.files, m.metadata, key => {
+    const part = unpack(objects, key, remaining);
+    remaining -= part.raw;
+    return part.value;
+  });
+}
+
+/** Pin the committed root once. All later reads use only immutable objects. */
+export async function openSegmentSnapshot(cfg: SpannerStoreOptions, registry: RegistryConfig) {
+  const pin = await pinSegments(cfg, registry);
+  try { return await materializeSegments(pin); }
+  finally { await pin.store.close().catch(() => undefined); }
 }
 
 export async function prepareSegments(opts: {
@@ -153,6 +166,10 @@ export async function prepareSegments(opts: {
   });
   const keys = references(files);
   const manifest: Manifest = {v: 1, repoId, sha: git.sha, epoch, jobId, files, metadata};
+  // Optional routing hints must never prevent a previously valid publication.
+  if (files.some(f => f.endpointsV1) && Buffer.byteLength(JSON.stringify(manifest)) > (4 << 20)) {
+    for (const f of files) delete f.endpointsV1;
+  }
   raw = wire = 0;
   const root = put(manifest, 4 << 20);
   keys.add(root);

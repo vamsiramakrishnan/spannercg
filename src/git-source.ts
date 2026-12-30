@@ -20,6 +20,7 @@ const limit = 64 << 20;
 export class GitSource {
   readonly sha: string;
   readonly changed: string[] = [];
+  readonly visibleChanged: string[] = [];
   readonly layoutChanged: boolean = false;
   readonly config: ReturnType<typeof parseConfig>;
   readonly stats = { treeEntries: 0, changedEntries: 0, blobs: 0, bytes: 0, batches: 0 };
@@ -76,9 +77,13 @@ export class GitSource {
         const p = rows[i+1]!;
         if (regular(before!)) this.old.set(p, from!);
         if (regular(before!) !== regular(after!)) this.dirs = undefined;
-        if (selected(p) && (regular(before!) !== regular(after!) ||
-            /(?:^|\/)(?:package\.json|go\.mod|Cargo\.toml|pyproject\.toml|[^/]+\.config\.[^/]+)$/.test(p))) {
-          this.layoutChanged = true;
+        // Match the path spec so selected deletions survive a cold reopen.
+        if (selected(p)) {
+          this.visibleChanged.push(p);
+          if (regular(before!) !== regular(after!) ||
+              /(?:^|\/)(?:package\.json|go\.mod|Cargo\.toml|pyproject\.toml|[^/]+\.config\.[^/]+)$/.test(p)) {
+            this.layoutChanged = true;
+          }
         }
         put(p, after!, to!);
         this.changed.push(p);

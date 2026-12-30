@@ -185,6 +185,7 @@ function checkIdentity(queries: QueryBuilder, initialize = false): void {
 }
 
 export { openSegmentSnapshot } from './db/graph-segments';
+export { openDemandSnapshot } from './db/demand-graph';
 
 /**
  * Main SpannerCG class
@@ -1134,8 +1135,10 @@ export class CodeGraph {
             (source.layoutChanged && this.queries.getMetadata('git_frameworks') !== this.orchestrator.frameworkInputs(true)))) {
           throw Object.assign(new Error('Project inputs changed. Rebuild the index.'), {code:'SPANNERCG_REBUILD_REQUIRED'});
         }
-        const changed = source?.changed ?? options.paths;
-        const affected = new Set(source ? affectedFiles(this.db.getDb(), this.projectRoot, source.changed, source,
+        // Only the compiler can observe hidden paths, including previously missing imports.
+        const changed = source && !options.typeScript && process.env.SPANNERCG_DEMAND === '1'
+          ? source.visibleChanged : source?.changed ?? options.paths;
+        const affected = new Set(source && changed ? affectedFiles(this.db.getDb(), this.projectRoot, changed, source,
           options.typeScript ? paths => this.resolver.typeScriptDependents(paths, this.orchestrator.gitFiles(source.changed)) : undefined) : []);
         if (!source && options.typeScript && changed) {
           for (const p of this.resolver.typeScriptDependents(changed)) affected.add(p);
