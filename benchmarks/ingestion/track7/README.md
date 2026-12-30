@@ -1,5 +1,7 @@
 # Track 7 • Demand-driven incremental computation
 
+[Binding experiment results and raw samples](RESULTS.md)
+
 This opt-in prototype separates publication from the derivation of incoming and outgoing adjacency. A second, isolated experiment asks how long the writer can defer TypeScript call binding. Only the first experiment publishes and reads back a complete graph.
 
 ## Request and dependencies
@@ -103,11 +105,11 @@ The evidence supports an optimization of bindings in the selected graph. It cann
 
 ### Reproduce the binding trial
 
-Follow the installation and emulator instructions above. Use the private Git bundle to supply the prior Track 7 commit. From the patched root, keep the unmodified develop checkout at `TRACK7_DEVELOP`. Use new directories for all results.
+Follow the installation and emulator instructions above. For the recorded source tree check out `30aa98fa143c5f6efb21c3a7b2d6f91f8e95a797` from the fork. Keep the unmodified develop checkout at `TRACK7_DEVELOP`. Use new directories for all results.
 
 ```bash
 export TRACK7_CONTROL="$scratch/prior"
-git worktree add --detach "$TRACK7_CONTROL" 2248b39721d2b792ad0c55c997606bc279fa16e4
+git worktree add --detach "$TRACK7_CONTROL" 52296376fe77ea07775bf99c5325ec4bc39c018e
 ln -s "$PWD/node_modules" "$TRACK7_CONTROL/node_modules"
 (cd "$TRACK7_CONTROL" && npm run build)
 cd benchmarks/ingestion/track7

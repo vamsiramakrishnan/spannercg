@@ -1,0 +1,90 @@
+{
+  "neighbors": {
+    "repos": {
+      "n": 49991,
+      "digest": "31157875459bfc8298a099e96d9b1e5632c4ef96ee0fb841208403da7a1f6025"
+    },
+    "pool_project_metadata": {
+      "n": 49991,
+      "digest": "9761b8ef7c512507f33c5a6cb5ce8307ba80693e189e1d13de4fa55a86541ed8"
+    },
+    "pool_files": {
+      "n": 49991,
+      "digest": "f5b3ca6b277ddc13dcc165542ce4a7177e13707adca97bbd8a7850fe6ddca0a4"
+    },
+    "pool_file_contents": {
+      "n": 49991,
+      "digest": "22b40cf09e794705b3cd517855057e2d98ddc17914bbf05ac0a5a5bedd58bd93"
+    },
+    "pool_nodes": {
+      "n": 49991,
+      "digest": "e58c333f7e0ef6f64805779533af63aa622961a1eb3a8d2efcb306ecb1e5df31"
+    }
+  },
+  "targets": [
+    {
+      "repo_id": "org/r49991",
+      "head_sha": "26084dbd0522fbd3dcaba550b8f345254e504e74",
+      "segment_root": null,
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49992",
+      "head_sha": "26084dbd0522fbd3dcaba550b8f345254e504e74",
+      "segment_root": "785fea153b6102871f424f9eee3216da218e363cbb980e21736b85dec3ca8c03",
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49993",
+      "head_sha": "26084dbd0522fbd3dcaba550b8f345254e504e74",
+      "segment_root": "6d94692cd09b53a68f515113affd8e16812820b9079e4573373f9343ed0f4ff7",
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49994",
+      "head_sha": "1821a1c1624d177dd2fc1e371dec00af0e2ded48",
+      "segment_root": "941cfdcdec30ca1b4b5ac3804195dffaafe8e8c1986502aea359b6728d37a047",
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49995",
+      "head_sha": "1821a1c1624d177dd2fc1e371dec00af0e2ded48",
+      "segment_root": "42ac17b53f9ebcba58825ba1daf5c4387688fdcb4dcf1f80beac08cc399aa05f",
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49996",
+      "head_sha": "1821a1c1624d177dd2fc1e371dec00af0e2ded48",
+      "segment_root": null,
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49997",
+      "head_sha": "fa381208a351c8293d38ea796aed80374e92b87a",
+      "segment_root": "99a32940beb872aa729acbcb4cc00bf127e8c69432420590b0f02f9c1567af01",
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49998",
+      "head_sha": "fa381208a351c8293d38ea796aed80374e92b87a",
+      "segment_root": null,
+      "writer_epoch": 3,
+      "active_job_id": null
+    },
+    {
+      "repo_id": "org/r49999",
+      "head_sha": "fa381208a351c8293d38ea796aed80374e92b87a",
+      "segment_root": "1a191cec1c792508b6fa5afedb02a9b005ccf2a6a8619b8231a291f1b66683b7",
+      "writer_epoch": 3,
+      "active_job_id": null
+    }
+  ],
+  "scopes": 50000
+}
