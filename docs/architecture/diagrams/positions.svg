@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="One rule moves the calls on lines 40 and 41 to lines 43 and 44. The earlier call on line 20 stays put.">
+<title>One rule moves the calls on lines 40 and 41 to lines 43 and 44. The earlier call on line 20 stays put.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M54 267 L161 267 C164.32 267 167 264.32 167 261 L167 241 C167 237.68 164.32 235 161 235 L54 235 C50.68 235 48 237.68 48 241 L48 261 C48 264.32 50.68 267 54 267" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M170 251 L195.3 251" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M199 251 L193 254 L193 248 L199 251" fill="#164dcc"/>
+<path d="M339 251 L363.3 251" fill="none" stroke="#566c80" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M367 251 L361 254 L361 248 L367 251" fill="#566c80"/>
+<path d="M376 267 L485 267 C488.32 267 491 264.32 491 261 L491 241 C491 237.68 488.32 235 485 235 L376 235 C372.68 235 370 237.68 370 241 L370 261 C370 264.32 372.68 267 376 267" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M54 310 L161 310 C164.32 310 167 307.32 167 304 L167 284 C167 280.68 164.32 278 161 278 L54 278 C50.68 278 48 280.68 48 284 L48 304 C48 307.32 50.68 310 54 310" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M170 294 L195.3 294" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M199 294 L193 297 L193 291 L199 294" fill="#164dcc"/>
+<path d="M339 294 L363.3 294" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M367 294 L361 297 L361 291 L367 294" fill="#006d59"/>
+<path d="M376 310 L485 310 C488.32 310 491 307.32 491 304 L491 284 C491 280.68 488.32 278 485 278 L376 278 C372.68 278 370 280.68 370 284 L370 304 C370 307.32 372.68 310 376 310" fill="#d5f4ea"/>
+<path d="M54 353 L161 353 C164.32 353 167 350.32 167 347 L167 327 C167 323.68 164.32 321 161 321 L54 321 C50.68 321 48 323.68 48 327 L48 347 C48 350.32 50.68 353 54 353" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M170 337 L195.3 337" fill="none" stroke="#164dcc" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M199 337 L193 340 L193 334 L199 337" fill="#164dcc"/>
+<path d="M339 337 L363.3 337" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M367 337 L361 340 L361 334 L367 337" fill="#006d59"/>
+<path d="M376 353 L485 353 C488.32 353 491 350.32 491 347 L491 327 C491 323.68 488.32 321 485 321 L376 321 C372.68 321 370 323.68 370 327 L370 347 C370 350.32 372.68 353 376 353" fill="#d5f4ea"/>
+<path d="M209 267 L330 267 C333.32 267 336 264.32 336 261 L336 241 C336 237.68 333.32 235 330 235 L209 235 C205.68 235 203 237.68 203 241 L203 261 C203 264.32 205.68 267 209 267" fill="#e3eaf2"/>
+<path d="M209 353 L330 353 C333.32 353 336 350.32 336 347 L336 284 C336 280.68 333.32 278 330 278 L209 278 C205.68 278 203 280.68 203 284 L203 347 C203 350.32 205.68 353 209 353" fill="#d5f4ea"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="265.74" lengthAdjust="spacingAndGlyphs">EXAMPLE    INSERT THREE LINES ABOVE LINE 40</text>
+<text x="48" y="222" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="81.12" lengthAdjust="spacingAndGlyphs">OLD POSITIONS</text>
+<text x="204" y="222" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="56.16" lengthAdjust="spacingAndGlyphs">FILE RULE</text>
+<text x="370" y="222" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#566c80" textLength="74.88" lengthAdjust="spacingAndGlyphs">EDITOR TODAY</text>
+<text x="107.5" y="255.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#12243a" textLength="57.08" lengthAdjust="spacingAndGlyphs">a   ·   20:2</text>
+<text x="430.5" y="255.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#12243a" textLength="28.35" lengthAdjust="spacingAndGlyphs">20:2</text>
+<text x="107.5" y="298.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#12243a" textLength="58.54" lengthAdjust="spacingAndGlyphs">b   ·   40:8</text>
+<text x="430.5" y="298.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#006d59" textLength="28.83" lengthAdjust="spacingAndGlyphs">43:8</text>
+<text x="107.5" y="341.22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.4" fill="#12243a" textLength="54.64" lengthAdjust="spacingAndGlyphs">c   ·   41:5</text>
+<text x="430.5" y="341.25" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#006d59" textLength="28.86" lengthAdjust="spacingAndGlyphs">44:5</text>
+<text x="269.5" y="255.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#455b6e" textLength="45.96" lengthAdjust="spacingAndGlyphs">No shift</text>
+<text x="269.5" y="313.6" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="15" fill="#006d59" textLength="58.22" lengthAdjust="spacingAndGlyphs">+3 lines</text>
+<text x="269.5" y="326.5" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="79.79" lengthAdjust="spacingAndGlyphs">One rule for both</text>
+<text x="270" y="383" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.1" fill="#455b6e" textLength="318.52" lengthAdjust="spacingAndGlyphs">The editor still gets the exact line and column for each call.</text>
+</svg>

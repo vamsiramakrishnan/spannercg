@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="After a three-line insertion a key that includes the line changes. A key based on the caller, target and order stays put.">
+<title>After a three-line insertion a key that includes the line changes. A key based on the caller, target and order stays put.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M55 274 L220 274 C223.32 274 226 271.32 226 268 L226 239 C226 235.68 223.32 233 220 233 L55 233 C51.68 233 49 235.68 49 239 L49 268 C49 271.32 51.68 274 55 274" fill="#fde7dc"/>
+<path d="M230 253 L304.3 253" fill="none" stroke="#ac411d" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M308 253 L302 256 L302 250 L308 253" fill="#ac411d"/>
+<path d="M318 274 L485 274 C488.32 274 491 271.32 491 268 L491 239 C491 235.68 488.32 233 485 233 L318 233 C314.68 233 312 235.68 312 239 L312 268 C312 271.32 314.68 274 318 274" fill="#fde7dc"/>
+<path d="M48 303 L492 303" fill="none" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M55 382 L301 382 C304.32 382 307 379.32 307 376 L307 344 C307 340.68 304.32 338 301 338 L55 338 C51.68 338 49 340.68 49 344 L49 376 C49 379.32 51.68 382 55 382" fill="#d5f4ea"/>
+<path d="M310 360 L337.3 360" fill="none" stroke="#006d59" stroke-width="1.35" stroke-linecap="round"/>
+<path d="M341 360 L335 363 L335 357 L341 360" fill="#006d59"/>
+<path d="M350 382 L485 382 C488.32 382 491 379.32 491 376 L491 344 C491 340.68 488.32 338 485 338 L350 338 C346.68 338 344 340.68 344 344 L344 376 C344 379.32 346.68 382 350 382" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<text x="48" y="195" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#566c80" textLength="253.38" lengthAdjust="spacingAndGlyphs">EXAMPLE    MOVE ONE CALL DOWN THREE LINES</text>
+<text x="50" y="221" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#ac411d" textLength="230.88" lengthAdjust="spacingAndGlyphs">BEFORE    THE LINE IS PART OF THE KEY</text>
+<text x="137.5" y="257.92" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#ac411d" textLength="102.81" lengthAdjust="spacingAndGlyphs">A calls B at 40:8</text>
+<text x="401.5" y="257.92" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#ac411d" textLength="102.44" lengthAdjust="spacingAndGlyphs">A calls B at 43:8</text>
+<text x="270" y="290" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="12.5" fill="#ac411d" textLength="274.44" lengthAdjust="spacingAndGlyphs">The writer removes one link and creates another.</text>
+<text x="50" y="325" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#006d59" textLength="255.84" lengthAdjust="spacingAndGlyphs">AFTER    THE LOCATION IS A SEPARATE FIELD</text>
+<text x="178" y="357.35" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12.8" fill="#006d59" textLength="125.51" lengthAdjust="spacingAndGlyphs">First call from A to B</text>
+<text x="178" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#006d59" textLength="108.98" lengthAdjust="spacingAndGlyphs">Same key after the edit</text>
+<text x="417.5" y="357.42" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="13" fill="#12243a" textLength="85.06" lengthAdjust="spacingAndGlyphs">40:8  →  43:8</text>
+<text x="417.5" y="371" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="98.04" lengthAdjust="spacingAndGlyphs">Change location only</text>
+</svg>

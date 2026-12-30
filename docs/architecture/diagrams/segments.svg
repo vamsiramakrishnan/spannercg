@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="464" viewBox="32 172 476 232" role="img" aria-label="Two published versions share pieces A and C. The second version writes a replacement only for B.">
+<title>Two published versions share pieces A and C. The second version writes a replacement only for B.</title>
+<path d="M41 404 L499 404 C503.98 404 508 399.98 508 395 L508 181 C508 176.02 503.98 172 499 172 L41 172 C36.02 172 32 176.02 32 181 L32 395 C32 399.98 36.02 404 41 404" fill="#f1f5fa"/>
+<path d="M53 267 L207 267 C210.32 267 213 264.32 213 261 L213 227 C213 223.68 210.32 221 207 221 L53 221 C49.68 221 47 223.68 47 227 L47 261 C47 264.32 49.68 267 53 267" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M333 267 L486 267 C489.32 267 492 264.32 492 261 L492 227 C492 223.68 489.32 221 486 221 L333 221 C329.68 221 327 223.68 327 227 L327 261 C327 264.32 329.68 267 333 267" fill="#e0eaff"/>
+<path d="M53 357 L117 357 C120.32 357 123 354.32 123 351 L123 323 C123 319.68 120.32 317 117 317 L53 317 C49.68 317 47 319.68 47 323 L47 351 C47 354.32 49.68 357 53 357" fill="#d5f4ea"/>
+<path d="M177 357 L241 357 C244.32 357 247 354.32 247 351 L247 323 C247 319.68 244.32 317 241 317 L177 317 C173.68 317 171 319.68 171 323 L171 351 C171 354.32 173.68 357 177 357" fill="#e3eaf2"/>
+<path d="M299 357 L363 357 C366.32 357 369 354.32 369 351 L369 323 C369 319.68 366.32 317 363 317 L299 317 C295.68 317 293 319.68 293 323 L293 351 C293 354.32 295.68 357 299 357" fill="#e0eaff"/>
+<path d="M423 357 L487 357 C490.32 357 493 354.32 493 351 L493 323 C493 319.68 490.32 317 487 317 L423 317 C419.68 317 417 319.68 417 323 L417 351 C417 354.32 419.68 357 423 357" fill="#d5f4ea"/>
+<path d="M128 269 L81.73 311.5" fill="none" stroke="#566c80" stroke-width="1.3" stroke-linecap="round"/>
+<path d="M79 314 L81.39 307.73 L85.45 312.15 L79 314" fill="#566c80"/>
+<path d="M128 269 L199.83 312.1" fill="none" stroke="#566c80" stroke-width="1.3" stroke-linecap="round"/>
+<path d="M203 314 L196.31 313.49 L199.4 308.34 L203 314" fill="#566c80"/>
+<path d="M128 269 L445.34 313.49" fill="none" stroke="#566c80" stroke-width="1.3" stroke-linecap="round"/>
+<path d="M449 314 L442.64 316.14 L443.47 310.2 L449 314" fill="#566c80"/>
+<path d="M412 269 L94.66 313.49" fill="none" stroke="#164dcc" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M91 314 L96.53 310.2 L97.36 316.14 L91 314" fill="#164dcc"/>
+<path d="M412 269 L340.17 312.1" fill="none" stroke="#164dcc" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M337 314 L340.6 308.34 L343.69 313.49 L337 314" fill="#164dcc"/>
+<path d="M412 269 L458.27 311.5" fill="none" stroke="#164dcc" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M461 314 L454.55 312.15 L458.61 307.73 L461 314" fill="#164dcc"/>
+<text x="48" y="196" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.3" fill="#ac411d" textLength="302.82" lengthAdjust="spacingAndGlyphs">TWO VERSIONS SHARE THE PIECES THAT DID NOT CHANGE</text>
+<text x="130" y="241.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="53.81" lengthAdjust="spacingAndGlyphs">Version 1</text>
+<text x="130" y="255" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#12243a" textLength="94.43" lengthAdjust="spacingAndGlyphs">List of stored pieces</text>
+<text x="409.5" y="241.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#164dcc" textLength="56.2" lengthAdjust="spacingAndGlyphs">Version 2</text>
+<text x="409.5" y="255" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="10.5" fill="#164dcc" textLength="57.2" lengthAdjust="spacingAndGlyphs">Updated list</text>
+<text x="85" y="342.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="15" fill="#006d59" textLength="11.2" lengthAdjust="spacingAndGlyphs">A</text>
+<text x="209" y="342.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="15" fill="#455b6e" textLength="9.92" lengthAdjust="spacingAndGlyphs">B</text>
+<text x="331" y="342.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="15" fill="#164dcc" textLength="14.04" lengthAdjust="spacingAndGlyphs">B′</text>
+<text x="455" y="342.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="15" fill="#006d59" textLength="11.1" lengthAdjust="spacingAndGlyphs">C</text>
+<text x="85" y="377" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="11.7" fill="#006d59" textLength="33.91" lengthAdjust="spacingAndGlyphs">Reuse</text>
+<text x="209" y="377" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="11.7" fill="#566c80" textLength="19.01" lengthAdjust="spacingAndGlyphs">Old</text>
+<text x="331" y="377" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="11.7" fill="#164dcc" textLength="24.89" lengthAdjust="spacingAndGlyphs">New</text>
+<text x="455" y="377" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="11.7" fill="#006d59" textLength="33.91" lengthAdjust="spacingAndGlyphs">Reuse</text>
+</svg>

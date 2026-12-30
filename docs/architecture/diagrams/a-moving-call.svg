@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="398" viewBox="32 273 476 199" role="img" aria-label="The call still connects the same two functions after three lines move it from line 40 to 43.">
+<title>The call still connects the same two functions after three lines move it from line 40 to 43.</title>
+<path d="M42 472 L498 472 C503.53 472 508 467.53 508 462 L508 283 C508 277.47 503.53 273 498 273 L42 273 C36.47 273 32 277.47 32 283 L32 462 C32 467.53 36.47 472 42 472" fill="#1b3452"/>
+<path d="M120 358 L199 358 C202.32 358 205 355.32 205 352 L205 326 C205 322.68 202.32 320 199 320 L120 320 C116.68 320 114 322.68 114 326 L114 352 C114 355.32 116.68 358 120 358" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M207 339 L293.3 339" fill="none" stroke="#6ce3c2" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M297 339 L291 342 L291 336 L297 339" fill="#6ce3c2"/>
+<path d="M306 358 L385 358 C388.32 358 391 355.32 391 352 L391 326 C391 322.68 388.32 320 385 320 L306 320 C302.68 320 300 322.68 300 326 L300 352 C300 355.32 302.68 358 306 358" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M120 426 L199 426 C202.32 426 205 423.32 205 420 L205 394 C205 390.68 202.32 388 199 388 L120 388 C116.68 388 114 390.68 114 394 L114 420 C114 423.32 116.68 426 120 426" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M207 407 L293.3 407" fill="none" stroke="#6ce3c2" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M297 407 L291 410 L291 404 L297 407" fill="#6ce3c2"/>
+<path d="M306 426 L385 426 C388.32 426 391 423.32 391 420 L391 394 C391 390.68 388.32 388 385 388 L306 388 C302.68 388 300 390.68 300 394 L300 420 C300 423.32 302.68 426 306 426" fill="#ffffff" stroke="#d2dde8" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M50 373 L489 373" fill="none" stroke="#3d5672" stroke-width="1" stroke-linecap="round"/>
+<text x="50" y="298" text-anchor="start" font-family="DM Mono, monospace" font-weight="400" font-size="10.4" fill="#6ce3c2" textLength="268.32" lengthAdjust="spacingAndGlyphs">ONE CALL BEFORE AND AFTER A THREE-LINE EDIT</text>
+<text x="50" y="343" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="13" fill="#dfeaf6" textLength="39.03" lengthAdjust="spacingAndGlyphs">Before</text>
+<text x="159.5" y="343.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="54.93" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="251" y="331" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="11.6" fill="#dfeaf6" textLength="23.99" lengthAdjust="spacingAndGlyphs">calls</text>
+<text x="345.5" y="343.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="41.12" lengthAdjust="spacingAndGlyphs">charge</text>
+<text x="469" y="344" text-anchor="end" font-family="DM Mono, monospace" font-weight="400" font-size="16" fill="#dfeaf6" textLength="38.4" lengthAdjust="spacingAndGlyphs">40:8</text>
+<text x="50" y="411" text-anchor="start" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="13" fill="#dfeaf6" textLength="29.02" lengthAdjust="spacingAndGlyphs">After</text>
+<text x="159.5" y="411.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="54.93" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="251" y="399" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="400" font-size="11.6" fill="#dfeaf6" textLength="23.99" lengthAdjust="spacingAndGlyphs">calls</text>
+<text x="345.5" y="411.08" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="12" fill="#12243a" textLength="41.12" lengthAdjust="spacingAndGlyphs">charge</text>
+<text x="469" y="412" text-anchor="end" font-family="DM Mono, monospace" font-weight="400" font-size="16" fill="#6ce3c2" textLength="38.4" lengthAdjust="spacingAndGlyphs">43:8</text>
+<text x="270" y="454" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-weight="700" font-size="14" fill="#ffffff" textLength="373.66" lengthAdjust="spacingAndGlyphs">The same function still calls charge. Only the line moved.</text>
+</svg>
