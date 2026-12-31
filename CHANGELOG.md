@@ -27,7 +27,7 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
-- A background helper or file watcher now notices changes to `tsconfig.json` path aliases, workspace packages, the Go module path and the frameworks in use. It kept the settings it first read until it was restarted, so edited files could link to the wrong target.
+- A background helper or file watcher now follows changes to `tsconfig.json` path aliases, workspace packages, the Go module path, Cargo crates, C/C++ include directories and the frameworks in use, and to CICS transactions and React Native modules. It kept what it first read until it was restarted, so edited files could link to the wrong target or to none.
 
 - A failed Spanner transaction no longer ends the process with "Unhandled rejection" when the client library's own restart of that transaction fails too. The command reports the original error.
 

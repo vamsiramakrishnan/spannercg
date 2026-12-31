@@ -15,12 +15,14 @@ import { dirname, join } from 'path';
 import { afterEach, expect, it } from 'vitest';
 import CodeGraph from '../src/index';
 
-type Files = Record<string, string>;
+/** Contents by path. Null deletes the file. */
+type Files = Record<string, string | null>;
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function put(root: string, files: Files): void {
   for (const [path, text] of Object.entries(files)) {
+    if (text === null) { rmSync(join(root, path)); continue; }
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
@@ -38,6 +40,13 @@ function graph(cg: CodeGraph): string[] {
 const ts = (from: string, more = '') => `import { u } from "${from}";\nexport function go(): number { return u()${more}; }\n`;
 const paths = (dir: string) => JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@lib/*': [`${dir}/*`] } } });
 const app = (more = '') => `const express = require("express");\nconst app = express();\nfunction list(req, res) { res.send("x"); }\napp.get("/users", list);\n${more}`;
+const rust = (n: number) => `use liba::thing;\npub fn go() -> i32 { ${n} }\n`;
+const cpp = (n: number) => `#include "util.h"\nint go() { return util_fn() + ${n}; }\n`;
+const include = (dir: string) => JSON.stringify([{ directory: '', command: `cc -I${dir} -c main.cpp`, file: 'main.cpp' }]);
+const cobol = (id: string, tx: string) => `       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ${id}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01  WS-TRANID PIC X(4) VALUE '${tx}'.\n       PROCEDURE DIVISION.\n           STOP RUN.\n`;
+const start = (tx: string, n: number) => `       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CALLER.\n       PROCEDURE DIVISION.\n      * v${n}\n           EXEC CICS START TRANSID('${tx}') END-EXEC.\n           STOP RUN.\n`;
+const native = '#import <React/RCTBridgeModule.h>\n@implementation Geo\nRCT_EXPORT_MODULE()\nRCT_EXPORT_METHOD(locate:(NSString *)a)\n{\n  NSLog(a);\n}\n@end\n';
+const locate = (n: number) => `import { NativeModules } from 'react-native';\nexport function go() { return NativeModules.Geo.locate('${n}'); }\n`;
 
 it.each<[string, { before: Files; warm: Files; after: Files; expected: string }]>([
   ['a tsconfig path alias', {
@@ -65,6 +74,31 @@ it.each<[string, { before: Files; warm: Files; after: Files; expected: string }]
     warm: { 'app.js': 'function list() { return 1; }\n' },
     after: { 'package.json': '{"name":"r","dependencies":{"express":"4"}}', 'app.js': app() },
     expected: 'route GET /users app.js',
+  }],
+  ['a renamed Cargo crate', {
+    before: { 'Cargo.toml': '[workspace]\nmembers=["crates/*"]\n', 'crates/a/Cargo.toml': '[package]\nname="liba"\n', 'crates/a/src/lib.rs': 'pub fn thing() -> i32 { 1 }\n',
+      'crates/b/Cargo.toml': '[package]\nname="libb"\n', 'crates/b/src/lib.rs': 'pub fn thing() -> i32 { 2 }\n', 'src/main.rs': rust(1) },
+    warm: { 'src/main.rs': rust(2) },
+    after: { 'crates/a/Cargo.toml': '[package]\nname="libb"\n', 'crates/b/Cargo.toml': '[package]\nname="liba"\n', 'src/main.rs': rust(3) },
+    expected: 'main.rs imports lib.rs crates/b/src/lib.rs',
+  }],
+  ['a C++ include directory', {
+    before: { 'compile_commands.json': include('inc1'), 'inc1/util.h': 'int util_fn();\n#define A 1\n', 'inc2/util.h': 'int util_fn();\n#define B 1\n', 'main.cpp': cpp(1) },
+    warm: { 'main.cpp': cpp(2) },
+    after: { 'compile_commands.json': include('inc2'), 'main.cpp': cpp(3) },
+    expected: 'main.cpp imports util.h inc2/util.h',
+  }],
+  ['a new CICS transaction', {
+    before: { 'one.cbl': cobol('PONE', 'AB01'), 'caller.cbl': start('AB01', 1) },
+    warm: { 'caller.cbl': start('AB01', 2) },
+    after: { 'two.cbl': cobol('PTWO', 'CD02'), 'caller.cbl': start('CD02', 3) },
+    expected: 'CALLER calls PTWO two.cbl',
+  }],
+  ['a moved React Native module', {
+    before: { 'package.json': '{"dependencies":{"react-native":"1"}}', 'ios/Geo.m': native, 'a.js': locate(1) },
+    warm: { 'a.js': locate(2) },
+    after: { 'ios/Geo.m': null, 'ios2/Geo.m': native, 'a.js': locate(3) },
+    expected: 'go calls locate ios2/Geo.m',
   }],
 ])('a long-lived sync follows %s', async (_, { before, warm, after, expected }) => {
   const kept = mkdtempSync(join(tmpdir(), 'cg-kept-')), fresh = mkdtempSync(join(tmpdir(), 'cg-fresh-'));
