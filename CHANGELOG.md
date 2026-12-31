@@ -29,6 +29,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A background helper or file watcher now follows changes to `tsconfig.json` path aliases, workspace packages, the Go module path, Cargo crates, C/C++ include directories and the frameworks in use, and to CICS transactions and React Native modules. It kept what it first read until it was restarted, so edited files could link to the wrong target or to none.
 
+- Updating an Erlang file twice in a row in one process no longer keeps its old export list or drops the function of a module that has only one.
+
 - A failed Spanner transaction no longer ends the process with "Unhandled rejection" when the client library's own restart of that transaction fails too. The command reports the original error.
 
 - `spannercg_status` no longer warns about an "interrupted index run" when it reads a complete graph from Spanner. It counted references that had already been tried without a match, such as calls into libraries, as waiting for resolution. The dashboard's count of unresolved references is unchanged.

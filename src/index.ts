@@ -1236,8 +1236,9 @@ export class CodeGraph {
         // (regex over *.module.ts only).
         // Path aliases, workspaces, the Go module and frameworks may have
         // changed since this process last read them. A revision sync read them
-        // when it started.
-        if (!source && result.filesAdded + result.filesModified + result.filesRemoved > 0) this.resolver.initialize();
+        // when it started. Pending references are left by an interrupted sync.
+        if (!source && (result.filesAdded + result.filesModified + result.filesRemoved > 0
+            || this.queries.getUnresolvedReferencesCount() > 0)) this.resolver.initialize();
         if (result.filesAdded > 0 || result.filesModified > 0) {
           this.resolver.runPostExtract();
         } else if (result.filesRemoved > 0) {

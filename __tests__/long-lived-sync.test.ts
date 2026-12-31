@@ -31,7 +31,7 @@ function put(root: string, files: Files): void {
 function graph(cg: CodeGraph): string[] {
   const db = (cg as unknown as { db: { getDb(): { prepare(sql: string): { all(): Record<string, string>[] } } } }).db.getDb();
   return [
-    ...db.prepare('SELECT kind, name, file_path FROM nodes').all().map(n => `${n.kind} ${n.name} ${n.file_path}`),
+    ...db.prepare('SELECT kind, name, file_path, is_exported FROM nodes').all().map(n => `${n.kind} ${n.name} ${n.file_path}${Number(n.is_exported) ? ' exported' : ''}`),
     ...db.prepare('SELECT e.kind, s.name, t.name AS target, t.file_path FROM edges e JOIN nodes s ON s.id = e.source JOIN nodes t ON t.id = e.target')
       .all().map(e => `${e.name} ${e.kind} ${e.target} ${e.file_path}`),
   ].sort();
@@ -47,6 +47,7 @@ const cobol = (id: string, tx: string) => `       IDENTIFICATION DIVISION.\n    
 const start = (tx: string, n: number) => `       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CALLER.\n       PROCEDURE DIVISION.\n      * v${n}\n           EXEC CICS START TRANSID('${tx}') END-EXEC.\n           STOP RUN.\n`;
 const native = '#import <React/RCTBridgeModule.h>\n@implementation Geo\nRCT_EXPORT_MODULE()\nRCT_EXPORT_METHOD(locate:(NSString *)a)\n{\n  NSLog(a);\n}\n@end\n';
 const locate = (n: number) => `import { NativeModules } from 'react-native';\nexport function go() { return NativeModules.Geo.locate('${n}'); }\n`;
+const erlang = (exports: string, n: number) => `-module(m).\n-export([${exports}]).\ngo() -> help() + ${n}.\nhelp() -> 1.\n`;
 
 it.each<[string, { before: Files; warm: Files; after: Files; expected: string }]>([
   ['a tsconfig path alias', {
@@ -100,6 +101,18 @@ it.each<[string, { before: Files; warm: Files; after: Files; expected: string }]
     after: { 'ios/Geo.m': null, 'ios2/Geo.m': native, 'a.js': locate(3) },
     expected: 'go calls locate ios2/Geo.m',
   }],
+  ['an Erlang export', {
+    before: { 'm.erl': erlang('go/0', 1), 'z.erl': '-module(z).\n' },
+    warm: { 'm.erl': erlang('go/0', 2) },
+    after: { 'm.erl': erlang('go/0, help/0', 3) },
+    expected: 'function help m.erl exported',
+  }],
+  ['an Erlang module with one function', {
+    before: { 'm.erl': '-module(m).\n-export([go/0]).\ngo() -> 1.\n' },
+    warm: { 'm.erl': '-module(m).\n-export([go/0]).\ngo() -> 2.\n' },
+    after: { 'm.erl': '-module(m).\n-export([go/0]).\ngo() -> 3.\n' },
+    expected: 'function go m.erl exported',
+  }],
 ])('a long-lived sync follows %s', async (_, { before, warm, after, expected }) => {
   const kept = mkdtempSync(join(tmpdir(), 'cg-kept-')), fresh = mkdtempSync(join(tmpdir(), 'cg-fresh-'));
   dirs.push(kept, fresh);
@@ -121,4 +134,33 @@ it.each<[string, { before: Files; warm: Files; after: Files; expected: string }]
     expect(graph(own)).toContain(expected);
     expect(graph(long)).toEqual(graph(own));
   } finally { long.close(); own.close(); }
+});
+
+it('the watcher detects a framework from a file added to a large project', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'cg-kept-'));
+  dirs.push(root);
+  put(root, { 'package.json': '{"name":"r"}', ...Object.fromEntries(Array.from({ length: 220 }, (_, i) => [`src/f${i}.ts`, `export const f${i} = ${i};\n`])) });
+  const cg = CodeGraph.initSync(root);
+  await cg.indexAll();
+  put(root, { 'ios/Geo.m': native, 'a.js': locate(1) });
+  await cg.sync({ paths: ['a.js', 'ios/Geo.m'] });
+  try { expect(graph(cg)).toContain('go calls locate ios/Geo.m'); } finally { cg.close(); }
+});
+
+it('finishes an interrupted sync with the current settings', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'cg-kept-'));
+  dirs.push(root);
+  put(root, { 'tsconfig.json': paths('old'), 'old/u.ts': 'export function u(): number { return 1; }\n', 'new/u.ts': 'export function u(): number { return 2; }\n', 'a.ts': ts('@lib/u') });
+  const long = CodeGraph.initSync(root);
+  await long.indexAll();
+  put(root, { 'a.ts': ts('@lib/u', ' + 1') });
+  await long.sync();
+  put(root, { 'tsconfig.json': paths('new'), 'a.ts': ts('@lib/u', ' + 2') });
+  // Another process stores the edited file and dies before resolving it.
+  const other = await CodeGraph.open(root);
+  (other as unknown as { resolver: { resolveAndPersist(): void } }).resolver.resolveAndPersist = () => { throw new Error('killed'); };
+  await expect(other.sync()).rejects.toThrow('killed');
+  other.close();
+  await long.sync();
+  try { expect(graph(long)).toContain('go calls u new/u.ts'); } finally { long.close(); }
 });

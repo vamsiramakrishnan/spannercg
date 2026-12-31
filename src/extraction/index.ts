@@ -1510,7 +1510,8 @@ export class ExtractionOrchestrator {
    * hasn't run yet so single-file re-index paths can detect on the spot.
    */
   private detectedFrameworkNames: string[] | null = null;
-  /** The files a sync already knows, so that detection need not scan again. */
+  /** The files a sync already knows, so that detection need not scan again.
+   *  Sorted, because some detectors read only the first few. */
   private knownFiles: (() => string[]) | null = null;
 
   constructor(rootDir: string, queries: QueryBuilder, private readonly factsDb?: SqliteDatabase) {
@@ -2826,8 +2827,8 @@ export class ExtractionOrchestrator {
       if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-tracked-load: ${Date.now() - tTracked}ms (${trackedFiles.length} tracked)`);
     }
     this.knownFiles = scopedPaths?.length
-      ? () => [...new Set([...this.queries.getAllFilePaths(), ...currentFiles])]
-      : () => currentFiles;
+      ? () => [...new Set([...this.queries.getAllFilePaths(), ...currentFiles])].sort()
+      : () => [...currentFiles].sort();
     const currentSet = new Set(currentFiles);
     const trackedMap = new Map<string, FileRecord>();
     for (const f of trackedFiles) {
