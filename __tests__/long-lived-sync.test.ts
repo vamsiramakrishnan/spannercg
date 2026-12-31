@@ -9,6 +9,7 @@
 /** The background helper keeps one graph open across many syncs. Each must read
  * the project's settings again, as a new process would. */
 
+import { execFileSync } from 'child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -145,6 +146,24 @@ it('the watcher detects a framework from a file added to a large project', async
   put(root, { 'ios/Geo.m': native, 'a.js': locate(1) });
   await cg.sync({ paths: ['a.js', 'ios/Geo.m'] });
   try { expect(graph(cg)).toContain('go calls locate ios/Geo.m'); } finally { cg.close(); }
+});
+
+it('a full index and a later sync detect the same frameworks', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'cg-kept-'));
+  dirs.push(root);
+  put(root, { 'package.json': '{"name":"r"}', ...Object.fromEntries(Array.from({ length: 220 }, (_, i) => [`src/f${i}.ts`, `export const f${i} = ${i};\n`])) });
+  execFileSync('git', ['init', '-q', root]);
+  execFileSync('git', ['-C', root, 'add', '-A']);
+  // Git lists untracked files last, beyond what some detectors read.
+  put(root, { 'ios/Geo.m': native, 'a.js': locate(1) });
+  const cg = CodeGraph.initSync(root);
+  await cg.indexAll();
+  try {
+    expect(graph(cg)).toContain('go calls locate ios/Geo.m');
+    put(root, { 'ios/Geo.m': `${native}// edited\n` });
+    await cg.sync();
+    expect(graph(cg)).toContain('go calls locate ios/Geo.m');
+  } finally { cg.close(); }
 });
 
 it('finishes an interrupted sync with the current settings', async () => {
