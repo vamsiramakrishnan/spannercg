@@ -30,7 +30,7 @@ import {
   type RegistryJobEventRow,
 } from '../registry/registry-store';
 import { MissingSegmentRoot, materializeSegments, pinSegments } from '../db/graph-segments';
-import { SegmentSnapshot } from '../db/segment-codec';
+import type { SegmentSnapshot } from '../db/segment-codec';
 import { SpannerStore } from '../db/spanner-store';
 import { readStatusSummary } from '../registry/status-summary';
 import {
@@ -374,7 +374,7 @@ export async function collectPortalData(
 async function readSample(store: SpannerStore | SegmentSnapshot): Promise<GraphSample> {
   const [stats, unresolvedRefs, unresolvedDistinct, topUnresolvedRefs, prov, dominant, indexedAtMs, schemaRaw] = await Promise.all([
     store.getStats(),
-    (store instanceof SegmentSnapshot ? store.getUnresolvedTotal() : store.getUnresolvedReferencesCount()).catch(() => null),
+    store.getUnresolvedTotal().catch(() => null),
     store.getUnresolvedDistinctCount().catch(() => null),
     store.getTopUnresolvedRefNames(10).catch(() => [] as Array<{ name: string; count: number }>),
     store.getEdgeProvenanceCounts(['calls', 'references']).catch(() => [] as Array<{ provenance: string; count: number }>),

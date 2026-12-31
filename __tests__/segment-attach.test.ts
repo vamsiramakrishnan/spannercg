@@ -55,11 +55,14 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each(['shared:p
   };
   const open: { close(): unknown }[] = [];
   const keep = <T extends { close(): unknown }>(x: T) => { open.push(x); return x; };
-  const publish = async (place: Place, storeSource = true) => {
+  const publish = async (place: Place, storeSource = true, interrupted = false) => {
     at(place);
     const writer = await CodeGraph.open(root);
     try {
       await writer.sync({ git: { revision: git('rev-parse', 'HEAD') } });
+      // Leave one reference as a killed resolution pass would.
+      if (interrupted) (writer as unknown as { db: { getDb(): { exec(sql: string): void } } }).db.getDb().exec(
+        "UPDATE unresolved_refs SET status = 'pending' WHERE reference_name = 'this.r'");
       return await writer.pushToSpanner({ storeSource, segments: place === 'segments' });
     } finally { writer.close(); }
   };
@@ -112,20 +115,16 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each(['shared:p
       const answers: string[] = [];
       for (const [tool, args] of calls) {
         const [want, got] = [await a.execute(tool, args), await b.execute(tool, args)];
-        // The row store also counts references that failed for good as pending.
-        // Segments report what the writer does: nothing is waiting here.
-        if (tool === 'spannercg_status') {
-          expect(want.content[0]!.text).toMatch(/Pending resolution/);
-          expect(got.content[0]!.text).not.toMatch(/Pending resolution/);
-          want.content[0]!.text = want.content[0]!.text.replace(/^.*Pending resolution.*\n/m, '');
-        }
         expect(got, tool + ' ' + JSON.stringify(args)).toEqual(want);
         expect(got.isError, JSON.stringify(got)).toBeFalsy();
         answers.push(got.content[0]!.text);
       }
       return answers.join('\n');
     };
-    expect(await compare()).toContain('square(this.r) * 3');
+    const answers = await compare();
+    expect(answers).toContain('square(this.r) * 3');
+    // References already tried without a match wait for nothing.
+    expect(answers).not.toContain('Pending resolution');
 
     const portal = async (cg: CodeGraph) => {
       const store = cg.getAttachedSearchStore();
@@ -213,6 +212,11 @@ it.runIf(local && !!process.env.SPANNERCG_SPANNER_TEST_INSTANCE).each(['shared:p
     write(6);
     for (const place of ['rows', 'segments'] as const) await publish(place, false);
     expect(await compare()).not.toContain('square(this.r) * 6');
+
+    // A pass that was really interrupted must still warn.
+    write(7);
+    for (const place of ['rows', 'segments'] as const) await publish(place, true, true);
+    expect(await compare()).toContain('1 references from an interrupted');
   } finally {
     vi.restoreAllMocks();
     for (const x of open) await x.close();

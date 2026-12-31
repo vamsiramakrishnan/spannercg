@@ -326,7 +326,7 @@ describe('registry-backed status', () => {
     } as unknown as RegistryStore);
     vi.spyOn(SpannerStore, 'open').mockReturnValue({
       getStats: async () => stats(), getMetadata: async () => { throw new Error('offline'); },
-      getUnresolvedReferencesCount: async () => 1, getUnresolvedDistinctCount: async () => 1, getTopUnresolvedRefNames: async () => [],
+      getUnresolvedTotal: async () => 1, getUnresolvedDistinctCount: async () => 1, getTopUnresolvedRefNames: async () => [],
       getEdgeProvenanceCounts: async () => [], getDominantFile: async () => null, getLastIndexedAt: async () => NOW, close: async () => {},
     } as unknown as SpannerStore);
     const [repo] = (await collectPortalData({ ...cfg, repoId: 'acme/app' })).repos;

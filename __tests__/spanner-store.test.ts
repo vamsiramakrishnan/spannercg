@@ -471,6 +471,8 @@ export function main(): void {
     // Parked refs leave the pending queue; name_tail carries the last segment.
     const stillPending = await spanner.getUnresolvedRefs();
     expect(stillPending.map((r) => r.referenceName)).toEqual(['other']);
+    expect(await spanner.getUnresolvedReferencesCount()).toBe(1);
+    expect(await spanner.getUnresolvedTotal()).toBe(2);
     const [tail] = await (spanner as unknown as {
       q<T>(sql: string): Promise<T[]>;
     }).q<{ name_tail: string; failed_tail: string }>(
@@ -480,7 +482,7 @@ export function main(): void {
     expect(tail?.failed_tail).toBe('doThing'); // the generated NULL_FILTERED index column
 
     await spanner.deleteRefsByIds([dotted.refId, stillPending[0]!.refId]);
-    expect(await spanner.getUnresolvedReferencesCount()).toBe(0);
+    expect(await spanner.getUnresolvedTotal()).toBe(0);
   });
 
   it('delete-by-file cascades outgoing edges, cleans incoming ones, and re-indexing restores parity', async () => {

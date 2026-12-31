@@ -32,7 +32,7 @@ Use the existing graph and registry connection options. The database name in the
 
 ### Read from an attached clone
 
-An attached clone, `spannercg_*` tools with a `repo` argument and code search in the dashboard read a segment scope without extra configuration. This covers shared pools and dedicated databases. The scope needs a repository ID and a registry. If the graph has no rows, the reader looks up the committed root in the registry and loads it into memory. The tools then answer from that copy, with the same facts as from rows. Two differences come from the row store. It counts references that failed for good as pending in `spannercg_status`. It also returns some lists in no defined order, such as the files that use a file. `spannercg_node` shows the first eight of those, so it can name different ones.
+An attached clone, `spannercg_*` tools with a `repo` argument and code search in the dashboard read a segment scope without extra configuration. This covers shared pools and dedicated databases. The scope needs a repository ID and a registry. If the graph has no rows, the reader looks up the committed root in the registry and loads it into memory. The tools then answer from that copy, with the same facts as from rows. One difference comes from the row store. It returns some lists in no defined order, such as the files that use a file. `spannercg_node` shows the first eight of those, so it can name different ones.
 
 The copy stays at the revision it opened. The router opens a new copy after the next publication. If the published graph cannot be read, the error names the cause. An attached default project keeps its copy until the process reopens it.
 
