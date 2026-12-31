@@ -2774,6 +2774,8 @@ export class ExtractionOrchestrator {
     let filesModified = 0;
     let filesRemoved = 0;
     let nodesUpdated = 0;
+    // A process can sync many times. Frameworks can come and go in between.
+    if (!this.git) this.detectedFrameworkNames = null;
     const changedFilePaths: string[] = [];
 
     onProgress?.({

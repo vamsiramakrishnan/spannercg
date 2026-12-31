@@ -1234,6 +1234,10 @@ export class CodeGraph {
         // every sync that touched files so edits to `app.module.ts` propagate
         // to controllers in unchanged files. The pass is idempotent and cheap
         // (regex over *.module.ts only).
+        // Path aliases, workspaces, the Go module and frameworks may have
+        // changed since this process last read them. A revision sync read them
+        // when it started.
+        if (!source && result.filesAdded + result.filesModified + result.filesRemoved > 0) this.resolver.initialize();
         if (result.filesAdded > 0 || result.filesModified > 0) {
           this.resolver.runPostExtract();
         } else if (result.filesRemoved > 0) {

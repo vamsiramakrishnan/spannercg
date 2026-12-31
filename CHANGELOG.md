@@ -27,6 +27,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
+- A background helper or file watcher now notices changes to `tsconfig.json` path aliases, workspace packages, the Go module path and the frameworks in use. It kept the settings it first read until it was restarted, so edited files could link to the wrong target.
+
 - A failed Spanner transaction no longer ends the process with "Unhandled rejection" when the client library's own restart of that transaction fails too. The command reports the original error.
 
 - `spannercg_status` no longer warns about an "interrupted index run" when it reads a complete graph from Spanner. It counted references that had already been tried without a match, such as calls into libraries, as waiting for resolution. The dashboard's count of unresolved references is unchanged.
