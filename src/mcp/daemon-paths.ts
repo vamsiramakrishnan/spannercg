@@ -38,6 +38,7 @@
  */
 
 import * as crypto from 'crypto';
+import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { codeGraphDirName } from '../directory';
@@ -163,4 +164,18 @@ export function decodeLockInfo(raw: string): DaemonLockInfo | null {
     return { pid, version: 'unknown', socketPath: '', startedAt: 0 };
   }
   return null;
+}
+
+/** Whether a daemon for `root` could take its lock. */
+export function canHostDaemon(root: string): boolean {
+  try {
+    const runtimeDir = getDaemonRuntimeDir(root);
+    fs.mkdirSync(runtimeDir, { recursive: true, mode: 0o700 });
+    const probe = path.join(runtimeDir, `.probe-${process.pid}`);
+    fs.writeFileSync(probe, '');
+    fs.unlinkSync(probe);
+    return true;
+  } catch {
+    return false;
+  }
 }

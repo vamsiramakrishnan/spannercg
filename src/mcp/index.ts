@@ -56,7 +56,7 @@ import {
   tryAcquireDaemonLock,
 } from './daemon';
 import { connectWithHello, runLocalHandshakeProxy } from './proxy';
-import { getDaemonLogPath, getDaemonRuntimeDir, getDaemonSocketCandidates } from './daemon-paths';
+import { canHostDaemon, getDaemonLogPath, getDaemonSocketCandidates } from './daemon-paths';
 import { checkForUpdateInBackground } from '../upgrade/update-check';
 import { EARLY_PPID } from './early-ppid';
 import { supervisionLostReason, parsePpidPollMs, parseHostPpid } from './ppid-watchdog';
@@ -182,7 +182,7 @@ function resolveDaemonRoot(explicitPath: string | null): string | null {
  * O_EXCL lock, so racing launchers may each spawn one — losers exit and every
  * launcher proxies through the single winner.
  */
-export function spawnDetachedDaemon(root: string): void {
+export function spawnDetachedDaemon(root: string, callerEnv: NodeJS.ProcessEnv = process.env): void {
   const scriptPath = process.argv[1];
   if (!scriptPath) {
     // No resolvable CLI entry point to re-invoke — let the caller fall back to
@@ -204,7 +204,7 @@ export function spawnDetachedDaemon(root: string): void {
     // The daemon has no host: scrub the threaded host pid so it can't leak
     // into the daemon's env (and from there into anything the daemon spawns),
     // where a long-dead session's host pid would trigger spurious shutdowns.
-    const env: NodeJS.ProcessEnv = { ...process.env, [DAEMON_INTERNAL_ENV]: '1' };
+    const env: NodeJS.ProcessEnv = { ...callerEnv, [DAEMON_INTERNAL_ENV]: '1' };
     delete env[HOST_PPID_ENV];
     const child = spawn(
       process.execPath,
@@ -308,15 +308,7 @@ export class MCPServer {
     // Fail fast to direct mode if the daemon runtime dir (~/.spannercg/run/<hash>)
     // isn't writable (e.g. read-only $HOME or Seatbelt-style sandbox), instead
     // of spawning a doomed daemon and polling for ~6s before falling back.
-    try {
-      const runtimeDir = getDaemonRuntimeDir(root);
-      fs.mkdirSync(runtimeDir, { recursive: true, mode: 0o700 });
-      const probe = path.join(runtimeDir, `.probe-${process.pid}`);
-      fs.writeFileSync(probe, '');
-      fs.unlinkSync(probe);
-    } catch {
-      return this.startDirect('daemon runtime dir is not writable');
-    }
+    if (!canHostDaemon(root)) return this.startDirect('daemon runtime dir is not writable');
 
     try {
       // Answer the MCP handshake LOCALLY (instant tool registration — no waiting

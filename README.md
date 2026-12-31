@@ -316,6 +316,8 @@ Your platform team has onboarded the repos. Your whole setup is one command.
    └  Done
    ```
 
+   The first sync leaves a background helper running for five minutes after its last use, so repeated syncs are faster. `spannercg daemon` lists and stops helpers. To sync without one, pass `--no-daemon` or set `SPANNERCG_NO_DAEMON=1`. A sync never starts a helper where `CI` is set. Interrupting the command does not stop a publication that the helper has begun.
+
 6. See the instance. List what's indexed:
 
    ```bash

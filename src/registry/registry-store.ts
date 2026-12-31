@@ -319,7 +319,7 @@ export class RegistryStore {
   static async openOrCreate(cfg: RegistryConfig): Promise<RegistryStore> {
     const store = RegistryStore.open(cfg);
     try {
-      await store.q('SELECT 1 AS one FROM repos LIMIT 1');
+      await store.ping();
       return store;
     } catch (err) {
       const code = (err as { code?: number }).code;
@@ -327,6 +327,11 @@ export class RegistryStore {
       await store.close().catch(() => undefined);
       return RegistryStore.create(cfg);
     }
+  }
+
+  /** Fails unless the registry exists and answers. */
+  async ping(): Promise<void> {
+    await this.q('SELECT 1 AS one FROM repos LIMIT 1');
   }
 
   async dropDatabase(): Promise<void> {

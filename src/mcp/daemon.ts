@@ -379,6 +379,7 @@ export class Daemon {
       const transport = new SocketTransport(socket);
       const session = new MCPSession(transport, this.engine, {
         explicitProjectPath: this.projectRoot,
+        publish: true,
       });
       transport.onClose(() => this.dropClient(session));
       this.clients.add(session);

@@ -39,8 +39,7 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import { defaultCredentials, fixedIdentity } from './default-credentials';
 import { CodeGraphPackageVersion } from '../mcp/version';
 import {
   parseOmniEndpoint,
@@ -194,12 +193,30 @@ export function isFakeSpannerModuleInjected(): boolean {
   return injectedSpannerModule !== null;
 }
 
+const patched = new WeakSet<object>();
+
+/** After the first statement of a transaction fails, the SDK starts another
+ * `begin()` that nobody awaits. If that fails too, Node ends the process before
+ * the caller sees the statement's error. Callers that do await still get it. */
+export function handleFloatingBegin<T extends object>(mod: T): T {
+  const proto = (mod as { Transaction?: { prototype: { begin?: (...args: unknown[]) => unknown } } }).Transaction?.prototype;
+  const begin = proto?.begin;
+  if (!proto || !begin || patched.has(proto)) return mod;
+  patched.add(proto);
+  proto.begin = function (this: unknown, ...args: unknown[]) {
+    const started = begin.apply(this, args);
+    if (started instanceof Promise) started.catch(() => undefined);
+    return started;
+  };
+  return mod;
+}
+
 export function loadSpannerModule(): SpannerModule {
   if (injectedSpannerModule) return injectedSpannerModule;
   /* v8 ignore start */
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('@google-cloud/spanner') as SpannerModule;
+    return handleFloatingBegin(require('@google-cloud/spanner') as SpannerModule);
   } catch (err) {
     throw new Error(
       'The Spanner backend requires the "@google-cloud/spanner" package. ' +
@@ -759,24 +776,6 @@ export interface Transport {
   /** An earlier borrower opened it, so its session may have expired since. */
   reused: boolean;
   release(broken?: boolean): Promise<void>;
-}
-
-/** The credentials file that google-auth-library would load, in its own order of
- * preference. Empty variables count as unset. The file can change under a running process. */
-function defaultCredentials(): string | null {
-  const { GOOGLE_APPLICATION_CREDENTIALS, google_application_credentials, CLOUDSDK_CONFIG, APPDATA, HOME } = process.env;
-  const dir = CLOUDSDK_CONFIG || (process.platform === 'win32' ? APPDATA && path.join(APPDATA, 'gcloud') : HOME && path.join(HOME, '.config', 'gcloud'));
-  const file = GOOGLE_APPLICATION_CREDENTIALS || google_application_credentials || (dir && path.join(dir, 'application_default_credentials.json'));
-  if (!file) return null;
-  try { return fs.readFileSync(file, 'utf8'); }
-  catch { return null; }
-}
-
-/** Whether a credentials file alone settles the identity. Federated and
- * impersonated accounts take theirs from sources that can change separately. */
-function fixedIdentity(credentials: string): boolean {
-  try { return ['authorized_user', 'service_account'].includes(JSON.parse(credentials).type); }
-  catch { return false; }
 }
 
 /** The gRPC status of a failure, as thrown by the SDK or by a store. */

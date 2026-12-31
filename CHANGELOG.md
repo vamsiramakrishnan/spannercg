@@ -11,6 +11,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Incremental Git updates do less repeated work, with no new switches. The writer reads commits, trees and blobs directly instead of starting several `git` processes, and falls back to `git` for any repository layout it does not support. TypeScript reparses only the edited part of a changed file. Publishing to a segment scope takes one registry transaction in place of separate claim, progress and completion transactions. Segment readers share a connection and use one round trip per read. See the [Track 9 results](benchmarks/ingestion/track9/RESULTS.md).
 
+- `spannercg sync` now publishes through the project's background helper, the process that already serves `spannercg explore` and coding agents. The helper keeps the graph and its Spanner connections open, so a repeated one-line update of a 435-file repository took 1.0 s instead of 1.6 s on the emulator. The first sync also starts the helper and took 1.8 s. The command does the work itself if the helper has different settings, credentials or Git environment, for federated or impersonated Google accounts, and for `--scip`, `--quiet`, `--verbose` and `--no-local-state`. A sync never starts a helper where `CI` is set. Use `--no-daemon` or `SPANNERCG_NO_DAEMON=1` to opt out.
+
 ### New Features
 
 - Attached clones, the `spannercg_*` tools with a `repo` argument and dashboard code search now read repositories published as graph segments. Opening one used to fail with "no SpannerCG graph yet". The graph is loaded into memory at one published revision. The router limits idle copies to 1 GB in total (`SPANNERCG_REPO_MEMORY_MB`). See [docs/graph-segments.md](docs/graph-segments.md).
@@ -24,6 +26,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - First-class local single-machine **Spanner Omni** support (`spannercg setup --backend omni` or choosing **Use local Spanner Omni** in `spannercg setup`): run SpannerCG against a local Spanner Omni Docker container (`localhost:15000`, with `--cpus=4` and `-v spannercg-omni:/spanner`) with zero `gcloud` calls, no Google Cloud project, and no ADC credentials required. Includes a loopback-only endpoint guard (`localhost`, `127.0.0.0/8`, `::1`), a 5-second `/grpc.health.v1.Health/Check` preflight with `NOT_SERVING` container-warmup polling and in-flight health watch so stopped containers fail fast (`< 6s`) with a copy-pastable `docker run` remedy, automatic `RegistryStore.openOrCreate` catalog bootstrap on both Cloud and Omni `setup`, live `RepoRouter` `updatedAt` freshness and `config.json` `mtime` reload in `spannercg serve`, and verified-empty shell retention in `spannercg drop-repo` on Omni for immediate same-name re-indexing.
 
 ### Fixes
+
+- A failed Spanner transaction no longer ends the process with "Unhandled rejection" when the client library's own restart of that transaction fails too. The command reports the original error.
 
 - `spannercg_status` no longer warns about an "interrupted index run" when it reads a complete graph from Spanner. It counted references that had already been tried without a match, such as calls into libraries, as waiting for resolution. The dashboard's count of unresolved references is unchanged.
 
