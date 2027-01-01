@@ -21,6 +21,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import type CodeGraph from '../index';
+import type { SyncResult } from '../index';
+import type { PushResult } from '../db/spanner-push';
 import { findNearestCodeGraphRoot, isInitialized } from '../directory';
 import { watchDisabledReason } from '../sync';
 import { ToolHandler } from './tools';
@@ -28,6 +30,7 @@ import { QueryPool, resolvePoolSize } from './query-pool';
 import { RepoRouter } from './repo-router';
 import { clearAttachCaches, resolveRegistryCoords } from '../db/attach-resolver';
 import { globalConfigPath } from '../setup/global-config';
+import { keepsIdentity, writerIdentity } from './writer-identity';
 
 // Lazy-load the heavy SpannerCG chain (sqlite + query/graph/context layers) OFF
 // the MCP startup path. It's only needed once a tool actually opens a project —
@@ -37,6 +40,32 @@ import { globalConfigPath } from '../setup/global-config';
 // agents flounder. require() is sync + cached on the CommonJS build.
 const loadCodeGraph = (): typeof import('../index').default =>
   (require('../index') as typeof import('../index')).default;
+
+/** How long an unused writer keeps its connections. */
+const WRITER_IDLE_MS = 10 * 60_000;
+/** How long a request waits for the one before it. */
+export const BUSY_WAIT_MS = 15_000;
+
+export interface PublishRequest {
+  root: string;
+  /** {@link writerIdentity} of the command. */
+  identity: string;
+  noScip?: boolean;
+  storeSource?: boolean;
+}
+
+export type PublishReply =
+  /** Nothing was done. The command must do the work itself. */
+  | { declined: string }
+  | {
+      sync: SyncResult;
+      /** What this process changed when it started, before any request. */
+      startup?: SyncResult;
+      push?: PushResult;
+      pushMs?: number;
+      /** The local graph is synced. The publication failed. */
+      pushError?: { name: string; message: string; code?: number };
+    };
 
 export interface MCPEngineOptions {
   /**
@@ -77,6 +106,12 @@ export class MCPEngine {
   // Off-loop read-tool pool (daemon mode only). Created lazily once the default
   // project is open — workers each hold their own WAL read connection.
   private queryPool: QueryPool | null = null;
+  /** The publication in progress. */
+  private publishing: Promise<unknown> | null = null;
+  private writer: { identity: string; cg: CodeGraph } | null = null;
+  /** Its result goes to the command that started this process. */
+  private startupSync: Promise<SyncResult | null> | null = null;
+  private writerTimer: NodeJS.Timeout | null = null;
   private configChecked = false;
   private configMtimeMs: number | null = null;
 
@@ -267,6 +302,8 @@ export class MCPEngine {
   stop(): void {
     if (this.closed) return;
     this.closed = true;
+    if (this.writerTimer) clearTimeout(this.writerTimer);
+    this.closeWriter();
     // Detach + terminate the worker pool first so no tool call routes to a
     // worker mid-teardown; outstanding pool calls resolve with graceful guidance.
     this.toolHandler.setQueryPool(null);
@@ -279,6 +316,75 @@ export class MCPEngine {
       try { this.cg.close(); } catch { /* ignore */ }
       this.cg = null;
     }
+  }
+
+  /**
+   * Sync the open project and publish it, for `spannercg sync`. Declines, before
+   * touching anything, whenever this process could publish something other than
+   * what the command would.
+   *
+   * The sync runs on the served graph, in turn with the watcher. The publication
+   * has a handle of its own, as it does in the command. A slow server therefore
+   * never holds up the watcher, and an open sync never shares its transaction.
+   */
+  async syncAndPublish(req: PublishRequest): Promise<PublishReply> {
+    const root = this.projectPath;
+    if (!root || req.root !== root) return { declined: 'another project' };
+    // Credentials are read again here. The rest of the environment is fixed.
+    if (!keepsIdentity()) return { declined: 'the account can change without notice' };
+    const identity = writerIdentity();
+    if (req.identity !== identity) return { declined: 'a different environment or account' };
+
+    // One at a time. A lost server can hold a publication for many minutes, and
+    // the command reports that better than a silent queue would.
+    const giveUp = Date.now() + BUSY_WAIT_MS;
+    while (this.publishing) {
+      if (!await settles(this.publishing, giveUp - Date.now())) return { declined: 'another publication is still running' };
+    }
+    const work = this.publishing = this.publishNow(root, identity, req);
+    try { return await work; } finally { this.publishing = null; }
+  }
+
+  private async publishNow(root: string, identity: string, req: PublishRequest): Promise<PublishReply> {
+    this.refreshConfigIfChanged();
+    await this.ensureInitialized(root);
+    const cg = this.cg;
+    if (this.closed || !cg || cg.isAttached()) return { declined: 'no local graph is open' };
+
+    const startup = await this.startupSync ?? undefined;
+    cg.reopenIfReplaced();
+    const done = { sync: await cg.sync(), ...(startup && { startup }) };
+    if (!cg.hasSpannerBackend()) return done;
+    if (this.writerTimer) clearTimeout(this.writerTimer);
+    if (this.writer && (this.writer.identity !== identity || !await this.writer.cg.writerConnected())) this.closeWriter();
+    const started = Date.now();
+    try {
+      const push = await this.publish(root, identity, req).catch(err => {
+        // The repo ID or machine config changed on disk. Nothing was written yet.
+        if ((err as Error)?.name !== 'WriterPlacementError') throw err;
+        this.closeWriter();
+        return this.publish(root, identity, req);
+      });
+      this.writerTimer = setTimeout(() => this.closeWriter(), WRITER_IDLE_MS);
+      this.writerTimer.unref();
+      return { ...done, push, pushMs: Date.now() - started };
+    } catch (err) {
+      this.closeWriter();
+      const e = err as { name?: string; message?: string; code?: unknown; grpcCode?: unknown };
+      const code = e?.grpcCode ?? e?.code;
+      return { ...done, pushError: { name: e?.name ?? 'Error', message: e?.message ?? String(err), ...(typeof code === 'number' ? { code } : {}) } };
+    }
+  }
+
+  private async publish(root: string, identity: string, req: PublishRequest): Promise<PushResult> {
+    this.writer ??= { identity, cg: await (await import('../index')).CodeGraph.open(root) };
+    this.writer.cg.reopenIfReplaced();
+    return this.writer.cg.pushToSpanner({ noScip: req.noScip, storeSource: req.storeSource });
+  }
+
+  private closeWriter(): void {
+    try { this.writer?.cg.close(); } catch { /* already gone */ }
+    this.writer = null;
   }
 
   private async doInitialize(searchFrom: string): Promise<void> {
@@ -395,20 +501,29 @@ export class MCPEngine {
   private catchUpSync(): void {
     const cg = this.cg;
     if (!cg) return;
-    const p = cg
+    const p = this.startupSync = cg
       .sync()
       .then((result) => {
         const changed = result.filesAdded + result.filesModified + result.filesRemoved;
         if (changed > 0) {
           process.stderr.write(`[SpannerCG MCP] Caught up ${changed} file(s) changed since last run\n`);
         }
+        return result;
       })
       .catch((err) => {
         const msg = err instanceof Error ? err.message : String(err);
         process.stderr.write(`[SpannerCG MCP] Catch-up sync failed: ${msg}\n`);
+        return null;
       });
-    this.toolHandler.setCatchUpGate(p);
+    this.toolHandler.setCatchUpGate(p.then(() => undefined));
   }
+}
+
+/** Whether `work` ends, either way, within `ms`. */
+async function settles(work: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), Math.max(0, ms)); });
+  try { return await Promise.race([late, work.then(() => true, () => true)]); } finally { clearTimeout(timer); }
 }
 
 /**

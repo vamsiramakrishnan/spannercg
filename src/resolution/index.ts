@@ -28,7 +28,7 @@ import {
   ImportMapping,
 } from './types';
 import { matchReference, matchFunctionRef, matchDottedCallChain, matchScopedCallChain, matchMethodCall, sameLanguageFamily, crossesKnownFamily, dumpNameMatcherProfile, clearNameMatcherMemos } from './name-matcher';
-import { resolveViaImport, resolveJvmImport, extractImportMappings, extractReExports, loadCppIncludeDirs, isPhpIncludePathRef, isCobolCopybookRef, isNixPathImportRef, clearImportResolverMemos } from './import-resolver';
+import { resolveViaImport, resolveJvmImport, extractImportMappings, extractReExports, loadCppIncludeDirs, clearCppIncludeDirCache, isPhpIncludePathRef, isCobolCopybookRef, isNixPathImportRef, clearImportResolverMemos } from './import-resolver';
 import { ResolverPool, minRefsForPool } from './resolver-pool';
 import { detectFrameworks } from './frameworks';
 import { synthesizeCallbackEdges } from './callback-synthesizer';
@@ -378,13 +378,19 @@ export class ReferenceResolver {
   }
 
   /**
-   * Initialize the resolver (detect frameworks, etc.)
+   * Read the project's settings again and forget everything derived from its
+   * files. Framework resolvers and the import resolver key their caches by
+   * context, so a new one leaves all of them behind.
    */
   initialize(): void {
     this.projectAliases = this.goModule = this.workspacePackages = undefined;
     this.razorUsingsCache.clear();
     this.clearCaches();
-    this.frameworks = detectFrameworks(this.context);
+    clearCppIncludeDirCache();
+    this.context = this.createContext();
+    // Many detectors list every file. The list cannot change while they run.
+    const files = this.context.getAllFiles();
+    this.frameworks = detectFrameworks({ ...this.context, getAllFiles: () => files });
   }
 
   /**

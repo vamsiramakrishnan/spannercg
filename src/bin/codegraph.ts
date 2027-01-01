@@ -673,7 +673,7 @@ async function resolveNoLocalState(
 async function pushToSpannerIfConfigured(
   clack: typeof import('@clack/prompts'),
   cg: { hasSpannerBackend(): boolean; isAttached(): boolean; pushToSpanner(o?: { noScip?: boolean; storeSource?: boolean }): Promise<{ filesPushed: number; filesDeleted: number; unchanged: number; edgesRestored: number; registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number } }> },
-  opts?: { noLocalState?: boolean; noScip?: boolean; storeSource?: boolean; hardFail?: boolean; projectPath?: string },
+  opts?: { noLocalState?: boolean; noScip?: boolean; storeSource?: boolean; hardFail?: boolean; projectPath?: string; elapsedMs?: number },
 ): Promise<void> {
   if (!cg.hasSpannerBackend() || cg.isAttached()) return;
   try {
@@ -686,7 +686,7 @@ async function pushToSpannerIfConfigured(
       clack.log.success(
         `Remote codebase knowledge: updated ${files(push.filesPushed)}` +
           `${push.filesDeleted ? `, removed ${files(push.filesDeleted)}` : ''}` +
-          ` (${formatNumber(push.unchanged)} unchanged) in ${formatDuration(Date.now() - started)}`
+          ` (${formatNumber(push.unchanged)} unchanged) in ${formatDuration(opts?.elapsedMs ?? Date.now() - started)}`
       );
     }
     // The fused claimed push's registry stage was previously silent — at
@@ -1613,6 +1613,65 @@ program
     }
   });
 
+/** What a sync changed locally, the same for either process that ran it. */
+function reportSync(clack: typeof import('@clack/prompts'), result: import('../index').SyncResult): void {
+  const totalChanges = result.filesAdded + result.filesModified + result.filesRemoved;
+
+  if (totalChanges === 0) {
+    clack.log.info('Already up to date');
+  } else {
+    clack.log.success(`Synced ${formatNumber(totalChanges)} changed file${totalChanges === 1 ? '' : 's'}`);
+    const details: string[] = [];
+    if (result.filesAdded > 0) details.push(`${result.filesAdded} added`);
+    if (result.filesModified > 0) details.push(`${result.filesModified} modified`);
+    if (result.filesRemoved > 0) details.push(`${result.filesRemoved} removed`);
+    clack.log.info(`${details.join(', ')} ${getGlyphs().dash} ${formatNumber(result.nodesUpdated)} symbol${result.nodesUpdated === 1 ? '' : 's'} updated in ${formatDuration(result.durationMs)}`);
+  }
+}
+
+/**
+ * Let the project's background helper sync and publish. It keeps the graph and
+ * its connections open between commands. Returns false if the helper did not
+ * do the work, and then the caller must. Only a repo that publishes comes here.
+ */
+async function syncThroughHelper(
+  projectPath: string,
+  options: { daemon?: boolean; scipGuard?: boolean; storeSource?: boolean },
+  callerEnv: NodeJS.ProcessEnv,
+): Promise<boolean> {
+  if (options.daemon === false) return false;
+  const { resolveWriterTargetSync } = await import('../db/attach-resolver');
+  if (!resolveWriterTargetSync(projectPath)) return false;
+
+  const { helperUse, syncViaDaemon } = await import('../mcp/cli-client');
+  const root = fs.realpathSync(projectPath);
+  const { use, start } = helperUse(root, callerEnv);
+  if (!use) return false;
+  const { writerIdentity } = await import('../mcp/writer-identity');
+  const { spawnDetachedDaemon } = await import('../mcp/index');
+  const done = await syncViaDaemon(root, {
+    noScip: options.scipGuard === false, storeSource: options.storeSource, identity: writerIdentity(callerEnv),
+  }, start ? { spawnDaemon: r => spawnDetachedDaemon(r, callerEnv) } : {});
+  if (!done) return false;
+
+  const clack = await importESM('@clack/prompts');
+  clack.intro('Syncing codebase knowledge');
+  const { push, pushError } = done;
+  reportSync(clack, done.sync);
+  if (push || pushError) {
+    await pushToSpannerIfConfigured(clack, {
+      hasSpannerBackend: () => true,
+      isAttached: () => false,
+      pushToSpanner: async () => {
+        if (push) return push;
+        throw Object.assign(new Error(pushError!.message), pushError);
+      },
+    }, { projectPath, elapsedMs: done.pushMs });
+  }
+  if (!process.exitCode) clack.outro('Done');
+  return true;
+}
+
 /**
  * spannercg sync [path]
  */
@@ -1626,9 +1685,11 @@ program
   .option('--no-scip-guard', 'Acknowledge publishing WITHOUT a SCIP artifact over remote codebase knowledge that has compiler-verified coverage (downgrades verified results to best-effort matching)')
   .option('--store-source', 'Store verbatim source code in Spanner to enable remote repo context for agents')
   .option('--no-store-source', 'Do not store verbatim source code in Spanner (symbol-only remote mode)')
+  .option('--no-daemon', 'Sync and publish in this process instead of through the shared background helper')
   .option('-v, --verbose', 'Show per-stage engineering timings ([push-timing] lines)')
-  .action(async (pathArg: string | undefined, options: { quiet?: boolean; scip?: string[]; localState?: boolean; ephemeral?: boolean; scipGuard?: boolean; storeSource?: boolean; verbose?: boolean }) => {
+  .action(async (pathArg: string | undefined, options: { quiet?: boolean; scip?: string[]; localState?: boolean; ephemeral?: boolean; scipGuard?: boolean; storeSource?: boolean; daemon?: boolean; verbose?: boolean }) => {
     const projectPath = resolveProjectPath(pathArg);
+    const callerEnv = { ...process.env }; // before the options below change it
     if (options.verbose) process.env.SPANNERCG_VERBOSE = '1';
     if (options.storeSource !== undefined) {
       process.env.SPANNERCG_STORE_SOURCE = options.storeSource ? '1' : '0';
@@ -1653,6 +1714,9 @@ program
         }
         process.exit(1);
       }
+
+      if (!noLocalState && !options.quiet && !options.verbose && !scipIndexPath &&
+          await syncThroughHelper(projectPath, options, callerEnv)) return;
 
       const { default: CodeGraph } = await loadCodeGraph();
 
@@ -1777,18 +1841,7 @@ program
 
       await progress.stop();
 
-      const totalChanges = result.filesAdded + result.filesModified + result.filesRemoved;
-
-      if (totalChanges === 0) {
-        clack.log.info('Already up to date');
-      } else {
-        clack.log.success(`Synced ${formatNumber(totalChanges)} changed file${totalChanges === 1 ? '' : 's'}`);
-        const details: string[] = [];
-        if (result.filesAdded > 0) details.push(`${result.filesAdded} added`);
-        if (result.filesModified > 0) details.push(`${result.filesModified} modified`);
-        if (result.filesRemoved > 0) details.push(`${result.filesRemoved} removed`);
-        clack.log.info(`${details.join(', ')} ${getGlyphs().dash} ${formatNumber(result.nodesUpdated)} symbol${result.nodesUpdated === 1 ? '' : 's'} updated in ${formatDuration(result.durationMs)}`);
-      }
+      reportSync(clack, result);
 
       await pushToSpannerIfConfigured(clack, cg, { noScip: options.scipGuard === false, storeSource: options.storeSource, projectPath });
 

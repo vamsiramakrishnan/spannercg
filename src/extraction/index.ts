@@ -1510,6 +1510,8 @@ export class ExtractionOrchestrator {
    * hasn't run yet so single-file re-index paths can detect on the spot.
    */
   private detectedFrameworkNames: string[] | null = null;
+  /** The files a sync already knows, so that detection need not scan again. */
+  private knownFiles: (() => string[]) | null = null;
 
   constructor(rootDir: string, queries: QueryBuilder, private readonly factsDb?: SqliteDatabase) {
     this.rootDir = rootDir;
@@ -1587,8 +1589,10 @@ export class ExtractionOrchestrator {
 
   private ensureDetectedFrameworks(files?: string[]): string[] {
     if (this.detectedFrameworkNames !== null) return this.detectedFrameworkNames;
-    const fileList = files ?? (this.git ? this.gitFiles() : scanDirectory(this.rootDir));
-    const context = this.buildDetectionContext(fileList);
+    const fileList = files ?? (this.git ? this.gitFiles() : this.knownFiles?.() ?? scanDirectory(this.rootDir));
+    // Some detectors read only the first files. Every source of this list must
+    // agree on which those are.
+    const context = this.buildDetectionContext(this.git ? fileList : [...fileList].sort());
     this.detectedFrameworkNames = detectFrameworks(context).map((r) => r.name);
     return this.detectedFrameworkNames;
   }
@@ -2758,6 +2762,7 @@ export class ExtractionOrchestrator {
     try {
       return await this.syncInner(onProgress, scopedPaths);
     } finally {
+      this.knownFiles = null;
       this.syncChangedNames = null;
       this.forced = undefined;
     }
@@ -2774,6 +2779,8 @@ export class ExtractionOrchestrator {
     let filesModified = 0;
     let filesRemoved = 0;
     let nodesUpdated = 0;
+    // A process can sync many times. Frameworks can come and go in between.
+    if (!this.git) this.detectedFrameworkNames = null;
     const changedFilePaths: string[] = [];
 
     onProgress?.({
@@ -2820,6 +2827,9 @@ export class ExtractionOrchestrator {
       trackedFiles = this.queries.getAllFiles();
       if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-tracked-load: ${Date.now() - tTracked}ms (${trackedFiles.length} tracked)`);
     }
+    this.knownFiles = scopedPaths?.length
+      ? () => [...new Set([...this.queries.getAllFilePaths(), ...currentFiles])]
+      : () => currentFiles;
     const currentSet = new Set(currentFiles);
     const trackedMap = new Map<string, FileRecord>();
     for (const f of trackedFiles) {

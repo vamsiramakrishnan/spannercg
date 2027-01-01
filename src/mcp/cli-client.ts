@@ -29,8 +29,12 @@
 
 import * as net from 'net';
 import { connectWithHello } from './proxy';
-import { getDaemonSocketCandidates } from './daemon-paths';
+import { ErrorCodes } from './transport';
+import { canHostDaemon, getDaemonSocketCandidates } from './daemon-paths';
 import { CodeGraphPackageVersion } from './version';
+import { keepsIdentity, writerIdentity } from './writer-identity';
+import type { PublishReply } from './engine';
+import type { SyncResult } from '../extraction';
 
 export interface DaemonToolCallOk {
   ok: true;
@@ -42,9 +46,11 @@ export interface DaemonToolCallOk {
 
 export interface DaemonToolCallMiss {
   ok: false;
-  reason: 'unavailable' | 'timeout' | 'protocol';
+  reason: 'unavailable' | 'timeout' | 'protocol' | 'failed';
   detail: string;
 }
+
+type DaemonReply = { ok: true; result: unknown; spawned: boolean } | DaemonToolCallMiss;
 
 export type DaemonToolCallResult = DaemonToolCallOk | DaemonToolCallMiss;
 
@@ -53,8 +59,8 @@ export interface DaemonToolCallOptions {
    *  stays free of CLI-entry knowledge and tests can fake it). Omitted →
    *  never spawn; only use an already-running daemon. */
   spawnDaemon?: (root: string) => void;
-  /** Overall deadline. Generous by default: the FIRST call on a large repo
-   *  legitimately waits for the daemon's open + search-index build. */
+  /** Overall deadline, or 0 for none. Generous by default: the FIRST call on a
+   *  large repo legitimately waits for the daemon's open + search-index build. */
   timeoutMs?: number;
   /** Poll cadence while waiting for a just-spawned daemon to bind (matches
    *  the proxy's defaults: 240 × 25ms ≈ 6s). */
@@ -92,6 +98,65 @@ export async function callToolViaDaemon(
   args: Record<string, unknown>,
   opts: DaemonToolCallOptions = {},
 ): Promise<DaemonToolCallResult> {
+  const reply = await requestDaemon(root, 'tools/call', { name: tool, arguments: args }, opts);
+  if (!reply.ok) return reply;
+  const result = reply.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
+  return { ok: true, text: result?.content?.[0]?.text ?? '', isError: result?.isError === true, spawned: reply.spawned };
+}
+
+/** Whether `spannercg sync` may ask a helper, and whether it may start one. A CI
+ * job uses a helper that is already running but never leaves one behind. */
+export function helperUse(root: string, callerEnv: NodeJS.ProcessEnv): { use: boolean; start: boolean } {
+  const set = (v?: string) => !!v && v !== '0' && v.toLowerCase() !== 'false';
+  const use = !set(callerEnv.SPANNERCG_NO_DAEMON) && keepsIdentity(callerEnv);
+  return { use, start: use && !set(callerEnv.CI) && canHostDaemon(root) };
+}
+
+/** Two syncs, one after the other, as one result. */
+export function addSync(a: SyncResult, b: SyncResult): SyncResult {
+  const again = (b.changedFilePaths ?? []).filter(f => a.changedFilePaths?.includes(f)).length;
+  return {
+    ...b,
+    filesAdded: a.filesAdded + b.filesAdded,
+    filesModified: a.filesModified + Math.max(0, b.filesModified - again),
+    filesRemoved: a.filesRemoved + b.filesRemoved,
+    nodesUpdated: a.nodesUpdated + b.nodesUpdated,
+    durationMs: a.durationMs + b.durationMs,
+  };
+}
+
+/**
+ * Sync and publish through the project's daemon. `root` must be a real path.
+ *
+ * `null` means that the daemon did no part of the work, or died during it, and
+ * the command should run it itself. Rerunning an interrupted publication is
+ * safe: it is the same recovery as rerunning an interrupted command. A sync the
+ * daemon tried and could not finish throws, as it would in the command. There is
+ * no deadline, because a daemon that is still working holds the index.
+ */
+export async function syncViaDaemon(
+  root: string,
+  options: { noScip?: boolean; storeSource?: boolean; identity?: string },
+  opts: DaemonToolCallOptions = {},
+): Promise<Exclude<PublishReply, { declined: string }> | null> {
+  const reply = await requestDaemon(root, 'spannercg/sync',
+    { root, ...options, identity: options.identity ?? writerIdentity() }, { timeoutMs: 0, ...opts });
+  if (!reply.ok) {
+    if (reply.reason === 'failed') throw new Error(reply.detail);
+    return null;
+  }
+  const result = reply.result as PublishReply;
+  if ('declined' in result) return null;
+  // The new helper syncs before it answers, and takes this command's changes in.
+  return reply.spawned && result.startup ? { ...result, sync: addSync(result.startup, result.sync) } : result;
+}
+
+async function requestDaemon(
+  root: string,
+  method: string,
+  params: Record<string, unknown>,
+  opts: DaemonToolCallOptions,
+): Promise<DaemonReply> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const retries = opts.connectRetries ?? DEFAULT_CONNECT_RETRIES;
   const retryDelay = opts.connectRetryDelayMs ?? DEFAULT_CONNECT_RETRY_DELAY_MS;
@@ -124,21 +189,21 @@ export async function callToolViaDaemon(
 
   // ── one-shot JSON-RPC conversation ──
   const sock = socket;
-  return await new Promise<DaemonToolCallResult>((resolve) => {
+  return await new Promise<DaemonReply>((resolve) => {
     let buffer = '';
     let done = false;
-    const finish = (r: DaemonToolCallResult): void => {
+    const finish = (r: DaemonReply): void => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       try { sock.destroy(); } catch { /* closing anyway */ }
       resolve(r);
     };
-    const timer = setTimeout(
+    const timer = timeoutMs <= 0 ? undefined : setTimeout(
       () => finish({ ok: false, reason: 'timeout', detail: `no response within ${timeoutMs}ms` }),
       timeoutMs,
     );
-    timer.unref?.();
+    timer?.unref?.();
 
     const send = (obj: Record<string, unknown>): void => {
       try {
@@ -156,7 +221,7 @@ export async function callToolViaDaemon(
         const line = buffer.slice(0, nl).trim();
         buffer = buffer.slice(nl + 1);
         if (!line) continue;
-        let msg: { id?: unknown; result?: unknown; error?: { message?: string } };
+        let msg: { id?: unknown; result?: unknown; error?: { code?: number; message?: string } };
         try {
           msg = JSON.parse(line) as typeof msg;
         } catch {
@@ -165,19 +230,14 @@ export async function callToolViaDaemon(
         if (msg.id === 1) {
           // initialize answered — declare ready, then fire the actual call.
           send({ jsonrpc: '2.0', method: 'notifications/initialized' });
-          send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: tool, arguments: args } });
+          send({ jsonrpc: '2.0', id: 2, method, params });
         } else if (msg.id === 2) {
           if (msg.error) {
-            finish({ ok: false, reason: 'protocol', detail: msg.error.message ?? 'tool call failed' });
+            const failed = msg.error.code === ErrorCodes.InternalError;
+            finish({ ok: false, reason: failed ? 'failed' : 'protocol', detail: msg.error.message ?? 'call failed' });
             return;
           }
-          const result = msg.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
-          finish({
-            ok: true,
-            text: result?.content?.[0]?.text ?? '',
-            isError: result?.isError === true,
-            spawned,
-          });
+          finish({ ok: true, result: msg.result, spawned });
           return;
         }
         // Anything else (other ids, notifications) — ignore.

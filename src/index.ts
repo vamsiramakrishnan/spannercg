@@ -192,6 +192,15 @@ function checkIdentity(queries: QueryBuilder, initialize = false): void {
 export { createSegmentEdgeReader, openSegmentSnapshot } from './db/graph-segments';
 export { openDemandSnapshot } from './db/demand-graph';
 
+/** The configured target is not the one this writer is connected to. Thrown
+ * before any remote write. A reopened project connects to the new target. */
+class WriterPlacementError extends Error {
+  override name = 'WriterPlacementError';
+  constructor(what: 'Writer' | 'Registry' | 'Repository') {
+    super(`${what} placement changed. Reopen the project before pushing.`);
+  }
+}
+
 /**
  * Main SpannerCG class
  *
@@ -661,6 +670,18 @@ export class CodeGraph {
    */
   static isInitialized(projectRoot: string): boolean {
     return isInitialized(path.resolve(projectRoot));
+  }
+
+  /** Whether the connections kept since the last publication still work. The
+   *  databases can be dropped, or the server lost, while a writer waits. */
+  async writerConnected(timeoutMs = 5_000): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), timeoutMs); });
+    try {
+      return await Promise.race([late, Promise.all([
+        this.spannerStore?.getMetadata('schema_version'), this.writerRegistry?.store.ping(),
+      ]).then(() => true)]);
+    } catch { return false; } finally { clearTimeout(timer); }
   }
 
   /**
@@ -1213,6 +1234,11 @@ export class CodeGraph {
         // every sync that touched files so edits to `app.module.ts` propagate
         // to controllers in unchanged files. The pass is idempotent and cheap
         // (regex over *.module.ts only).
+        // Path aliases, workspaces, the Go module and frameworks may have
+        // changed since this process last read them. A revision sync read them
+        // when it started. Pending references are left by an interrupted sync.
+        if (!source && (result.filesAdded + result.filesModified + result.filesRemoved > 0
+            || this.queries.getUnresolvedReferencesCount() > 0)) this.resolver.initialize();
         if (result.filesAdded > 0 || result.filesModified > 0) {
           this.resolver.runPostExtract();
         } else if (result.filesRemoved > 0) {
@@ -2531,7 +2557,7 @@ export class CodeGraph {
     // A long-lived writer must never reuse a handle for a different repository.
     const placement = JSON.stringify([cfg, target.repoId]);
     if (this.writerPlacement && this.writerPlacement !== placement) {
-      throw new Error('Writer placement changed. Reopen the project before pushing.');
+      throw new WriterPlacementError('Writer');
     }
     if (!this.spannerStore) {
       const tOpen = Date.now();
@@ -2601,7 +2627,7 @@ export class CodeGraph {
     // checked on every publication, even when using the same client.
     const registryPlacement = JSON.stringify(regCfg);
     if (this.writerRegistry && this.writerRegistry.placement !== registryPlacement) {
-      throw new Error('Registry placement changed. Reopen the project before pushing.');
+      throw new WriterPlacementError('Registry');
     }
     this.writerRegistry ??= { placement: registryPlacement, store: await RegistryStore.openOrCreate(regCfg) };
     const regStore = this.writerRegistry.store;
@@ -2618,7 +2644,7 @@ export class CodeGraph {
       const registered = head ?? await regStore.getRepo(regCfg.repoId);
       if (!registered) await regStore.ensureRepo(regCfg.repoId, { graphDatabase: cfg.database });
       else if (registered.graph_database !== cfg.database) {
-        throw new Error('Repository placement changed. Reopen the project before pushing.');
+        throw new WriterPlacementError('Repository');
       }
       tlog(`[push-timing] ensure repo: ${Date.now() - tEnsure}ms`);
       const tAncestry = Date.now();

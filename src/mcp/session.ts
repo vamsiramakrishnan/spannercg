@@ -22,7 +22,7 @@
 
 import * as path from 'path';
 import { JsonRpcRequest, JsonRpcNotification, JsonRpcTransport, ErrorCodes } from './transport';
-import { MCPEngine } from './engine';
+import type { MCPEngine, PublishRequest } from './engine';
 import { tools } from './tools';
 import { SERVER_INSTRUCTIONS, SERVER_INSTRUCTIONS_NO_ROOT_INDEX } from './server-instructions';
 import { CodeGraphPackageVersion } from './version';
@@ -126,6 +126,9 @@ export interface MCPSessionOptions {
    * where the project lives.
    */
   explicitProjectPath?: string | null;
+  /** Accept `spannercg/sync` from our own CLI. Daemon connections only. It is
+   *  not a tool, so agents are never offered a way to publish. */
+  publish?: boolean;
 }
 
 /**
@@ -141,7 +144,7 @@ export class MCPSession {
   constructor(
     private transport: JsonRpcTransport,
     private engine: MCPEngine,
-    opts: MCPSessionOptions = {},
+    private opts: MCPSessionOptions = {},
   ) {
     this.explicitProjectPath = opts.explicitProjectPath ?? null;
   }
@@ -181,6 +184,9 @@ export class MCPSession {
         break;
       case 'tools/call':
         if (isRequest) await this.handleToolsCall(message as JsonRpcRequest);
+        break;
+      case 'spannercg/sync':
+        if (isRequest) await this.handleSync(message as JsonRpcRequest);
         break;
       case 'ping':
         if (isRequest) this.transport.sendResult((message as JsonRpcRequest).id, {});
@@ -318,6 +324,24 @@ export class MCPSession {
     const result = await this.engine.getToolHandler().execute(toolName, toolArgs);
     if (process.env.SPANNERCG_MCP_DEBUG) process.stderr.write(`[mcp-debug] toolsCall ${toolName} id=${String(request.id)} done\n`);
     this.transport.sendResult(request.id, result);
+  }
+
+  private async handleSync(request: JsonRpcRequest): Promise<void> {
+    const p = request.params as Partial<PublishRequest> | undefined;
+    if (!this.opts.publish) {
+      this.transport.sendError(request.id, ErrorCodes.MethodNotFound, `Method not found: ${request.method}`);
+    } else if (typeof p?.root !== 'string' || typeof p.identity !== 'string') {
+      this.transport.sendError(request.id, ErrorCodes.InvalidParams, 'Missing root or identity');
+    } else {
+      try {
+        this.transport.sendResult(request.id, await this.engine.syncAndPublish({
+          root: p.root, identity: p.identity, noScip: p.noScip === true,
+          ...(typeof p.storeSource === 'boolean' ? { storeSource: p.storeSource } : {}),
+        }));
+      } catch (err) {
+        this.transport.sendError(request.id, ErrorCodes.InternalError, err instanceof Error ? err.message : String(err));
+      }
+    }
   }
 
   /**

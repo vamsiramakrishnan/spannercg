@@ -40,11 +40,12 @@ function collapseWs(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-// --- Per-file memos. Extraction is file-sequential within a worker, so a
-// single-entry memo keyed by filePath is safe (and resets naturally). ---
+// --- Per-file memos. Extraction is file-sequential within a worker, so one
+// entry is enough. It is keyed by the extraction's own node list, because a
+// process can extract the same path again after an edit. ---
 
 /** Exported function names for the current file ('all' for -compile(export_all)). */
-let exportsFile = '';
+let exportsRun: ExtractorContext['nodes'] | null = null;
 let exportsMemo: Set<string> | 'all' = new Set();
 
 /**
@@ -54,12 +55,12 @@ let exportsMemo: Set<string> | 'all' = new Set();
  * overloads are elsewhere) and attaches to the existing node instead of
  * creating a duplicate.
  */
-let lastFnFile = '';
+let lastFnRun: ExtractorContext['nodes'] | null = null;
 let lastFnName = '';
 let lastFnId = '';
 
-function moduleExports(node: SyntaxNode, source: string, filePath: string): Set<string> | 'all' {
-  if (filePath === exportsFile) return exportsMemo;
+function moduleExports(node: SyntaxNode, source: string, run: ExtractorContext['nodes']): Set<string> | 'all' {
+  if (run === exportsRun) return exportsMemo;
   let root: SyntaxNode = node;
   while (root.parent) root = root.parent;
   let result: Set<string> | 'all' = new Set<string>();
@@ -81,7 +82,7 @@ function moduleExports(node: SyntaxNode, source: string, filePath: string): Set<
       }
     }
   }
-  exportsFile = filePath;
+  exportsRun = run;
   exportsMemo = result;
   return result;
 }
@@ -115,7 +116,7 @@ function handleFunDecl(node: SyntaxNode, ctx: ExtractorContext): boolean {
 
   // Continuation clause: extend the existing node's span and attribute this
   // clause's calls to it.
-  if (ctx.filePath === lastFnFile && name === lastFnName && lastFnId) {
+  if (ctx.nodes === lastFnRun && name === lastFnName && lastFnId) {
     for (let i = ctx.nodes.length - 1; i >= 0; i--) {
       const n = ctx.nodes[i];
       if (n && n.id === lastFnId) {
@@ -130,7 +131,7 @@ function handleFunDecl(node: SyntaxNode, ctx: ExtractorContext): boolean {
   }
 
   const spec = precedingSpec(node, name, ctx.source);
-  const exports = moduleExports(node, ctx.source, ctx.filePath);
+  const exports = moduleExports(node, ctx.source, ctx.nodes);
   const fn = ctx.createNode('function', name, node, {
     docstring: getPrecedingDocstring(spec ?? node, ctx.source),
     signature: spec
@@ -144,7 +145,7 @@ function handleFunDecl(node: SyntaxNode, ctx: ExtractorContext): boolean {
   // arguments and guard calls contribute references too.
   for (const clause of clauses) ctx.visitFunctionBody(clause, fn.id);
   ctx.popScope();
-  lastFnFile = ctx.filePath;
+  lastFnRun = ctx.nodes;
   lastFnName = name;
   lastFnId = fn.id;
   return true;
