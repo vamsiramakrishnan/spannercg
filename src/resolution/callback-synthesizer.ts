@@ -34,20 +34,20 @@ import type { QueryBuilder } from '../db/queries';
 import type { ResolutionContext } from './types';
 import { isGeneratedFile } from '../extraction/generated-detection';
 import { stripCommentsForRegex } from './strip-comments';
+import {
+  CELERY_PY_EXT, DISPATCHER_NAME, EMIT_RE, JSX_TAG_RE, ON_RE, PINIA_FACTORY_RE, REGISTRAR_NAME, RN_JVM_EMIT_RE,
+  RN_NATIVE_SENDEVENT_RE, RN_OBJC_SEND_RE, RN_SWIFT_SEND_RE, RTK_HOOK_DERIVE_RE, SIGNAL, SPRING_APP_LISTENER_RE,
+  THUNK_DECL_RE, VUEX_DISPATCH_RE, commentsOf, fileSignals, registryRef, scanObjectRegistry,
+} from './file-signals';
 import { cFnPointerDispatchEdges } from './c-fnptr-synthesizer';
 import { goframeRouteEdges } from './goframe-synthesizer';
 import { createYielder, type MaybeYield } from './cooperative-yield';
 
-const REGISTRAR_NAME = /^(on[A-Z]\w*|subscribe|addListener|addEventListener|register|watch|listen|addCallback)$/;
-const DISPATCHER_NAME = /(emit|trigger|notify|dispatch|fire|publish|flush)/i;
 const MAX_CALLBACKS_PER_CHANNEL = 40;
 const EVENT_FANOUT_CAP = 6; // skip events with more handlers/dispatchers than this (too generic without type info)
 
-const ON_RE = /\.(?:on|once|addListener)\(\s*['"]([^'"]+)['"]\s*,\s*(?:function\s+(\w+)|(?:this\.)?(\w+))/g;
-const EMIT_RE = /\.(?:emit|fire|dispatchEvent)\(\s*['"]([^'"]+)['"]/g;
 const SETSTATE_RE = /this\.setState\s*\(/;
 const FLUTTER_SETSTATE_RE = /\bsetState\s*\(/; // Flutter: setState((){…}) / this.setState
-const JSX_TAG_RE = /<([A-Z][A-Za-z0-9_]*)[\s/>]/g;
 const MAX_JSX_CHILDREN = 30;
 // Vue SFC templates: kebab-case child components (<el-button> → ElButton) and
 // event bindings (@click="fn" / v-on:click="fn"). PascalCase children (<VPNav/>)
@@ -178,9 +178,17 @@ function enclosingFn(nodesInFile: Node[], line: number): Node | null {
  * is gigabytes on a symbol-dense project) just to iterate it once is what OOM'd
  * #610. Iterating keeps memory O(1) in the node count.
  */
-function* methodAndFunctionNodes(queries: QueryBuilder): IterableIterator<Node> {
-  yield* queries.iterateNodesByKind('method');
-  yield* queries.iterateNodesByKind('function');
+function* methodAndFunctionNodes(queries: QueryBuilder, files?: string[]): IterableIterator<Node> {
+  yield* queries.iterateNodesByKind('method', files);
+  yield* queries.iterateNodesByKind('function', files);
+}
+
+/** The files whose text gives a pass something to look at, in path order. */
+function filesWith(ctx: ResolutionContext, signal: number): string[] {
+  return ctx.getFilesWithSignal?.(signal) ?? ctx.getAllFiles().filter(f => {
+    const content = ctx.readFile(f);
+    return content !== null && (fileSignals(f, content) & signal) !== 0;
+  });
 }
 
 /** Phase 1: field-backed observer channels (registrar/dispatcher share a store). */
@@ -189,7 +197,7 @@ async function fieldChannelEdges(queries: QueryBuilder, ctx: ResolutionContext, 
   const dispatchers: Array<{ node: Node; field: string }> = [];
 
   let scanned = 0;
-  for (const m of methodAndFunctionNodes(queries)) {
+  for (const m of methodAndFunctionNodes(queries, filesWith(ctx, SIGNAL.fieldChannel))) {
     if ((++scanned & 255) === 0) await onYield(); // #1091: yield mid-scan on huge graphs
     const isReg = REGISTRAR_NAME.test(m.name);
     const isDisp = DISPATCHER_NAME.test(m.name);
@@ -339,10 +347,9 @@ async function eventEmitterEdges(ctx: ResolutionContext, onYield: MaybeYield): P
   const emitsByEvent = new Map<string, Set<string>>();          // event → dispatcher node ids
   const handlersByEvent = new Map<string, Map<string, string>>(); // event → handler id → registration site (file:line)
 
-  let scanned = 0;
-  for (const file of ctx.getAllFiles()) {
+  if (!filesWith(ctx, SIGNAL.emits).length) return [];
+  for (const file of filesWith(ctx, SIGNAL.emits | SIGNAL.listens)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if ((++scanned & 255) === 0) await onYield(); // #1091: yield mid-scan on huge graphs
     const content = ctx.readFile(file);
     if (!content) continue;
     const hasEmit = content.includes('.emit(') || content.includes('.fire(') || content.includes('.dispatchEvent(');
@@ -1481,12 +1488,10 @@ async function reactJsxChildEdges(ctx: ResolutionContext, onYield: MaybeYield): 
   const edges: Edge[] = [];
   const seen = new Set<string>();
   const PARENT_KINDS = new Set(['method', 'function', 'component']);
-  let scanned = 0;
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.jsx)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if ((++scanned & 255) === 0) await onYield(); // #1091: yield mid-scan on huge graphs
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('</') && !content.includes('/>'))) continue; // JSX-file gate
+    if (!content) continue;
     const parents = ctx.getNodesInFile(file).filter((n) => PARENT_KINDS.has(n.kind));
     for (const parent of parents) {
       const src = sliceLines(content, parent.startLine, parent.endLine);
@@ -1655,18 +1660,15 @@ async function vueTemplateEdges(ctx: ResolutionContext, onYield: MaybeYield): Pr
  */
 // ObjC's `[self sendEventWithName:@"X" body:...]` shape (bracket syntax,
 // `@` string literals).
-const RN_OBJC_SEND_RE = /\bsendEventWithName\s*:\s*@"([^"]+)"/g;
 // Swift's `sendEvent(withName: "X", body: ...)` shape — same RCTEventEmitter
 // method, different call syntax. Both Objective-C and Swift subclass
 // RCTEventEmitter so this catches the Swift-side equivalent emission sites
 // (e.g. RNFusedLocation.swift's `sendEvent(withName: "geolocationDidChange",
 // body: locationData)`).
-const RN_SWIFT_SEND_RE = /\bsendEvent\s*\(\s*withName\s*:\s*"([^"]+)"/g;
 // JVM-side emitter calls: `emitter.emit("X", body)`. Matches both Java
 // and Kotlin syntax because the call form is identical. Restricted to
 // JVM source files in the consumer so we don't re-process JS emits
 // (which `eventEmitterEdges` already handles).
-const RN_JVM_EMIT_RE = /\.emit\s*\(\s*"([^"]+)"\s*,/g;
 // Custom `sendEvent(reactContext, "X", body)` wrapper — extremely common
 // (react-native-device-info and many libs wrap `DeviceEventManagerModule…emit`
 // behind a helper whose `.emit(eventName, …)` uses a VARIABLE, so RN_JVM_EMIT_RE
@@ -1674,7 +1676,6 @@ const RN_JVM_EMIT_RE = /\.emit\s*\(\s*"([^"]+)"\s*,/g;
 // string literal inside a `sendEvent(...)` call. `[^;{}]*?` keeps it on one
 // statement and stops at a block boundary, so the wrapper DEFINITION (whose `(`
 // is followed by `… ) {`) never matches. Multi-line tolerant. (java/kotlin/swift)
-const RN_NATIVE_SENDEVENT_RE = /\bsendEvent\s*\([^;{}]*?"([^"]+)"/g;
 
 async function rnEventEdges(ctx: ResolutionContext, onYield: MaybeYield): Promise<Edge[]> {
   let scannedFiles = 0;
@@ -1684,7 +1685,8 @@ async function rnEventEdges(ctx: ResolutionContext, onYield: MaybeYield): Promis
   const nativeDispatchersByEvent = new Map<string, Set<string>>();
   const jsHandlersByEvent = new Map<string, Map<string, string>>();
 
-  for (const file of ctx.getAllFiles()) {
+  if (!filesWith(ctx, SIGNAL.nativeEvent).length) return [];
+  for (const file of filesWith(ctx, SIGNAL.nativeEvent | SIGNAL.listens)) {
     if ((++scannedFiles & 15) === 0) await onYield();
     const content = ctx.readFile(file);
     if (!content) continue;
@@ -2196,11 +2198,10 @@ async function ginMiddlewareChainEdges(queries: QueryBuilder, ctx: ResolutionCon
   //    (.Use / .GET / … / .Handle). String args (paths/methods) and inline
   //    closures are dropped by goHandlerIdent; the rest are HandlerFuncs.
   const registered = new Map<string, string>();                         // name → registeredAt (file:line)
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.ginRoute)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!file.endsWith('.go')) continue;
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('.Use(') && !/\.(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD|Any|Handle)\(/.test(content))) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'go');
     GIN_REG_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
@@ -2252,12 +2253,9 @@ async function ginMiddlewareChainEdges(queries: QueryBuilder, ctx: ResolutionCon
 async function pascalFormEdges(ctx: ResolutionContext, onYield: MaybeYield): Promise<Edge[]> {
   let scannedFiles = 0;
   const edges: Edge[] = [];
-  const allFiles = new Set(ctx.getAllFiles());
-  for (const file of allFiles) {
+  for (const file of filesWith(ctx, SIGNAL.pascalForm)) {
     if ((++scannedFiles & 255) === 0) await onYield();
-    if (!/\.(dfm|fmx)$/i.test(file)) continue;
     const pasFile = file.replace(/\.(dfm|fmx)$/i, '.pas');
-    if (!allFiles.has(pasFile)) continue;
     const formNode = ctx.getNodesInFile(file).find((n) => n.kind === 'file');
     const unitNode = ctx.getNodesInFile(pasFile).find((n) => n.kind === 'file');
     if (!formNode || !unitNode) continue;
@@ -2338,7 +2336,6 @@ async function svelteKitLoadEdges(ctx: ResolutionContext, onYield: MaybeYield): 
  * Cross-file by design (a suite thunk dispatches a wallet-core thunk). Provenance `heuristic`,
  * `synthesizedBy:'redux-thunk'`; `registeredAt` is the dispatch site.
  */
-const THUNK_DECL_RE = /create(?:Async)?Thunk/;
 const THUNK_DISPATCH_RE = /\bdispatch\s*\(\s*([A-Za-z_]\w*)\s*[(),]/g;
 const THUNK_FANOUT_CAP = 24;
 
@@ -2346,7 +2343,7 @@ async function reduxThunkEdges(queries: QueryBuilder, ctx: ResolutionContext, on
   let scanned255 = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const node of queries.iterateNodesByKind('constant')) {
+  for (const node of queries.iterateNodesByKind('constant', filesWith(ctx, SIGNAL.thunk))) {
     if ((++scanned255 & 63) === 0) await onYield();
     // Cheap gate: the initializer (captured in `signature`) must be a create(Async)Thunk call —
     // avoids reading every constant's body on a large repo.
@@ -2406,46 +2403,10 @@ async function reduxThunkEdges(queries: QueryBuilder, ctx: ResolutionContext, on
 // the SAME file (the cross-file barrel-namespace variant, e.g. trezor's getMethod, is
 // deferred). Gated on a real object literal with ≥2 entries that RESOLVE to callables (a
 // `{ width: 5 }` literal resolves to nothing → no edges); fan-out capped.
-const REGISTRY_ASSIGN_RE = /(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)|((?:this\.)?[A-Za-z_$][\w$]*))\s*=\s*\{/g;
-const REGISTRY_DISPATCH_RE = /(?:\bnew\s+)?((?:this\.)?[A-Za-z_$][\w$]*)\s*\[\s*([A-Za-z_$][\w$.]*)\s*\]\s*(?:\(|\.[A-Za-z_$])/g;
-const REGISTRY_MIN_ENTRIES = 2;
 const REGISTRY_FANOUT_CAP = 40;
 const REGISTRY_CLASS_ENTRY = new Set(['execute', 'run', 'handle', 'perform', 'process', 'call', 'apply', 'dispatch']);
-const REGISTRY_JS_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 
-/** From the index of an opening `{`, return the brace-balanced body up to its matching `}`. */
-function braceBody(src: string, openIdx: number): string | null {
-  let depth = 0;
-  for (let i = openIdx; i < src.length; i++) {
-    if (src[i] === '{') depth++;
-    else if (src[i] === '}' && --depth === 0) return src.slice(openIdx + 1, i);
-  }
-  return null;
-}
 
-/** Top-level `key: Identifier` entries of an object-literal body. DEPTH-AWARE: only depth-0
- *  segments are considered, so method-shorthand bodies (`number(a,b){…}`), arrow values
- *  (`x: () => …`), and nested objects (`x: { … }`) don't leak their inner `k: v` pairs as
- *  bogus handlers. The per-segment anchor (`^… key: Ident …$`) keeps only pure identifier
- *  values — a data value (`x: 5`), call, or arrow fails to match. */
-function registryEntryNames(body: string): string[] {
-  const segs: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < body.length; i++) {
-    const c = body[i];
-    if (c === '{' || c === '(' || c === '[') depth++;
-    else if (c === '}' || c === ')' || c === ']') depth--;
-    else if (c === ',' && depth === 0) { segs.push(body.slice(start, i)); start = i + 1; }
-  }
-  segs.push(body.slice(start));
-  const names: string[] = [];
-  for (const seg of segs) {
-    const m = /^\s*(?:\[[^\]]+\]|['"]?[\w$]+['"]?)\s*:\s*([A-Za-z_$][\w$]*)\s*$/.exec(seg);
-    if (m && m[1]!.length >= 3 && !names.includes(m[1]!)) names.push(m[1]!);
-  }
-  return names;
-}
 
 /** Resolve a registered handler name to its callable entry: a function value, or a class's
  *  `execute`-like method (preferring the method chained at the dispatch site), else the class. */
@@ -2475,57 +2436,17 @@ async function objectRegistryEdges(ctx: ResolutionContext, onYield: MaybeYield):
   let scannedFiles = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  let scanned = 0;
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.registry)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if ((++scanned & 255) === 0) await onYield(); // #1091: yield mid-scan on huge graphs
-    if (!REGISTRY_JS_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    // Cheap pre-filter: a computed member access BY NAME (`ident[ident`) — the dispatch shape.
-    if (!content || !/[\w$]\s*\[\s*[A-Za-z_$]/.test(content)) continue;
-    // Skip minified/generated bundles (draco, three.min, base64…): their pervasive `h[x](...)`
-    // calls + single-letter `{a:b}` literals are a false-positive minefield. Average line
-    // length is the reliable tell — real source ~30–80, minified in the hundreds/thousands.
-    const newlines = (content.match(/\n/g)?.length ?? 0) + 1;
-    if (content.length / newlines > 200) continue;
-    const safe = stripCommentsForRegex(content, /\.(?:jsx?|mjs|cjs)$/.test(file) ? 'javascript' : 'typescript');
-
-    // 1. Dispatch sites: `(new )?<ref>[<ident-key>]` followed by a call or a chained method.
-    //    A quoted-string key (`['save']`) does NOT match — that's a static access, not dispatch.
-    REGISTRY_DISPATCH_RE.lastIndex = 0;
-    const dispatches: Array<{ ref: string; line: number; chained: string | null }> = [];
-    let dm: RegExpExecArray | null;
-    while ((dm = REGISTRY_DISPATCH_RE.exec(safe))) {
-      const win = safe.slice(dm.index, dm.index + 160);
-      const cm = /\]\s*\([^)]*\)\s*\.\s*([A-Za-z_$][\w$]*)/.exec(win) || /\]\s*\.\s*([A-Za-z_$][\w$]*)/.exec(win);
-      dispatches.push({ ref: dm[1]!, line: safe.slice(0, dm.index).split('\n').length, chained: cm ? cm[1]! : null });
-    }
-    if (!dispatches.length) continue;
-    // Normalize a leading `this.` so a class FIELD-INITIALIZER registry (`commands = {…}`)
-    // matches a `this.commands[k]` dispatch, not just the constructor form `this.commands = {…}`.
-    const norm = (r: string) => r.replace(/^this\./, '');
-    const refs = new Set(dispatches.map((d) => norm(d.ref)));
-
-    // 2. Registries: an object literal assigned to a dispatched ref, ≥2 entries resolving to callables.
-    REGISTRY_ASSIGN_RE.lastIndex = 0;
-    const registries = new Map<string, { names: string[]; line: number }>();
-    let am: RegExpExecArray | null;
-    while ((am = REGISTRY_ASSIGN_RE.exec(safe))) {
-      const lhs = norm(am[1] ?? am[2]!);
-      if (!refs.has(lhs) || registries.has(lhs)) continue;
-      const body = braceBody(safe, am.index + am[0].length - 1);
-      if (!body) continue;
-      const names = registryEntryNames(body); // depth-0 `key: Identifier` entries only
-      if (names.length >= REGISTRY_MIN_ENTRIES) {
-        registries.set(lhs, { names, line: safe.slice(0, am.index).split('\n').length });
-      }
-    }
-    if (!registries.size) continue;
+    const found = content && scanObjectRegistry(file, content);
+    if (!found) continue;
+    const { dispatches, registries } = found;
 
     // 3. Link each dispatcher → each registered handler's callable entry.
     const nodesInFile = ctx.getNodesInFile(file);
     for (const d of dispatches) {
-      const reg = registries.get(norm(d.ref));
+      const reg = registries.get(registryRef(d.ref));
       if (!reg) continue;
       const disp = enclosingFn(nodesInFile, d.line);
       if (!disp) continue;
@@ -2564,7 +2485,6 @@ async function objectRegistryEdges(ctx: ResolutionContext, onYield: MaybeYield):
 // Gated on the extraction sentinel so it only ever fires on genuinely-generated
 // hooks (never a hand-written `useFooQuery`), and on a SAME-FILE endpoint (RTK
 // colocates the hooks and their api in one module) — 0 on any non-RTK repo.
-const RTK_HOOK_DERIVE_RE = /^use([A-Z][A-Za-z0-9]*?)(?:Query|Mutation)$/;
 // MUST match the signature set in tree-sitter.ts `extractRtkHookBindings`.
 const RTK_GENERATED_HOOK_SIGNATURE = '= RTK Query generated hook';
 
@@ -2583,7 +2503,7 @@ async function rtkQueryEdges(queries: QueryBuilder, ctx: ResolutionContext, onYi
   let scanned255 = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const hook of queries.iterateNodesByKind('function')) {
+  for (const hook of queries.iterateNodesByKind('function', filesWith(ctx, SIGNAL.rtkHook))) {
     if ((++scanned255 & 63) === 0) await onYield();
     // Only our extracted generated-hook bindings (sentinel) — not a real hook fn.
     if (hook.signature !== RTK_GENERATED_HOOK_SIGNATURE) continue;
@@ -2620,8 +2540,6 @@ async function rtkQueryEdges(queries: QueryBuilder, ctx: ResolutionContext, onYi
 // file gate keeps it precise (a Pinia built-in like `$patch` or an unrelated
 // same-named method resolves to nothing). Covers both the options and setup store
 // forms uniformly (the action is a function node in the store file either way).
-const PINIA_CONSUMER_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|vue)$/;
-const PINIA_FACTORY_RE = /\b(?:export\s+)?const\s+(\w+)\s*=\s*defineStore\s*\(/g;
 const PINIA_BIND_RE = /\bconst\s+(\w+)\s*=\s*(?:await\s+)?(\w+)\s*\(/g;
 const PINIA_CALL_RE = /(\w+)\s*\.\s*(\w+)\s*\(/g;
 const PINIA_FANOUT_CAP = 80;
@@ -2630,11 +2548,10 @@ async function piniaStoreEdges(ctx: ResolutionContext, onYield: MaybeYield): Pro
   let scannedFiles = 0;
   // 1. Map each `const useXStore = defineStore(...)` factory → its store file.
   const factoryFile = new Map<string, string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.piniaFactory)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!PINIA_CONSUMER_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || !content.includes('defineStore')) continue;
+    if (!content) continue;
     PINIA_FACTORY_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = PINIA_FACTORY_RE.exec(content))) factoryFile.set(m[1]!, file);
@@ -2643,12 +2560,11 @@ async function piniaStoreEdges(ctx: ResolutionContext, onYield: MaybeYield): Pro
 
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.piniaUse)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!PINIA_CONSUMER_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || !content.includes('Store')) continue;
-    const safe = stripCommentsForRegex(content, /\.(?:jsx?|mjs|cjs)$/.test(file) ? 'javascript' : 'typescript');
+    if (!content) continue;
+    const safe = stripCommentsForRegex(content, commentsOf(file));
 
     // 2. Bind store vars in this file: `const <var> = <known-factory>(...)`.
     const varStore = new Map<string, string>();
@@ -2704,7 +2620,6 @@ async function piniaStoreEdges(ctx: ResolutionContext, onYield: MaybeYield): Pro
 // (the store-file gate excludes a same-named `api/` helper — `getInfo`/`login`
 // commonly collide), disambiguated by the namespace appearing in the path (or, for
 // a root key, the same file — Vuex's local-module `commit('M')` inside an action).
-const VUEX_DISPATCH_RE = /\b(?:dispatch|commit)\s*\(\s*['"]([A-Za-z][\w/]*)['"]/g;
 const VUEX_STORE_SIGNAL = /\bdefineStore\b|\bcreateStore\b|\bVuex\b|\bmutations\b|\bactions\b|\bgetters\b|\bnamespaced\b/g;
 const VUEX_FANOUT_CAP = 120;
 
@@ -2749,12 +2664,11 @@ async function vuexDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield): P
 
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.vuex)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!PINIA_CONSUMER_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('dispatch(') && !content.includes('commit('))) continue;
-    const safe = stripCommentsForRegex(content, /\.(?:jsx?|mjs|cjs)$/.test(file) ? 'javascript' : 'typescript');
+    if (!content) continue;
+    const safe = stripCommentsForRegex(content, commentsOf(file));
     const nodesInFile = ctx.getNodesInFile(file);
     const fallback = nodesInFile.find((n) => n.kind === 'component'); // .vue top-level
     VUEX_DISPATCH_RE.lastIndex = 0;
@@ -2803,7 +2717,6 @@ const CELERY_DISPATCH_RE = /\b([A-Za-z_]\w*)\s*\.\s*(?:delay|apply_async)\s*\(/g
 // each optionally called with args. `\b`-bounded and `@`-anchored so `@mytask`, or a symbol
 // merely named `task`, can't match. No `/g`, so `.test()` is stateless across reuse.
 const CELERY_TASK_DECORATOR_RE = /@\s*(?:[A-Za-z_][\w.]*\.)?(?:shared_task|task)\b/;
-const CELERY_PY_EXT = /\.py$/;
 const CELERY_FANOUT_CAP = 80;
 const CELERY_DECORATOR_LOOKBACK = 12; // max lines above a `def` to scan for its decorators
 
@@ -2846,11 +2759,10 @@ async function celeryDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield):
 
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.celery)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!CELERY_PY_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('.delay(') && !content.includes('.apply_async('))) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'python');
     const nodesInFile = ctx.getNodesInFile(file);
     CELERY_DISPATCH_RE.lastIndex = 0;
@@ -2899,8 +2811,6 @@ async function celeryDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield):
 const SPRING_PUBLISH_RE = /\.publishEvent\s*\(\s*new\s+([A-Z][A-Za-z0-9_]*)/g;
 const SPRING_LISTENER_ANNO_RE = /@(?:EventListener|TransactionalEventListener)\b/;
 const SPRING_ANNO_TYPE_RE = /@(?:EventListener|TransactionalEventListener)\s*\(\s*([A-Z][A-Za-z0-9_]*)\.class/;
-const SPRING_APP_LISTENER_RE = /\bApplicationListener\s*</;
-const SPRING_JAVA_EXT = /\.java$/;
 const SPRING_FANOUT_CAP = 80;
 
 /** The first parameter's type from a Java method `signature` (`"void (XEvent e)"` → `XEvent`).
@@ -2928,9 +2838,8 @@ async function springEventEdges(ctx: ResolutionContext, onYield: MaybeYield): Pr
   // the double full-repo read was one of the tail's longest unyielded spans).
   const listeners = new Map<string, Node[]>();
   const publisherFiles: string[] = [];
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.spring)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!SPRING_JAVA_EXT.test(file)) continue;
     const content = ctx.readFile(file);
     if (!content) continue;
     if (content.includes('.publishEvent(')) publisherFiles.push(file);
@@ -3022,7 +2931,6 @@ async function springEventEdges(ctx: ResolutionContext, onYield: MaybeYield): Pr
 const MEDIATR_HANDLER_BASE_RE = /(?:IRequestHandler|INotificationHandler)\s*<\s*([A-Za-z_]\w*)/;
 const MEDIATR_DISPATCH_RE = /([A-Za-z_][\w.]*)\s*\.\s*(?:Send|Publish)\s*\(\s*(new\s+[A-Z]\w*|[A-Za-z_]\w*)/g;
 const MEDIATR_RECEIVER_RE = /(?:mediator|sender|publisher)/i;
-const MEDIATR_CS_EXT = /\.cs$/;
 const MEDIATR_FANOUT_CAP = 80;
 const MEDIATR_HANDLER_DECL_LOOKAHEAD = 4; // lines from a class startLine to find a wrapped base list
 
@@ -3052,11 +2960,10 @@ async function mediatrDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield)
   let scannedFiles = 0;
   // Pass 1 — request/notification type → the Handle method of each handler class.
   const handlers = new Map<string, Node[]>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.mediatrHandler)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!MEDIATR_CS_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('IRequestHandler<') && !content.includes('INotificationHandler<'))) continue;
+    if (!content) continue;
     const lines = content.split('\n');
     const nodesInFile = ctx.getNodesInFile(file);
     for (const cls of nodesInFile) {
@@ -3080,11 +2987,10 @@ async function mediatrDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield)
   // Pass 2 — link each mediator-ish .Send(x)/.Publish(x) → the handler of x's type.
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.mediatrSend)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!MEDIATR_CS_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || (!content.includes('.Send(') && !content.includes('.Publish('))) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'csharp');
     const safeLines = safe.split('\n');
     const nodesInFile = ctx.getNodesInFile(file);
@@ -3136,7 +3042,6 @@ async function mediatrDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield)
 // a different shape and deliberately not matched, so an ActiveJob-only app yields 0.
 const SIDEKIQ_DISPATCH_RE = /([A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*)\s*\.\s*perform_(?:async|in|at)\b/g;
 const SIDEKIQ_WORKER_RE = /\binclude\s+Sidekiq::(?:Job|Worker)\b/;
-const SIDEKIQ_RB_EXT = /\.rb$/;
 const SIDEKIQ_FANOUT_CAP = 80;
 
 async function sidekiqDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield): Promise<Edge[]> {
@@ -3178,11 +3083,10 @@ async function sidekiqDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield)
 
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.sidekiq)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!SIDEKIQ_RB_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || !/\.perform_(?:async|in|at)\b/.test(content)) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'ruby');
     const nodesInFile = ctx.getNodesInFile(file);
     SIDEKIQ_DISPATCH_RE.lastIndex = 0;
@@ -3233,7 +3137,6 @@ async function sidekiqDispatchEdges(ctx: ResolutionContext, onYield: MaybeYield)
 // arbitrary — above the cap the site is skipped entirely and the boundary
 // stays visibly dynamic (explore's boundary announcer covers it) instead of
 // silently truncated.
-const ERLANG_EXT = /\.(?:erl|hrl)$/;
 // `Var:fn(` — variable (capitalized) module, lowercase function, immediate
 // open-paren. The leading char class rejects `?MODULE:fn(` (macro), `a:b(`
 // (static remote call, already linked), and mid-word matches.
@@ -3480,13 +3383,12 @@ async function erlangBehaviourDispatchEdges(queries: QueryBuilder, ctx: Resoluti
   }
   const declaringBehaviours = new Map<string, Node[]>(); // `fn/arity` → behaviour namespaces
   const callbackNames = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.erlangCallback)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!ERLANG_EXT.test(file)) continue;
     const behaviour = moduleByFile.get(file);
     if (!behaviour) continue; // a .hrl or module-less file can't be a behaviour
     const content = ctx.readFile(file);
-    if (!content || !content.includes('-callback')) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'erlang');
     ERLANG_CALLBACK_DECL_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
@@ -3531,11 +3433,10 @@ async function erlangBehaviourDispatchEdges(queries: QueryBuilder, ctx: Resoluti
   // scanned in full.
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.erlangCall)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!ERLANG_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || !/[A-Z][A-Za-z0-9_@]*:[a-z]/.test(content)) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'erlang');
     const nodesInFile = ctx.getNodesInFile(file);
     ERLANG_DISPATCH_RE.lastIndex = 0;
@@ -3591,7 +3492,6 @@ async function erlangBehaviourDispatchEdges(queries: QueryBuilder, ctx: Resoluti
 // Only `event(new X)` is matched — queued JOBS dispatch via `::dispatch()` and their `handle()`
 // takes an injected service, never an event type, so jobs are excluded by construction.
 const LARAVEL_DISPATCH_RE = /\bevent\s*\(\s*new\s+\\?([A-Za-z_][\w\\]*)/g;
-const LARAVEL_PHP_EXT = /\.php$/;
 const LARAVEL_FANOUT_CAP = 200;
 // A `$listen` entry: `Event::class => [Listener::class, …]`, key/values as `::class` or strings.
 const LISTEN_ENTRY_RE = /(?:([A-Za-z_\\][\w\\]*)::class|'([^']+)'|"([^"]+)")\s*=>\s*\[([^\]]*)\]/g;
@@ -3642,9 +3542,8 @@ async function laravelEventEdges(ctx: ResolutionContext, onYield: MaybeYield): P
       ) ?? null;
 
   // Pass 1 — build the event→handle map from both registration mechanisms.
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.laravelListener)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!LARAVEL_PHP_EXT.test(file)) continue;
     const content = ctx.readFile(file);
     if (!content) continue;
 
@@ -3685,11 +3584,10 @@ async function laravelEventEdges(ctx: ResolutionContext, onYield: MaybeYield): P
   // Pass 2 — link each event(new X(...)) site → every listener of X.
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const file of ctx.getAllFiles()) {
+  for (const file of filesWith(ctx, SIGNAL.laravelEvent)) {
     if ((++scannedFiles & 15) === 0) await onYield();
-    if (!LARAVEL_PHP_EXT.test(file)) continue;
     const content = ctx.readFile(file);
-    if (!content || !content.includes('event(')) continue;
+    if (!content) continue;
     const safe = stripCommentsForRegex(content, 'php');
     const nodesInFile = ctx.getNodesInFile(file);
     LARAVEL_DISPATCH_RE.lastIndex = 0;
@@ -3776,7 +3674,7 @@ const ALWAYS = (): boolean => true;
  */
 export const SYNTH_PASSES: SynthPassDef[] = [
   { name: 'fieldEdges', gate: ALWAYS, run: (q, c, y) => fieldChannelEdges(q, c, y) },
-  { name: 'closureCollEdges', gate: ALWAYS, run: (q, c, y) => closureCollectionEdges(q, c, y) },
+  { name: 'closureCollEdges', gate: (has) => has(...CC_LANGUAGES), run: (q, c, y) => closureCollectionEdges(q, c, y) },
   { name: 'emitterEdges', gate: ALWAYS, run: (_q, c, y) => eventEmitterEdges(c, y) },
   { name: 'renderEdges', gate: ALWAYS, run: (q, c, y) => reactRenderEdges(q, c, y) },
   { name: 'jsxEdges', gate: ALWAYS, run: (_q, c, y) => reactJsxChildEdges(c, y) },

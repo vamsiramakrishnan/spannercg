@@ -113,6 +113,8 @@ describe('Batched ref cleanup precision (#1269)', () => {
     expect(q.getUnresolvedReferencesCount()).toBe(0); // nothing pending
     const failed = q.getUnresolvedReferences().filter((r) => r.referenceName === 'missingCallee');
     expect(failed).toHaveLength(4); // all parked, none deleted
+    // Trying them again in vain writes nothing, so nothing has to be published.
+    expect(q.markReferencesFailedByRowIds(failed.map(r => ({ rowId: r.rowId!, referenceName: r.referenceName })))).toBe(0);
   });
 
   it('hand-built refs without a rowId still clean up through the key fallback', () => {

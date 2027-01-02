@@ -454,6 +454,33 @@ describe('sync --scip', () => {
     }
   });
 
+  it('restores compiler symbols after an edit that keeps every declaration', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codegraph-scip-sync-'));
+    const text = (body: string) => `export function greet(): string {\n  return ${body};\n}\n[1].map(greet);\n`;
+    fs.writeFileSync(path.join(dir, 'a.ts'), text("'hi'"));
+    const scip = path.join(dir, 'index.scip');
+    // A definition and a use of another package, but no edge inside this one.
+    fs.writeFileSync(scip, index([document('a.ts', [occurrence(0, SYM.greet, 1), occurrence(1, 'scip-x npm other 1 `x.ts`/far().')])]));
+    const cg = await CodeGraph.init(dir, { index: false });
+    cleanups.push(() => { cg.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+    await cg.indexAll({ scipIndexPath: scip });
+    const db = (cg as unknown as { queries: { db: { prepare(sql: string): { all(): Record<string, unknown>[] } } } }).queries.db;
+    const all = (sql: string) => db.prepare(sql).all();
+    const facts = () => [all('SELECT * FROM scip_defs'), all('SELECT * FROM scip_ext_refs'), all('SELECT scip_doc_hash FROM files'), all('SELECT * FROM scip_value_sites')];
+    const before = facts();
+    for (const rows of before) expect(rows).toHaveLength(1);
+    expect(all("SELECT 1 FROM edges WHERE provenance='scip'")).toEqual([]);
+
+    fs.writeFileSync(path.join(dir, 'a.ts'), text("'yo'"));
+    await cg.sync({ scipIndexPath: scip });
+    expect(facts()).toEqual(before);
+
+    // Without the corpus nothing may still claim to be compiler-verified.
+    fs.writeFileSync(path.join(dir, 'a.ts'), text("'ho'").replace('[1].map(greet);', ''));
+    await cg.sync();
+    expect(facts()).toEqual([[], [], [{ scip_doc_hash: null }], []]);
+  });
+
   it('is a no-op when nothing changed', async () => {
     const { dir, cg, scip } = await project();
     cleanups.push(() => { cg.destroy(); fs.rmSync(dir, { recursive: true, force: true }); });

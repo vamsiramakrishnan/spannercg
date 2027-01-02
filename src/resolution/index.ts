@@ -25,6 +25,7 @@ import {
   ResolutionResult,
   ResolutionContext,
   FrameworkResolver,
+  FunctionSpan,
   ImportMapping,
 } from './types';
 import { matchReference, matchFunctionRef, matchDottedCallChain, matchScopedCallChain, matchMethodCall, sameLanguageFamily, crossesKnownFamily, dumpNameMatcherProfile, clearNameMatcherMemos } from './name-matcher';
@@ -299,6 +300,7 @@ export class ReferenceResolver {
   // unbounded Maps that grew with every distinct lookup and OOM'd on
   // codebases with 20k+ files (see issue: unbounded cache growth).
   private nodeCache: LRUCache<string, Node[]>; // per-file node cache
+  private functionSpans: LRUCache<string, FunctionSpan[]>;
   private fileCache: LRUCache<string, string | null>; // per-file content cache
   private importMappingCache: LRUCache<string, ImportMapping[]>;
   private reExportCache: LRUCache<string, ReExport[]>;
@@ -363,6 +365,7 @@ export class ReferenceResolver {
     // smaller budget than the metadata caches.
     const contentLimit = Math.max(64, Math.floor(limit / 5));
     this.nodeCache = new LRUCache(limit);
+    this.functionSpans = new LRUCache(limit);
     this.fileCache = new LRUCache(contentLimit);
     this.importMappingCache = new LRUCache(limit);
     this.reExportCache = new LRUCache(limit);
@@ -469,6 +472,7 @@ export class ReferenceResolver {
    */
   clearCaches(): void {
     this.nodeCache.clear();
+    this.functionSpans.clear();
     this.fileCache.clear();
     this.importMappingCache.clear();
     this.reExportCache.clear();
@@ -520,6 +524,12 @@ export class ReferenceResolver {
           this.nodeCache.set(filePath, this.queries.getNodesByFile(filePath));
         }
         return this.nodeCache.get(filePath)!;
+      },
+
+      getFunctionSpans: (filePath: string) => {
+        let spans = this.functionSpans.get(filePath);
+        if (!spans) this.functionSpans.set(filePath, spans = this.queries.getFunctionSpans(filePath));
+        return spans;
       },
 
       getNodesByName: (name: string) => {
@@ -657,6 +667,8 @@ export class ReferenceResolver {
       getAllFiles: () => {
         return this.queries.getAllFilePaths();
       },
+
+      getFilesWithSignal: (signal: number) => this.queries.getFilesWithSignal(signal, file => this.readFileCached(file)),
 
       listDirectories: (relativePath: string) => {
         if (this.git) return this.git.list(relativePath).filter(e=>e.isDirectory()).map(e=>e.name);

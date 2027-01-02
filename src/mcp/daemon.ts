@@ -62,6 +62,7 @@ import {
   getDaemonSocketCandidates,
   getDaemonSocketPath,
 } from './daemon-paths';
+import { MAX_HELLO_LINE_BYTES, type DaemonClientHello, type DaemonHello } from './daemon-hello';
 import { CodeGraphPackageVersion } from './version';
 import { registerDaemon, deregisterDaemon } from './daemon-registry';
 
@@ -123,36 +124,6 @@ const DEFAULT_CLIENT_SWEEP_MS = 30_000;
 /** How long the daemon waits for the optional client-hello before proceeding without it. */
 const CLIENT_HELLO_TIMEOUT_MS = 3_000;
 
-/** Bytes/parse-window for an oversized hello line — bounded against a malicious peer. */
-const MAX_HELLO_LINE_BYTES = 4096;
-
-/**
- * Wire format for the one-shot hello line the daemon emits on every new
- * connection. Versioned with the package's own semver so a 0.9.x proxy never
- * pipes through a 0.10.x daemon (or vice-versa) — the proxy falls back to
- * direct mode on mismatch rather than risk subtle wire incompatibilities.
- */
-export interface DaemonHello {
-  spannercg: string; // package version (must match the proxy's own version)
-  pid: number;       // daemon pid (informational; for `ps` debugging)
-  socketPath: string; // echoed back so the proxy can log it
-  protocol: 1;       // bump if the hello shape changes
-}
-
-/**
- * Optional reverse-handshake line a proxy sends right after it verifies the
- * daemon hello, carrying its own pids so the daemon can reap the client if its
- * process dies WITHOUT the socket ever signalling close (the Windows named-pipe
- * hazard behind #692). Entirely optional and fail-safe: a connection that never
- * sends it (a legacy/direct client) just falls back to the socket-close
- * lifecycle. The `spannercg_client` marker is what tells it apart from the
- * client's first JSON-RPC message.
- */
-export interface DaemonClientHello {
-  spannercg_client: 1;
-  pid: number;             // the proxy process's own pid
-  hostPid: number | null;  // the MCP host pid (past any launcher shim), if known
-}
 
 export interface DaemonStartResult {
   /** Always-non-null for a successfully-started daemon. */
@@ -873,5 +844,4 @@ function readClientHello(
   });
 }
 
-/** Exported for test stubs that need to bound the hello-line read. */
-export { MAX_HELLO_LINE_BYTES };
+export { MAX_HELLO_LINE_BYTES, type DaemonHello, type DaemonClientHello };

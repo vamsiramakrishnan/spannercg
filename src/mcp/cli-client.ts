@@ -28,7 +28,7 @@
  */
 
 import * as net from 'net';
-import { connectWithHello } from './proxy';
+import { connectWithHello } from './daemon-hello';
 import { ErrorCodes } from './transport';
 import { canHostDaemon, getDaemonSocketCandidates } from './daemon-paths';
 import { CodeGraphPackageVersion } from './version';

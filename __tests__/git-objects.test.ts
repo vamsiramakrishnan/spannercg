@@ -3,7 +3,7 @@
  * Use of this source code is governed by the MIT license in LICENSE.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +112,43 @@ describe('GitObjects', () => {
     git('worktree', 'add', '-q', '--detach', tree, commits[1]!);
     agrees(clone, commits);
     agrees(tree, commits);
+  });
+
+  it('names the commit checked out like Git, or leaves it to Git', () => {
+    const saved = Object.keys(process.env).filter(k => k.startsWith('GIT_')).map(k => [k, process.env[k]!] as const);
+    for (const [k] of saved) delete process.env[k];
+    try {
+      const agrees = (cwd: string) => expect(GitObjects.head(cwd), cwd).toBe(run(cwd, 'rev-parse', 'HEAD').toString().trim());
+      expect(GitObjects.head(root)).toBeUndefined(); // no commit yet
+      const commits = history();
+      agrees(root);
+      git('checkout', '-q', '-b', 'team/some.name-1'); commit(); agrees(root);
+      git('pack-refs', '--all'); agrees(root);
+      git('checkout', '-q', 'side'); agrees(root);
+      commit(); agrees(root); // loose over packed
+      const tree = join(root, 'linked');
+      git('worktree', 'add', '-q', '-b', 'other', tree, commits[1]!); agrees(tree); agrees(root);
+      git('checkout', '-q', '--detach', commits[0]!); agrees(root);
+      expect(GitObjects.head(join(root, 'nowhere'))).toBeUndefined();
+      // Git refuses these, or looks for a repository further up.
+      const inner = join(root, 'inner'), config = join(root, '.git/config'), valid = readFileSync(config, 'utf8');
+      mkdirSync(join(inner, '.git/refs/heads'), { recursive: true });
+      writeFileSync(join(inner, '.git/HEAD'), 'ref: refs/heads/z\n');
+      writeFileSync(join(inner, '.git/refs/heads/z'), '1'.repeat(40) + '\n');
+      expect(GitObjects.head(inner)).toBeUndefined();
+      for (const bad of ['[core\nbroken', '[core]\n\trepositoryformatversion = 99\n', '[extensions]\n\tnew = 1\n']) {
+        writeFileSync(config, valid + bad);
+        expect(GitObjects.head(root), bad).toBeUndefined();
+      }
+      writeFileSync(config, valid);
+      agrees(root);
+      process.env.GIT_EDITOR = 'true'; expect(GitObjects.head(root)).toBe(commits[0]); delete process.env.GIT_EDITOR;
+      process.env.GIT_DIR = join(root, '.git');
+      expect(GitObjects.head(root)).toBeUndefined();
+    } finally {
+      delete process.env.GIT_DIR;
+      for (const [k, v] of saved) process.env[k] = v;
+    }
   });
 
   it('respects the boundary of a shallow clone', () => {

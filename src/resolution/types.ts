@@ -70,12 +70,17 @@ export interface ResolutionResult {
   };
 }
 
+/** The lines of a function or method. */
+export type FunctionSpan = Pick<Node, 'language' | 'startLine' | 'endLine'>;
+
 /**
  * Context for resolution - provides access to the graph
  */
 export interface ResolutionContext {
   /** Get all nodes in a file */
   getNodesInFile(filePath: string): Node[];
+  /** Where the functions and methods of a file are, without loading its nodes. */
+  getFunctionSpans?(filePath: string): FunctionSpan[];
   /** Get all nodes by name */
   getNodesByName(name: string): Node[];
   /** Get all nodes by qualified name */
@@ -119,6 +124,9 @@ export interface ResolutionContext {
   getProjectRoot(): string;
   /** Get all files */
   getAllFiles(): string[];
+
+  /** The files, in path order, whose text has one of the {@link SIGNAL} bits. */
+  getFilesWithSignal?(signal: number): string[];
   /** Get nodes by lowercase name (O(1) lookup for fuzzy matching) */
   getNodesByLowerName(lowerName: string): Node[];
   /**

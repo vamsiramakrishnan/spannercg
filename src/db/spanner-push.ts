@@ -37,6 +37,7 @@ import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Node, Edge, FileRecord, type GraphStats } from '../types';
+import { GitObjects } from '../git-objects';
 import type { QueryBuilder } from './queries';
 import { SpannerStore, type CommitPatch, type PatchStats } from './spanner-store';
 import { positionMaps, symbolIdentity } from '../extraction/extraction-version';
@@ -66,7 +67,7 @@ export interface PushResult {
    *  (structural copy of RegistryPushResult — kept inline so this module
    *  never imports from src/registry/, which imports computeFingerprint
    *  from here). */
-  registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number };
+  registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number; durationMs?: number };
 }
 
 /** The graph schema version stamped into project_metadata on every push. */
@@ -115,6 +116,8 @@ export async function openOrCreateSpannerStore(cfg: SpannerBackendConfig): Promi
 }
 
 export function gitHead(projectRoot: string): string | null {
+  const known = GitObjects.head(projectRoot);
+  if (known) return known;
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: projectRoot,
@@ -152,25 +155,29 @@ export function extractorVersion(): string {
 function loadFileRefs(raw: RawSqlite, filePath: string): Array<Record<string, unknown>> {
   try {
     return (raw.prepare('SELECT * FROM unresolved_refs WHERE file_path = ? ORDER BY id').all(filePath) as Array<Record<string, unknown>>)
-      .map((r) => ({
-        fromNodeId: r.from_node_id as string,
-        referenceName: r.reference_name as string,
-        referenceKind: r.reference_kind as string,
-        line: r.line as number,
-        column: r.col as number,
-        candidates: r.candidates ? JSON.parse(r.candidates as string) : undefined,
-        filePath: r.file_path as string,
-        language: r.language as string,
-        status: (r.status as string) ?? 'pending',
-        nameTail: (r.name_tail as string) ?? '',
-      }));
+      .map(sqliteRowToRef);
   } catch (err) {
     if (err instanceof Error && /no such table: unresolved_refs/i.test(err.message)) return [];
     throw err; // A failed read cannot prove that all previously stored refs disappeared.
   }
 }
 
-function sqliteRowToNode(r: Record<string, unknown>): Node {
+export function sqliteRowToRef(r: Record<string, unknown>): Record<string, unknown> {
+  return {
+    fromNodeId: r.from_node_id as string,
+    referenceName: r.reference_name as string,
+    referenceKind: r.reference_kind as string,
+    line: r.line as number,
+    column: r.col as number,
+    candidates: r.candidates ? JSON.parse(r.candidates as string) : undefined,
+    filePath: r.file_path as string,
+    language: r.language as string,
+    status: (r.status as string) ?? 'pending',
+    nameTail: (r.name_tail as string) ?? '',
+  };
+}
+
+export function sqliteRowToNode(r: Record<string, unknown>): Node {
   return {
     id: r.id as string,
     kind: r.kind as Node['kind'],
@@ -198,7 +205,7 @@ function sqliteRowToNode(r: Record<string, unknown>): Node {
   };
 }
 
-function sqliteRowToEdge(r: Record<string, unknown>): Edge {
+export function sqliteRowToEdge(r: Record<string, unknown>): Edge {
   return {
     source: r.source as string,
     target: r.target as string,
@@ -858,23 +865,7 @@ export async function stampMetadata(
   changedFiles?: string[],
   opts?: Partial<Parameters<typeof pushGraphToSpanner>[0]>
 ): Promise<void> {
-  // Mirror the local lifecycle metadata (index_state, versions, …) so
-  // attached clones see the same status surface, then add push provenance.
-  for (const [key, value] of Object.entries(queries.getAllMetadata())) {
-    if (key === 'git_revision' || key === 'git_inputs' || key === 'git_frameworks') continue;
-    if (key === 'push_manifest_job' || key.startsWith('writer_epoch:')) continue;
-    if (key === 'push_dirty_files' || key === 'push_dirty_deleted' || key === 'resolution_inputs') continue; // Local work queues.
-    if (key.startsWith('agg_') || key === 'publication_id' || key === 'clean_git_base') continue;
-    await store.setMetadata(key, value);
-  }
-  await store.setMetadata('schema_version', String(SPANNER_GRAPH_SCHEMA_VERSION));
-  await store.setMetadata('indexed_at', String(Date.now()));
-  await store.setMetadata('store_source', shouldStoreSource(projectRoot, opts?.storeSource) ? '1' : '0');
-  const head = opts?.git?.sha ?? gitHead(projectRoot);
-  if (head) await store.setMetadata('indexed_commit_sha', head);
-  const clean = head && !opts?.git && opts?.diff && !opts.diff.paths &&
-    cleanCheckout(projectRoot, opts.diff.localByPath.values());
-  await store.setMetadata('clean_git_base', clean && clean === head ? clean : '');
+  for (const [key, value] of Object.entries(lifecycleMetadata(queries, projectRoot, opts))) await store.setMetadata(key, value);
   // Per-graph aggregate constants, precomputed from the LOCAL graph (the
   // reference implementation) so attached readers never run the expensive
   // server-side aggregates: the dominant-file self-join alone measured 41s
@@ -916,6 +907,41 @@ export async function stampMetadata(
     await store.stampMetadataAtomic({ agg_graph_stats: '', agg_dominant_file: '', agg_file_order: order });
     return;
   }
+  for (const [key, value] of Object.entries(aggregateMetadata(queries, changedFiles, opts?.onStats))) {
+    // A failed refresh must not publish the previous graph's answers.
+    // If we cannot invalidate them either, leave the publication incomplete.
+    try { await store.setMetadata(key, value); } catch { await store.setMetadata(key, key === 'agg_file_order' ? '[]' : ''); }
+  }
+}
+
+export function lifecycleMetadata(
+  queries: QueryBuilder, projectRoot: string, opts?: Partial<Parameters<typeof pushGraphToSpanner>[0]>,
+  head = opts?.git?.sha ?? gitHead(projectRoot),
+): Record<string, string> {
+  const entries: Record<string, string> = {};
+  // Mirror the local lifecycle metadata (index_state, versions, …) so
+  // attached clones see the same status surface, then add push provenance.
+  for (const [key, value] of Object.entries(queries.getAllMetadata())) {
+    if (key === 'git_revision' || key === 'git_inputs' || key === 'git_frameworks') continue;
+    if (key === 'push_manifest_job' || key.startsWith('writer_epoch:')) continue;
+    if (key === 'push_dirty_files' || key === 'push_dirty_deleted' || key === 'resolution_inputs') continue; // Local work queues.
+    if (key.startsWith('agg_') || key === 'publication_id' || key === 'clean_git_base') continue;
+    entries[key] = value;
+  }
+  entries.schema_version = String(SPANNER_GRAPH_SCHEMA_VERSION);
+  entries.indexed_at = String(Date.now());
+  entries.store_source = shouldStoreSource(projectRoot, opts?.storeSource) ? '1' : '0';
+  if (head) entries.indexed_commit_sha = head;
+  const clean = head && !opts?.git && opts?.diff && !opts.diff.paths &&
+    cleanCheckout(projectRoot, opts.diff.localByPath.values());
+  entries.clean_git_base = clean && clean === head ? clean : '';
+  return entries;
+}
+
+export function aggregateMetadata(
+  queries: QueryBuilder, changedFiles?: string[], onStats?: (stats: GraphStats) => void,
+): Record<string, string> {
+  const entries: Record<string, string> = {};
   try {
     const tDom = Date.now();
     // Bulk pushes (fresh database: changed ≈ every file) take
@@ -936,26 +962,25 @@ export async function stampMetadata(
       }
       tlog(`[push-timing] file_edge_stats maintain + verify: ${Date.now() - tDom}ms (${changedFiles.length} files)`);
     }
-    await store.setMetadata('agg_dominant_file', JSON.stringify(queries.getDominantFileFromStats() ?? null));
+    entries.agg_dominant_file = JSON.stringify(queries.getDominantFileFromStats() ?? null);
   } catch {
-    // A failed refresh must not publish the previous graph's answers.
-    // If we cannot invalidate them either, leave the publication incomplete.
-    await store.setMetadata('agg_dominant_file', '');
+    entries.agg_dominant_file = '';
   }
   try {
     const stats = queries.getStats();
-    try { opts?.onStats?.(stats); } catch { /* the overview falls back to live reads */ }
+    try { onStats?.(stats); } catch { /* the overview falls back to live reads */ }
 
-    await store.setMetadata('agg_graph_stats', JSON.stringify(stats));
-  } catch { await store.setMetadata('agg_graph_stats', ''); }
+    entries.agg_graph_stats = JSON.stringify(stats);
+  } catch { entries.agg_graph_stats = ''; }
   try {
     // Ground-truth file insertion order for the reader's search shim: scan-
     // order tie-breaks depend on it, and it is NOT derivable from paths.
-    await store.setMetadata('agg_file_order', JSON.stringify(queries.getFileOrderByRowid()));
-  } catch { await store.setMetadata('agg_file_order', '[]'); }
+    entries.agg_file_order = JSON.stringify(queries.getFileOrderByRowid());
+  } catch { entries.agg_file_order = '[]'; }
+  return entries;
 }
 
-function bundleReader(raw: RawSqlite, ctx: Pick<PushDiff, 'localByPath' | 'scipHashByPath' | 'version'>) {
+export function bundleReader(raw: RawSqlite, ctx: Pick<PushDiff, 'localByPath' | 'scipHashByPath' | 'version'>) {
   const slabNodesStmt = raw.prepare('SELECT rowid AS rid, * FROM nodes WHERE file_path = ? ORDER BY rid');
   const slabEdgesStmt = raw.prepare(
     'SELECT e.* FROM edges e JOIN nodes n ON n.id = e.source WHERE n.file_path = ?'

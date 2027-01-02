@@ -116,7 +116,7 @@ import {
   rpcCode,
   type Transport,
   recordProfileRpcError,
-  releaseTransaction,
+  releaseTransaction, whileLocked,
   withOmniHealthWatch,
   type SpannerClient,
   type SpannerDatabase,
@@ -431,9 +431,52 @@ export class SpannerStore implements GraphStore {
     return token;
   }
 
-  async finishPublication(token: string): Promise<boolean> {
+  async finishPublication(token: string, accepted?: Promise<boolean>): Promise<boolean> {
     return this.stampMetadataAtomic({publication_id: `ready:${token.split(':')[1]}`},
-      {key: 'publication_id', expect: current => current === token});
+      {key: 'publication_id', expect: current => current === token}, accepted);
+  }
+
+  /**
+   * Publish a complete change in one transaction, if the graph is still
+   * exactly what `base` left behind. Readers keep the cut from before it
+   * until finishPublication. `build` runs under the lock on those keys.
+   * Undefined means that nothing was written.
+   */
+  async continuePublication(
+    base: { fenceKey: string; epoch: number; job: string },
+    build: () => Promise<{ entries: Record<string, string>; apply?: GraphPatch } | undefined>,
+    sending?: () => void,
+  ): Promise<string | undefined> {
+    await this.ensureReady();
+    try {
+      return await this.db.runTransactionAsync(async (txn) => {
+        const [rows] = await txn.run({
+          ...this.statement(`SELECT key, value, CAST(UNIX_MICROS(CURRENT_TIMESTAMP()) AS STRING) AS now
+            FROM project_metadata WHERE key IN UNNEST(@keys)`, { keys: [base.fenceKey, 'push_manifest_job', 'publication_id'] }),
+          json: true,
+        });
+        const values = new Map(rows.map(row => [row.key, row.value as string]));
+        const intact = values.get(base.fenceKey) === String(base.epoch) && values.get('push_manifest_job') === base.job &&
+          values.get('publication_id')?.startsWith('ready:');
+        const next = intact ? await whileLocked(txn, build) : undefined;
+        if (!next) {
+          await releaseTransaction(txn);
+          return undefined;
+        }
+        const token = `writing:${randomUUID()}:${rows[0]!.now}`;
+        next.apply?.(this.repoId ? sharedMutations(this.repoId, txn) : txn);
+        const now = Date.now();
+        txn.upsert(this.metadataTable, Object.entries({ ...next.entries, [base.fenceKey]: String(base.epoch + 1), publication_id: token })
+          .map(([key, value]) => this.metadataRow(key, value, now)));
+        sending?.();
+        await txn.commit();
+        return token;
+      });
+    } catch (err) {
+      if (SpannerStore.missingContentTable(err)) return undefined; // An older schema rejected the whole commit.
+      this.onRpcError(err);
+      throw err;
+    }
   }
 
   /**
@@ -2695,7 +2738,9 @@ export class SpannerStore implements GraphStore {
    */
   async stampMetadataAtomic(
     entries: Record<string, string>,
-    guard?: { key: string; expect: (current: string | null) => boolean }
+    guard?: { key: string; expect: (current: string | null) => boolean },
+    /** Settles while this holds the guard. False writes nothing. */
+    accepted?: Promise<boolean>
   ): Promise<boolean> {
     await this.ensureReady();
     try {
@@ -2706,7 +2751,7 @@ export class SpannerStore implements GraphStore {
             json: true,
           });
           const current = (rows[0]?.value as string | undefined) ?? null;
-          if (!guard.expect(current)) {
+          if (!guard.expect(current) || (accepted && !await whileLocked(txn, () => accepted))) {
             await releaseTransaction(txn);
             return false;
           }

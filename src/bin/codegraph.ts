@@ -66,7 +66,7 @@ import {
   probeSqliteFts5,
 } from './node-version-check';
 import { installFatalHandlers } from './fatal-handler';
-import { relaunchWithWasmRuntimeFlagsIfNeeded } from '../extraction/wasm-runtime-flags';
+import { muteRuntimeWarnings, relaunchWithWasmRuntimeFlagsIfNeeded } from '../extraction/wasm-runtime-flags';
 import { installCommandSupervision } from './command-supervision';
 import { EXTRACTION_VERSION } from '../extraction/extraction-version';
 
@@ -99,6 +99,7 @@ const importESM = new Function('specifier', 'return import(specifier)') as
 // `engines` in package.json only *warns* on install (unless engine-strict), so
 // hard-block here to keep users off versions that lack unflagged `node:sqlite`,
 // `StatementSync.prototype.iterate`, or SQLite FTS5 (nodejs#57621).
+muteRuntimeWarnings();
 const nodeVersion = process.versions.node;
 if (!isNodeVersionSupported(nodeVersion)) {
   process.stderr.write(buildNodeTooOldBanner(nodeVersion) + '\n');
@@ -128,7 +129,9 @@ if (!isNodeVersionSupported(nodeVersion)) {
 // memory: Zone`) on Node >= 22. No-op under the bundled launcher, which already
 // passes the flag. Must run before any grammar (in the parse worker, which
 // inherits this process's flags) is compiled. See ../extraction/wasm-runtime-flags.
-relaunchWithWasmRuntimeFlagsIfNeeded(__filename);
+// A sync that the background helper carries out compiles no grammar: that
+// command starts a second process only once it knows that it must do the work.
+if (process.argv[2] !== 'sync') relaunchWithWasmRuntimeFlagsIfNeeded(__filename);
 
 // Last-resort fatal handlers: log a bounded line and exit non-zero. A fault
 // that reaches here escaped every boundary, so the process is in an undefined
@@ -672,7 +675,7 @@ async function resolveNoLocalState(
 
 async function pushToSpannerIfConfigured(
   clack: typeof import('@clack/prompts'),
-  cg: { hasSpannerBackend(): boolean; isAttached(): boolean; pushToSpanner(o?: { noScip?: boolean; storeSource?: boolean }): Promise<{ filesPushed: number; filesDeleted: number; unchanged: number; edgesRestored: number; registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number } }> },
+  cg: { hasSpannerBackend(): boolean; isAttached(): boolean; pushToSpanner(o?: { noScip?: boolean; storeSource?: boolean }): Promise<{ filesPushed: number; filesDeleted: number; unchanged: number; edgesRestored: number; registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number; durationMs?: number } }> },
   opts?: { noLocalState?: boolean; noScip?: boolean; storeSource?: boolean; hardFail?: boolean; projectPath?: string; elapsedMs?: number },
 ): Promise<void> {
   if (!cg.hasSpannerBackend() || cg.isAttached()) return;
@@ -703,7 +706,7 @@ async function pushToSpannerIfConfigured(
           `Symbol catalog: recorded ${files(r.filesPushed)}` +
             `${r.filesRemoved ? `, removed ${files(r.filesRemoved)}` : ''}` +
             ` (${scipDetail}${formatNumber(r.unchanged)} unchanged)` +
-            `${typeof (r as { durationMs?: number }).durationMs === 'number' ? ` in ${formatDuration((r as { durationMs?: number }).durationMs!)}` : ''}`
+            `${typeof r.durationMs === 'number' ? ` in ${formatDuration(r.durationMs)}` : ''}`
         );
       }
     }
@@ -1648,7 +1651,7 @@ async function syncThroughHelper(
   const { use, start } = helperUse(root, callerEnv);
   if (!use) return false;
   const { writerIdentity } = await import('../mcp/writer-identity');
-  const { spawnDetachedDaemon } = await import('../mcp/index');
+  const { spawnDetachedDaemon } = await import('../mcp/daemon-spawn');
   const done = await syncViaDaemon(root, {
     noScip: options.scipGuard === false, storeSource: options.storeSource, identity: writerIdentity(callerEnv),
   }, start ? { spawnDaemon: r => spawnDetachedDaemon(r, callerEnv) } : {});
@@ -1717,6 +1720,9 @@ program
 
       if (!noLocalState && !options.quiet && !options.verbose && !scipIndexPath &&
           await syncThroughHelper(projectPath, options, callerEnv)) return;
+      // The helper had its turn.
+      if (options.daemon !== false) process.argv.splice(3, 0, '--no-daemon');
+      relaunchWithWasmRuntimeFlagsIfNeeded(__filename);
 
       const { default: CodeGraph } = await loadCodeGraph();
 
@@ -2397,7 +2403,7 @@ program
     if (daemonAllowed && daemonWorthy) {
       try {
         const { callToolViaDaemon } = await import('../mcp/cli-client');
-        const { spawnDetachedDaemon } = await import('../mcp/index');
+        const { spawnDetachedDaemon } = await import('../mcp/daemon-spawn');
         const res = await callToolViaDaemon(projectPath, 'spannercg_explore', args, {
           spawnDaemon: spawnDetachedDaemon,
         });

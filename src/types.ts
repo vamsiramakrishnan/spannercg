@@ -267,6 +267,9 @@ export interface FileRecord {
   /** Any extraction errors */
   errors?: ExtractionError[];
 
+  /** What edge synthesis can find in the text, as `recordSignals` records it. Local only. */
+  signals?: number;
+
   /** Per-file SCIP document hash (derivation fingerprint part, task #25). */
   scipDocHash?: string;
 

@@ -19,10 +19,33 @@ const MAX_OBJECT = 128 << 20;
 /** Beyond this a scan costs more than the process it replaces. */
 const MAX_PACKED_REFS = 4 << 20;
 
+/** The Git folder of a work tree, and the one it shares with other work trees. */
+function folders(root: string): { own: string; common: string } | undefined {
+  let own = path.join(root, '.git');
+  if (fs.statSync(own).isFile()) {
+    const link = /^gitdir: (.+?)\r?\n?$/.exec(fs.readFileSync(own, 'utf8'));
+    if (!link) return;
+    own = path.resolve(root, link[1]!);
+  }
+  const common = path.join(own, 'commondir');
+  return { own, common: fs.existsSync(common) ? path.resolve(own, fs.readFileSync(common, 'utf8').trim()) : own };
+}
+
+/** Whether Git would open this repository, and as the plain kind read here. Any doubt is a no. */
+function isPlain(common: string): boolean {
+  if (!['objects', 'refs'].every(d => fs.statSync(path.join(common, d)).isDirectory())) return false;
+  return fs.readFileSync(path.join(common, 'config'), 'utf8').split(/\r?\n/).every(line => {
+    const format = /^\s*repositoryformatversion\b(.*)$/i.exec(line);
+    if (format) return /^\s*=\s*[01]\s*$/.test(format[1]!);
+    return !/^\s*\[extensions/i.test(line) &&
+      /^\s*(|[#;].*|\[[\w.-]+( "[^"\\]*")?\]|[A-Za-z][\w-]*\s*(=[^"\\]*)?)$/.test(line);
+  });
+}
+
 /** Local object storage, without a process per lookup. This is an accelerator:
  * any object that is absent, unsupported or fails its own SHA-1 throws, and the
- * caller asks Git instead. It never reads refs, configuration values, filters,
- * replacements or a remote. Descriptors live only for the duration of one call. */
+ * caller asks Git instead. Apart from HEAD it never reads refs, and never
+ * applies configuration, filters, replacements or a remote. Descriptors live only for the duration of one call. */
 export class GitObjects {
   private packs?: string[];
   private readonly open = new Map<string, Pack>();
@@ -35,14 +58,8 @@ export class GitObjects {
       if (process.env[k] !== undefined) return;
     }
     try {
-      let dir = path.join(root, '.git');
-      if (fs.statSync(dir).isFile()) {
-        const link = /^gitdir: (.+?)\r?\n?$/.exec(fs.readFileSync(dir, 'utf8'));
-        if (!link) return;
-        dir = path.resolve(root, link[1]!);
-      }
-      const common = path.join(dir, 'commondir');
-      if (fs.existsSync(common)) dir = path.resolve(dir, fs.readFileSync(common, 'utf8').trim());
+      const dir = folders(root)?.common;
+      if (!dir) return;
       if (/objectformat/i.test(fs.readFileSync(path.join(dir, 'config'), 'utf8'))) return;
       const dirs: string[] = [];
       const visit = (objects: string, depth: number) => {
@@ -58,6 +75,33 @@ export class GitObjects {
       };
       visit(path.join(dir, 'objects'), 0);
       return new GitObjects(dirs, dir);
+    } catch { return; }
+  }
+
+  /** The commit checked out at the root of a work tree. Undefined leaves the answer to Git. */
+  static head(root: string): string | undefined {
+    // Only these can name another HEAD. Editors and hooks set many others.
+    if (Object.keys(process.env).some(k => /^GIT_(DIR|COMMON_DIR|WORK_TREE|REF.*)$/.test(k))) return;
+    try {
+      const at = folders(root);
+      // Git does not trust a repository of someone else.
+      if (!at || process.getuid && [root, at.own].some(p => fs.statSync(p).uid !== process.getuid!())) return;
+      if (!isPlain(at.common) || fs.existsSync(path.join(at.common, 'reftable'))) return;
+      const id = /^[0-9a-f]{40}$/, head = fs.readFileSync(path.join(at.own, 'HEAD'), 'utf8').trim();
+      if (id.test(head)) return head;
+      const ref = /^ref: (refs\/heads\/[\w./-]+)$/.exec(head)?.[1];
+      if (!ref || ref.includes('..')) return;
+      try {
+        const loose = fs.readFileSync(path.join(at.common, ref), 'utf8').trim();
+        return id.test(loose) ? loose : undefined;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') return;
+      }
+      // Git removes a loose ref only once it is packed.
+      const packed = path.join(at.common, 'packed-refs');
+      if (fs.statSync(packed).size > MAX_PACKED_REFS) return;
+      const line = fs.readFileSync(packed, 'utf8').split('\n').find(l => l.slice(41) === ref);
+      return line && id.test(line.slice(0, 40)) ? line.slice(0, 40) : undefined;
     } catch { return; }
   }
 
