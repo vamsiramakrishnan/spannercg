@@ -79,6 +79,16 @@ export function nodeRuntimeFlagsFor(nodeVersion: string): readonly string[] {
 
 export const NODE_RUNTIME_FLAGS: readonly string[] = nodeRuntimeFlagsFor(process.versions.node);
 
+/** What {@link NODE_RUNTIME_FLAGS} does, for a process that started without them. */
+export function muteRuntimeWarnings(): void {
+  if (!NODE_RUNTIME_FLAGS.length || NODE_RUNTIME_FLAGS.every(f => process.execArgv.includes(f))) return;
+  const print = process.listeners('warning');
+  process.removeAllListeners('warning');
+  process.on('warning', warning => {
+    if (!NODE_RUNTIME_FLAGS.includes(`--disable-warning=${warning.name}`)) for (const listener of print) listener.call(process, warning);
+  });
+}
+
 /**
  * Env var set on the relaunched child so a detection slip can never cause an
  * infinite re-exec loop. Also lets users force-disable the relaunch.

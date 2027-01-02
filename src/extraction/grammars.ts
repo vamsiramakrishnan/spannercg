@@ -16,7 +16,7 @@
 
 import * as path from 'path';
 import * as fsp from 'fs/promises';
-import { Parser, Language as WasmLanguage } from 'web-tree-sitter';
+import type { Parser, Language as WasmLanguage } from 'web-tree-sitter';
 import { Language } from '../types';
 
 export type GrammarLanguage = Exclude<Language, 'svelte' | 'vue' | 'astro' | 'liquid' | 'razor' | 'yaml' | 'twig' | 'xml' | 'properties' | 'unknown'>;
@@ -242,7 +242,8 @@ const parserCache = new Map<Language, Parser>();
 const languageCache = new Map<Language, WasmLanguage>();
 const unavailableGrammarErrors = new Map<Language, string>();
 
-let parserInitialized = false;
+/** Set by {@link initGrammars}. Most users of this module only ask about file names. */
+let treeSitter: typeof import('web-tree-sitter') | undefined;
 
 /**
  * Initialize the tree-sitter WASM runtime. Must be called before loading grammars.
@@ -250,11 +251,10 @@ let parserInitialized = false;
  * Idempotent — safe to call multiple times.
  */
 export async function initGrammars(): Promise<void> {
-  if (parserInitialized) return;
-
-  await Parser.init();
-
-  parserInitialized = true;
+  if (treeSitter) return;
+  const module = await import('web-tree-sitter');
+  await module.Parser.init();
+  treeSitter = module;
 }
 
 /**
@@ -410,7 +410,7 @@ export async function readGrammarWasmBytes(languages: Language[]): Promise<Recor
  * language's bytes are present they're loaded from memory instead of disk.
  */
 export async function loadGrammarsForLanguages(languages: Language[], wasmBytes?: Record<string, Uint8Array>): Promise<void> {
-  if (!parserInitialized) {
+  if (!treeSitter) {
     await initGrammars();
   }
 
@@ -429,7 +429,7 @@ export async function loadGrammarsForLanguages(languages: Language[], wasmBytes?
   for (const lang of toLoad) {
     try {
       const bytes = wasmBytes?.[lang];
-      const language = await WasmLanguage.load(bytes ?? resolveWasmPath(lang));
+      const language = await treeSitter!.Language.load(bytes ?? resolveWasmPath(lang));
       languageCache.set(lang, language);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -452,7 +452,7 @@ export async function loadAllGrammars(): Promise<void> {
  * Check if grammars have been initialized
  */
 export function isGrammarsInitialized(): boolean {
-  return parserInitialized;
+  return treeSitter !== undefined;
 }
 
 /**
@@ -469,7 +469,7 @@ export function getParser(language: Language): Parser | null {
     return null;
   }
 
-  const parser = new Parser();
+  const parser = new treeSitter!.Parser();
   parser.setLanguage(lang);
   parserCache.set(language, parser);
   return parser;
@@ -602,7 +602,7 @@ export function clearParserCache(): void {
   }
   parserCache.clear();
   // Note: languageCache is NOT cleared — WASM languages persist.
-  // To fully re-init, set parserInitialized = false and call initGrammars() again.
+  // To fully re-init, unset treeSitter and call initGrammars() again.
   unavailableGrammarErrors.clear();
 }
 

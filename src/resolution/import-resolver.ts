@@ -862,8 +862,9 @@ function extractJSImports(content: string): ImportMapping[] {
   }
 
   // Require statements
+  const requires = content.includes('require(');
   const requireRegex = /(?:const|let|var)\s+(?:(\w+)|{([^}]+)})\s*=\s*require\(['"]([^'"]+)['"]\)/g;
-  while ((match = requireRegex.exec(content)) !== null) {
+  while (requires && (match = requireRegex.exec(content)) !== null) {
     const [, defaultName, destructured, source] = match;
 
     if (defaultName) {

@@ -257,6 +257,7 @@ export class QueryBuilder {
     deleteNodesByFile?: SqliteStatement;
     getNodeById?: SqliteStatement;
     getNodesByFile?: SqliteStatement;
+    getFunctionSpans?: SqliteStatement;
     getNodesByKind?: SqliteStatement;
     insertEdge?: SqliteStatement;
     upsertFile?: SqliteStatement;
@@ -1006,6 +1007,13 @@ export class QueryBuilder {
    */
   clearCache(): void {
     this.nodeCache.clear();
+  }
+
+  /** The lines of every function and method in a file, in no given order. */
+  getFunctionSpans(filePath: string): Pick<Node, 'language' | 'startLine' | 'endLine'>[] {
+    this.stmts.getFunctionSpans ??= this.db.prepare(
+      `SELECT language, start_line AS startLine, end_line AS endLine FROM nodes WHERE file_path = ? AND kind IN ('function', 'method')`);
+    return this.stmts.getFunctionSpans.all(filePath) as ReturnType<QueryBuilder['getFunctionSpans']>;
   }
 
   /**

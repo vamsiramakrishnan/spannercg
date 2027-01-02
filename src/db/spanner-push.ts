@@ -37,6 +37,7 @@ import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Node, Edge, FileRecord, type GraphStats } from '../types';
+import { GitObjects } from '../git-objects';
 import type { QueryBuilder } from './queries';
 import { SpannerStore, type CommitPatch, type PatchStats } from './spanner-store';
 import { positionMaps, symbolIdentity } from '../extraction/extraction-version';
@@ -115,6 +116,8 @@ export async function openOrCreateSpannerStore(cfg: SpannerBackendConfig): Promi
 }
 
 export function gitHead(projectRoot: string): string | null {
+  const known = GitObjects.head(projectRoot);
+  if (known) return known;
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: projectRoot,

@@ -1438,8 +1438,8 @@ function buildLocalReceiverTypePatterns(language: Language, r: string): RegExp[]
 /** 1-based start line of the tightest function/method enclosing the call. */
 function enclosingScopeStartLine(ref: UnresolvedRef, context: ResolutionContext): number {
   let start = 1;
-  for (const n of context.getNodesInFile(ref.filePath)) {
-    if (n.kind !== 'function' && n.kind !== 'method') continue;
+  for (const n of context.getFunctionSpans?.(ref.filePath) ??
+      context.getNodesInFile(ref.filePath).filter(n => n.kind === 'function' || n.kind === 'method')) {
     if (n.language !== ref.language) continue;
     const end = n.endLine ?? n.startLine;
     if (n.startLine <= ref.line && end >= ref.line && n.startLine >= start) {

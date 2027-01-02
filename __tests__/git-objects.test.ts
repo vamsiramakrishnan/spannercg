@@ -114,6 +114,30 @@ describe('GitObjects', () => {
     agrees(tree, commits);
   });
 
+  it('names the commit checked out like Git, or leaves it to Git', () => {
+    const saved = Object.keys(process.env).filter(k => k.startsWith('GIT_')).map(k => [k, process.env[k]!] as const);
+    for (const [k] of saved) delete process.env[k];
+    try {
+      const agrees = (cwd: string) => expect(GitObjects.head(cwd), cwd).toBe(run(cwd, 'rev-parse', 'HEAD').toString().trim());
+      expect(GitObjects.head(root)).toBeUndefined(); // no commit yet
+      const commits = history();
+      agrees(root);
+      git('checkout', '-q', '-b', 'team/some.name-1'); commit(); agrees(root);
+      git('pack-refs', '--all'); agrees(root);
+      git('checkout', '-q', 'side'); agrees(root);
+      commit(); agrees(root); // loose over packed
+      const tree = join(root, 'linked');
+      git('worktree', 'add', '-q', '-b', 'other', tree, commits[1]!); agrees(tree); agrees(root);
+      git('checkout', '-q', '--detach', commits[0]!); agrees(root);
+      expect(GitObjects.head(join(root, 'nowhere'))).toBeUndefined();
+      process.env.GIT_DIR = join(root, '.git');
+      expect(GitObjects.head(root)).toBeUndefined();
+    } finally {
+      delete process.env.GIT_DIR;
+      for (const [k, v] of saved) process.env[k] = v;
+    }
+  });
+
   it('respects the boundary of a shallow clone', () => {
     // A boundary commit still records its parent. When that parent happens to
     // exist locally, reading it would report ancestry which Git denies.

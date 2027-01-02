@@ -88,6 +88,9 @@ function isWithinDir(child: string, parent: string): boolean {
   return c === p || c.startsWith(p + path.sep);
 }
 
+/** One call to the system instead of an lstat of every folder above. On Windows the two can spell a path differently. */
+const realpath = process.platform === 'win32' ? fs.realpathSync : fs.realpathSync.native;
+
 /**
  * Validate that a file path stays within the project root, resolving symlinks.
  *
@@ -135,8 +138,8 @@ export function validatePathWithinRoot(
   //    it stays consistent with the directory walk, which already followed the
   //    in-root symlink to enumerate these files (#935).
   try {
-    const realRoot = fs.realpathSync(normalizedRoot);
-    const realResolved = fs.realpathSync(resolved);
+    const realRoot = realpath(normalizedRoot);
+    const realResolved = realpath(resolved);
     if (options?.allowSymlinkEscape) {
       return realResolved;
     }
