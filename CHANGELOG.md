@@ -9,6 +9,12 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
+- `spannercg sync` spends its time on what changed, not on the size of the repository. On the emulator, a one-line update of a 435-file repository through the background helper takes 0.26 s instead of 0.96 s, and 0.16 s instead of 0.74 s if the file was saved a few seconds earlier. With nothing to do it takes 0.14 s instead of 0.38 s. Adding or removing a common name in a 10,000-file repository took 1.05 s of local work and now takes 0.13 s. No setting changes, and the graph is the same.
+  - Publishing an edit reads the change from the local undo log and takes four sequential round trips. This applies to repositories in the registry.
+  - The scan looks at each file once, overlapped with a single `git` process.
+  - The index records which files matter to which kind of dynamic edge when it parses them, so a renamed symbol no longer makes a sync read every file. The local index moves to schema version 11 on first use. The previous version can still read and update it.
+  - The command starts Node once, without the parser and the server, when the helper does the work.
+
 - Incremental Git updates do less repeated work, with no new switches. The writer reads commits, trees and blobs directly instead of starting several `git` processes, and falls back to `git` for any repository layout it does not support. TypeScript reparses only the edited part of a changed file. Publishing to a segment scope takes one registry transaction in place of separate claim, progress and completion transactions. Segment readers share a connection and use one round trip per read. See the [Track 9 results](benchmarks/ingestion/track9/RESULTS.md).
 
 - `spannercg sync` now publishes through the project's background helper, the process that already serves `spannercg explore` and coding agents. The helper keeps the graph and its Spanner connections open, so a repeated one-line update of a 435-file repository took 1.0 s instead of 1.6 s on the emulator. The first sync also starts the helper and took 1.8 s. The command does the work itself if the helper has different settings, credentials or Git environment, for federated or impersonated Google accounts, and for `--scip`, `--quiet`, `--verbose` and `--no-local-state`. A sync never starts a helper where `CI` is set. Use `--no-daemon` or `SPANNERCG_NO_DAEMON=1` to opt out.
@@ -26,6 +32,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - First-class local single-machine **Spanner Omni** support (`spannercg setup --backend omni` or choosing **Use local Spanner Omni** in `spannercg setup`): run SpannerCG against a local Spanner Omni Docker container (`localhost:15000`, with `--cpus=4` and `-v spannercg-omni:/spanner`) with zero `gcloud` calls, no Google Cloud project, and no ADC credentials required. Includes a loopback-only endpoint guard (`localhost`, `127.0.0.0/8`, `::1`), a 5-second `/grpc.health.v1.Health/Check` preflight with `NOT_SERVING` container-warmup polling and in-flight health watch so stopped containers fail fast (`< 6s`) with a copy-pastable `docker run` remedy, automatic `RegistryStore.openOrCreate` catalog bootstrap on both Cloud and Omni `setup`, live `RepoRouter` `updatedAt` freshness and `config.json` `mtime` reload in `spannercg serve`, and verified-empty shell retention in `spannercg drop-repo` on Omni for immediate same-name re-indexing.
 
 ### Fixes
+
+- A sync that was interrupted while it judged guessed references again no longer loses the edges it had already deleted.
 
 - A background helper or file watcher now follows changes to `tsconfig.json` path aliases, workspace packages, the Go module path, Cargo crates, C/C++ include directories and the frameworks in use, and to CICS transactions and React Native modules. It kept what it first read until it was restarted, so edited files could link to the wrong target or to none.
 
