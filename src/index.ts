@@ -839,6 +839,7 @@ export class CodeGraph {
         walValve.start();
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
         if (options.git && this.queries.getAllFilePaths().length) {
           throw Error('Git full index requires an empty graph. Use sync or clear before rebuilding.');
         }
@@ -1095,7 +1096,7 @@ export class CodeGraph {
           await this.db.endBulkLoad(); // where the run failed on the way
         } finally {
           // Also where the indexes cannot be rebuilt: the next run must find the
-          // lock free, and builds them then.
+          // lock free, and builds them first.
 
           // Restore the auto-checkpoint interval AFTER the fold-up above so the
           // next ordinary write doesn't inherit a giant inline checkpoint. On
@@ -1133,6 +1134,7 @@ export class CodeGraph {
         return { success: false, filesIndexed: 0, filesSkipped: 0, filesErrored: 0, nodesCreated: 0, edgesCreated: 0, errors: [{ message: 'Could not acquire file lock - another process may be indexing', severity: 'error' as const }], durationMs: 0 };
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
         checkIdentity(this.queries, true);
         return this.orchestrator.indexFiles(filePaths);
       } finally {
@@ -1189,6 +1191,8 @@ export class CodeGraph {
         walValve.start();
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
+
         // Captured BEFORE the sync runs: the sync's own incremental writes
         // populate vocab rows for the files it touches, so an end-of-sync
         // emptiness check would see "non-empty" and skip the backfill forever,

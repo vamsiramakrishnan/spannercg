@@ -23,7 +23,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'cg-bulk-'));
   db = DatabaseConnection.initialize(join(dir, 'graph.db'));
 });
-afterEach(() => { vi.restoreAllMocks(); db.close(); rmSync(dir, { recursive: true, force: true }); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); db.close(); rmSync(dir, { recursive: true, force: true }); });
 
 const node = (id: string, startLine: number): Node => ({ id, kind: 'method', name: 'run', qualifiedName: `A.${id}`, filePath: 'A.java',
   language: 'java', startLine, endLine: startLine, startColumn: 0, endColumn: 1, updatedAt: 1 });
@@ -175,13 +175,17 @@ it.each(['in memory', 'in WAL'])('can index and sync again after the indexes cou
   const raw = (graph as unknown as { db: DatabaseConnection }).db;
   const settings = () => [raw.getJournalMode(), raw.getWalAutocheckpoint(), new QueryBuilder(raw.getDb()).getNodeAndEdgeCount().nodes > 0,
     Object.values(raw.getDb().prepare('PRAGMA synchronous').get() as object)[0]];
-  const full = vi.spyOn(DatabaseConnection.prototype, 'endBulkRefLoad').mockRejectedValue(new Error('database or disk is full'));
+  const full = vi.spyOn(DatabaseConnection.prototype, 'endBulkLoad').mockRejectedValue(new Error('database or disk is full'))
+    .mockResolvedValueOnce(); // before the run, when nothing is open
   try {
     await expect(graph.indexAll()).rejects.toThrow('database or disk is full');
     full.mockRestore();
     expect(settings()).toEqual(['wal', 1000, true, 1]);
     write('another');
+    const sql = "SELECT name FROM sqlite_master WHERE type IN ('index','trigger')";
     expect(await graph.sync()).toMatchObject({ filesModified: 1 });
+    expect(raw.getDb().prepare(sql).all().map(r => r.name)).toEqual(expect.arrayContaining(schema()));
+    expect(raw.getDb().prepare("SELECT name FROM nodes_fts WHERE nodes_fts MATCH 'another'").all()).toHaveLength(1);
     expect((await graph.indexAll()).success).toBe(true);
     expect(raw.getDb().prepare("SELECT name FROM sqlite_master WHERE type IN ('index','trigger') ORDER BY name").all().map(r => r.name))
       .toEqual(expect.arrayContaining(schema())); // sync adds one of its own
@@ -198,4 +202,44 @@ it('records no edge to a target that is not in the graph', async () => {
   const out = resolver.settle([found('gone', 1), found('b', 2)], [], { byMethod: {}, deferredChain: [], deferredThisMember: [] });
   expect(out.resolved).toEqual([1, 2]);
   expect([out.edges.length, out.edges[1]]).toEqual([EDGE_CELLS, 'b']);
+});
+
+it('reads by the same indexes after a re-index as after opening the database', async () => {
+  vi.stubEnv('SPANNERCG_PARALLEL_RESOLVE_MIN', '0');
+  const project = mkdtempSync(join(dir, 'plans-'));
+  const write = (end: string) => writeFileSync(join(project, 'a.js'), `function one() {\n${Array.from({ length: 3000 }, (_, i) => `  missing${i}();\n`).join('')}}\n${end}`);
+  const plans = (graph: CodeGraph) => {
+    const raw = (graph as unknown as { db: DatabaseConnection }).db.getDb(), prepare = raw.prepare.bind(raw), seen: string[] = [];
+    const spy = vi.spyOn(raw, 'prepare').mockImplementation((sql, options) => { seen.push(sql); return prepare(sql, options); });
+    const queries = new QueryBuilder(raw);
+    queries.getUnresolvedReferencesByFiles(['a.js']);
+    queries.getRetryableFailedReferences(['missing1', 'missing2']);
+    spy.mockRestore();
+    return seen.filter(sql => sql.startsWith('SELECT')).map(sql =>
+      prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...sql.match(/\?/g)!.map(() => 'a')).map(r => r.detail).join());
+  };
+  write('');
+  let graph = await CodeGraph.init(project, { index: false });
+  await graph.indexAll();
+  write('// again\n');
+  await graph.indexAll();
+  const after = plans(graph);
+  graph.close();
+  graph = await CodeGraph.open(project);
+  expect(after).toEqual(plans(graph));
+  expect(after.join()).toContain('idx_unresolved_failed_tail');
+  graph.close();
+});
+
+it('reads references in one order, whatever index finds them', () => {
+  const queries = new QueryBuilder(db.getDb()), raw = db.getDb();
+  queries.insertNodes([node('a', 1)]);
+  const ref = (filePath: string, referenceName: string) => ({ fromNodeId: 'a', referenceName, referenceKind: 'calls' as const, line: 1, column: 0, filePath, language: 'java' as const });
+  const read = () => [queries.getUnresolvedReferencesByFiles(['y', 'x']), queries.getRetryableFailedReferences(['v', 'u'])].map(l => l.map(r => r.filePath + r.referenceName));
+  queries.insertUnresolvedRefsBatch([ref('y', 'p'), ref('x', 'q'), ref('y', 'r'), ref('z', 'v'), ref('z', 'u'), ref('z', 'v')]);
+  raw.exec("UPDATE unresolved_refs SET status='failed', name_tail=reference_name WHERE file_path='z'");
+  const expected = [['xq', 'yp', 'yr'], ['zu', 'zv', 'zv']];
+  expect(read()).toEqual(expected);
+  raw.exec('DROP INDEX idx_unresolved_file_path; DROP INDEX idx_unresolved_failed_tail');
+  expect(read()).toEqual(expected);
 });

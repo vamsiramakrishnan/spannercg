@@ -297,6 +297,7 @@ export class DatabaseConnection {
    * the window is healed on the next open() by healMissingIndexes().
    */
   beginBulkParseLoad(): void {
+    this.bulkParseLoad = true;
     for (const idx of DatabaseConnection.BULK_PARSE_INDEX_NAMES) {
       this.db.exec(`DROP INDEX IF EXISTS ${idx}`);
     }
@@ -311,10 +312,12 @@ export class DatabaseConnection {
    */
   async endBulkParseLoad(): Promise<void> {
     await this.createIndexes(DatabaseConnection.BULK_PARSE_INDEX_NAMES);
+    this.bulkParseLoad = false;
   }
 
   /** Close what is still open of a bulk load. */
   async endBulkLoad(): Promise<void> {
+    if (this.bulkParseLoad) await this.endBulkParseLoad();
     if (this.bulkNodeLoad) this.endBulkNodeLoad();
     if (this.bulkRefLoad) await this.endBulkRefLoad();
     if (this.bulkEdgeLoad) await this.endBulkEdgeLoad();
@@ -324,6 +327,7 @@ export class DatabaseConnection {
   get inBulkLoad(): boolean {
     return this.bulkRefLoad && this.bulkEdgeLoad;
   }
+  private bulkParseLoad = false;
   private bulkNodeLoad = false;
   private bulkRefLoad = false;
   private bulkEdgeLoad = false;
@@ -695,6 +699,11 @@ export class DatabaseConnection {
       return;
     }
     await this.runWalTask('maintenance');
+    // Dropping an index drops its statistics from this connection, and the new
+    // ones came from another. Without them the planner guesses until the
+    // database is opened again: it then read every failed reference to find
+    // those of one name.
+    try { this.db.exec('ANALYZE sqlite_schema'); } catch { /* ignore */ }
   }
 
   private walWorker?: Worker;

@@ -9,7 +9,7 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
-- `spannercg index` builds a large graph faster. On 4 cores, Guava (3,245 files) takes 21 s instead of 35 s, and 15 s with the native parser. The graph is the same. Small repositories gain less: zod takes 2.8 s instead of 3.3 s, and 2.4 s with the native parser.
+- `spannercg index` builds a large graph faster. On 4 cores, Guava (3,245 files) takes 24 s instead of 42 s, and 17 s with the native parser. The graph is the same. Small repositories gain less: zod takes 3.1 s instead of 3.6 s, and 2.7 s with the native parser.
   - Resolver threads read their own references and return finished rows, so the main thread only writes. Looking up a call through a common method name no longer walks every method of that name.
   - The edge and reference indexes are built once, over the finished tables, and the reference and search indexes while the resolver threads look for dynamic edges.
   - A dynamic-edge pass no longer reads the symbols of languages it has no use for.

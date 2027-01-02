@@ -2871,7 +2871,7 @@ export class QueryBuilder {
       const chunk = filePaths.slice(i, i + SQLITE_PARAM_CHUNK_SIZE);
       const placeholders = chunk.map(() => '?').join(',');
       const chunkRows = this.db
-        .prepare(`SELECT * FROM unresolved_refs WHERE status = 'pending' AND file_path IN (${placeholders})`)
+        .prepare(`SELECT * FROM unresolved_refs WHERE status = 'pending' AND file_path IN (${placeholders}) ORDER BY file_path, id`)
         .all(...chunk) as UnresolvedRefRow[];
       rows.push(...chunkRows);
     }
@@ -3054,7 +3054,7 @@ export class QueryBuilder {
       const chunk = retryNames.slice(i, i + SQLITE_PARAM_CHUNK_SIZE);
       const placeholders = chunk.map(() => '?').join(',');
       const chunkRows = this.db
-        .prepare(`SELECT * FROM unresolved_refs WHERE status = 'failed'${retry} AND name_tail IN (${placeholders})`)
+        .prepare(`SELECT * FROM unresolved_refs WHERE status = 'failed'${retry} AND name_tail IN (${placeholders}) ORDER BY name_tail, id`)
         .all(...chunk) as UnresolvedRefRow[];
       rows.push(...chunkRows);
     }
