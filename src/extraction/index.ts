@@ -2517,6 +2517,49 @@ export class ExtractionOrchestrator {
 
     this.collectPopulationDiff(filePath, result.nodes);
 
+    // Filter out nodes with missing required fields before insertion.
+    // This prevents FK violations when edges reference nodes that would
+    // be silently skipped by insertNode() (see issue #42).
+    const validNodes = result.nodes.filter((n) => n.id && n.kind && n.name && n.filePath && n.language);
+    const insertedIds = new Set(validNodes.map((n) => n.id));
+    const validEdges = result.edges.filter(
+      (e) => insertedIds.has(e.source) && insertedIds.has(e.target)
+    );
+    const validRefs = result.unresolvedReferences
+      .filter((ref) => insertedIds.has(ref.fromNodeId))
+      .map((ref) => ({
+        ...ref,
+        filePath: ref.filePath ?? filePath,
+        language: ref.language ?? language,
+      }));
+
+    // Fast path for the common case (everything fits one chunk): the whole
+    // file — nodes, edges, refs, file record — lands in ONE transaction with
+    // no event-loop yields in between. Giant generated files keep the chunked
+    // + yielding path below so the #850 watchdog heartbeat stays serviced.
+    const fitsOneChunk =
+      validNodes.length <= STORE_CHUNK &&
+      validEdges.length <= STORE_CHUNK &&
+      validRefs.length <= STORE_CHUNK;
+    const fileRecord: FileRecord = {
+      path: filePath,
+      contentHash,
+      language,
+      size: stats.size,
+      modifiedAt: stats.mtimeMs,
+      indexedAt: Date.now(),
+      nodeCount: result.nodes.length,
+      errors: result.errors.length > 0 ? result.errors : undefined,
+    };
+    const bundle = { nodes: validNodes, edges: validEdges, refs: validRefs, file: fileRecord };
+    if (fitsOneChunk && existingFile) {
+      let lost: Parameters<ExtractionOrchestrator['reattachCrossFileEdges']>[0] = [];
+      if (this.queries.replaceFileBundle(bundle, edges => { lost = edges; })) {
+        if (lost.length > 0) this.reattachCrossFileEdges(lost, validNodes);
+        return;
+      }
+    }
+
     // Snapshot incoming cross-file edges BEFORE deleting this file's nodes.
     // `deleteFile` cascades to delete every edge whose source OR target is a
     // node in this file (edges.FK ... ON DELETE CASCADE). Edges whose SOURCE is
@@ -2542,48 +2585,10 @@ export class ExtractionOrchestrator {
       this.queries.deleteFile(filePath);
     }
 
-    // Filter out nodes with missing required fields before insertion.
-    // This prevents FK violations when edges reference nodes that would
-    // be silently skipped by insertNode() (see issue #42).
-    const validNodes = result.nodes.filter((n) => n.id && n.kind && n.name && n.filePath && n.language);
-    const insertedIds = new Set(validNodes.map((n) => n.id));
-    const validEdges = result.edges.filter(
-      (e) => insertedIds.has(e.source) && insertedIds.has(e.target)
-    );
-    const validRefs = result.unresolvedReferences
-      .filter((ref) => insertedIds.has(ref.fromNodeId))
-      .map((ref) => ({
-        ...ref,
-        filePath: ref.filePath ?? filePath,
-        language: ref.language ?? language,
-      }));
-
-    // Fast path for the common case (everything fits one chunk): the whole
-    // file — nodes, edges, refs, file record — lands in ONE transaction with
-    // no event-loop yields in between. Giant generated files keep the chunked
-    // + yielding path below so the #850 watchdog heartbeat stays serviced.
-    const fitsOneChunk =
-      validNodes.length <= STORE_CHUNK &&
-      validEdges.length <= STORE_CHUNK &&
-      validRefs.length <= STORE_CHUNK;
     if (fitsOneChunk) {
       // Snapshot/re-resolution of cross-file incoming edges (below) still runs
       // for the sync path; on a fresh bulk index crossFileIncomingEdges is [].
-      this.queries.storeFileBundle({
-        nodes: validNodes,
-        edges: validEdges,
-        refs: validRefs,
-        file: {
-          path: filePath,
-          contentHash,
-          language,
-          size: stats.size,
-          modifiedAt: stats.mtimeMs,
-          indexedAt: Date.now(),
-          nodeCount: result.nodes.length,
-          errors: result.errors.length > 0 ? result.errors : undefined,
-        },
-      });
+      this.queries.storeFileBundle(bundle);
       if (crossFileIncomingEdges.length > 0) {
         this.reattachCrossFileEdges(crossFileIncomingEdges, validNodes);
       }
@@ -2633,16 +2638,6 @@ export class ExtractionOrchestrator {
     }
 
     // Insert file record
-    const fileRecord: FileRecord = {
-      path: filePath,
-      contentHash,
-      language,
-      size: stats.size,
-      modifiedAt: stats.mtimeMs,
-      indexedAt: Date.now(),
-      nodeCount: result.nodes.length,
-      errors: result.errors.length > 0 ? result.errors : undefined,
-    };
     this.queries.upsertFile(fileRecord);
   }
 

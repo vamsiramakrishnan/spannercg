@@ -2584,7 +2584,6 @@ export class CodeGraph {
       scipSupplied: carriedScip,
       acknowledged: opts?.noScip,
     });
-    if (!opts?.segments) await guardScip();
     const regCfg = resolveRegistryTarget(this.projectRoot);
     if (opts?.segments && (!regCfg || !this.snapshot || carriedScip)) {
       throw Error('Segment publication requires a registry-backed Git snapshot without SCIP');
@@ -2593,6 +2592,7 @@ export class CodeGraph {
       throw new Error('Shared graph and registry repository IDs must match.');
     }
     if (!regCfg) {
+      await guardScip();
       // No registry target (env pin with no repo identity): the original
       // single-writer push. Publish only after the source bodies and metadata.
       // Compare with the pinned hydration snapshot before opening this publication.
@@ -2633,6 +2633,16 @@ export class CodeGraph {
     const regStore = this.writerRegistry.store;
     tlog(`[push-timing] registry store open: ${Date.now() - tRegOpen}ms`);
     const ledger = new JobLedger(regStore);
+    const jobId = newJobId();
+    const publicationTarget = JSON.stringify([placement, regCfg, this.snapshot ? this.queries.getMetadata('git_inputs') : null,
+      storeSource, process.env.SPANNERCG_MAX_STORED_CONTENT_BYTES, ...(opts?.segments ? ['segments-v1'] : [])]);
+    if (!this.snapshot && !opts?.segments && !carriedScip) {
+      const { continuePublication } = await import('./db/continue-publication');
+      const result = await continuePublication({ raw, queries: this.queries, store: this.spannerStore, ledger, jobId,
+        projectRoot: this.projectRoot, repoId: regCfg.repoId, database: cfg.database, storeSource, target: publicationTarget });
+      if (result) return result;
+    }
+    if (!opts?.segments) await guardScip();
     let hb: InstanceType<typeof HeartbeatRunner> | null = null;
     let handle: import('./registry/job-ledger').JobHandle | null = null;
     let stage = 'CLAIM';
@@ -2680,11 +2690,8 @@ export class CodeGraph {
       // A sealed Git writer holds the local lock through publication. Prepare
       // the plan optimistically, then validate each database's version in
       // its own write transaction. No remote writes precede the claim.
-      const jobId = newJobId();
       const journal = (epoch: number, priorJob: string | null, priorSha: string | null) => beginPushManifest(raw, {
-        target: JSON.stringify([placement, regCfg, this.snapshot ? this.queries.getMetadata('git_inputs') : null,
-          storeSource, process.env.SPANNERCG_MAX_STORED_CONTENT_BYTES, ...(opts?.segments ? ['segments-v1'] : [])]),
-        git: !!this.snapshot, jobId, epoch, targetSha, priorJob, priorSha,
+        target: publicationTarget, git: !!this.snapshot, jobId, epoch, targetSha, priorJob, priorSha,
       });
       const epoch = Number(registered?.writer_epoch) + 1;
       const publishSegments = async (job: import('./registry/job-ledger').JobHandle, live?: () => void) => {
@@ -2759,13 +2766,13 @@ export class CodeGraph {
       // All other writers fence before discovering what needs recovery.
       const tFence = Date.now();
       const fenceKey = `writer_epoch:${regCfg.repoId}`;
-      let priorJob: string | null = null;
+      let priorJob: string | null = null, recovering = false;
       let fenced = !claim.planned && await this.spannerStore.casMetadata(fenceKey, String(myEpoch), (cur, job) => {
         priorJob = job;
         return cur === null || Number(cur) < myEpoch;
       }, 'push_manifest_job');
       if (!claim.planned && !fenced) {
-        checkpointSha = null;
+        recovering = true;
         // A stored fence ABOVE our fresh claim is the epoch-chain-reset
         // state (registry purged/rebuilt while the graph survived — e.g. a
         // drop-repo killed between its two halves). The ledger just granted
@@ -2819,8 +2826,8 @@ export class CodeGraph {
       // the job is PENDING and no graph data can have been written.
       stage = 'PUSH_GRAPH';
       const tDiff = Date.now() - (claim.planned ? previewMs : 0);
-      const manifest = claim.planned ? early! : journal(myEpoch, priorJob,
-        claim.adopted || claim.plannedHeal.length || epoch !== myEpoch ? null : checkpointSha);
+      recovering ||= claim.adopted || claim.plannedHeal.length > 0 || epoch !== myEpoch;
+      const manifest = claim.planned ? early! : journal(myEpoch, recovering ? null : priorJob, recovering ? null : checkpointSha);
       const pendingMetadata: Record<string, string> = {};
       // A crash can leave matching old receipts after partial deletions.
       // Force recovery through the normal graph diff and incoming-edge pass.
@@ -2909,7 +2916,7 @@ export class CodeGraph {
       if (!await this.spannerStore.finishPublication(publication)) throw Error('Graph publication superseded');
       result.registry = registryPlan.result();
       clearPublishedDirtySet(raw, diff);
-      manifest.commit?.();
+      manifest.commit?.(pendingMetadata);
       hb.stop();
       return result;
     } catch (err) {

@@ -193,6 +193,43 @@ function rowToFileRecord(row: FileRow): FileRecord {
   };
 }
 
+const NODE_COLUMNS = ['id', 'kind', 'name', 'qualified_name', 'file_path', 'language', 'start_line', 'end_line',
+  'start_column', 'end_column', 'docstring', 'signature', 'visibility', 'is_exported', 'is_async', 'is_static',
+  'is_abstract', 'decorators', 'type_parameters', 'return_type', 'updated_at'];
+const NODE_POSITION = new Set([6, 7, 8, 9]), NODE_UPDATED = NODE_COLUMNS.length - 1;
+
+function nodeCells(node: Node): (string | number | null)[] {
+  return [
+    node.id,
+    node.kind,
+    node.name,
+    node.qualifiedName ?? node.name,
+    node.filePath,
+    node.language,
+    node.startLine ?? 0,
+    node.endLine ?? 0,
+    node.startColumn ?? 0,
+    node.endColumn ?? 0,
+    node.docstring ?? null,
+    node.signature ?? null,
+    node.visibility ?? null,
+    node.isExported ? 1 : 0,
+    node.isAsync ? 1 : 0,
+    node.isStatic ? 1 : 0,
+    node.isAbstract ? 1 : 0,
+    node.decorators ? JSON.stringify(node.decorators) : null,
+    node.typeParameters ? JSON.stringify(node.typeParameters) : null,
+    node.returnType ?? null,
+    node.updatedAt ?? Date.now(),
+  ];
+}
+
+/** What a caller's receiver can depend on beyond the declarations: everything but plain calls. */
+function typeReferences(refs: Pick<UnresolvedReference, 'fromNodeId' | 'referenceName' | 'referenceKind'>[]): string {
+  return JSON.stringify([...new Set(refs.filter(r => r.referenceKind !== 'calls')
+    .map(r => JSON.stringify([r.fromNodeId, r.referenceKind, r.referenceName])))].sort());
+}
+
 /**
  * Query builder for the knowledge graph database
  */
@@ -458,29 +495,7 @@ export class QueryBuilder {
           continue;
         }
         this.nodeCache.delete(node.id);
-        rows.push([
-          node.id,
-          node.kind,
-          node.name,
-          node.qualifiedName ?? node.name,
-          node.filePath,
-          node.language,
-          node.startLine ?? 0,
-          node.endLine ?? 0,
-          node.startColumn ?? 0,
-          node.endColumn ?? 0,
-          node.docstring ?? null,
-          node.signature ?? null,
-          node.visibility ?? null,
-          node.isExported ? 1 : 0,
-          node.isAsync ? 1 : 0,
-          node.isStatic ? 1 : 0,
-          node.isAbstract ? 1 : 0,
-          node.decorators ? JSON.stringify(node.decorators) : null,
-          node.typeParameters ? JSON.stringify(node.typeParameters) : null,
-          node.returnType ?? null,
-          node.updatedAt ?? Date.now(),
-        ]);
+        rows.push(nodeCells(node));
         if (this.isSegmentableKind(node.kind)) this.collectNameSegmentRows(node.name, segmentRows);
       }
       this.runBatched(
@@ -557,6 +572,87 @@ export class QueryBuilder {
       if (bundle.refs.length > 0) this.insertUnresolvedRefsBatch(bundle.refs);
       if (!referencesOnly) this.upsertFile(bundle.file);
     })();
+  }
+
+  /**
+   * Replace what one indexed file declares, touching only the rows that differ.
+   * A symbol that survives keeps its row, and with it every edge from other
+   * files. `incoming` receives the edges that lost their target, and those
+   * which could now mean another overload.
+   *
+   * False, with nothing written, where only a full replacement is correct.
+   */
+  replaceFileBundle(
+    bundle: Parameters<QueryBuilder['storeFileBundle']>[0],
+    incoming: (edges: ReturnType<QueryBuilder['getCrossFileIncomingEdgesWithTarget']>) => void,
+  ): boolean {
+    const path = bundle.file.path;
+    return this.db.transaction(() => {
+      // Compiler edges have one producer, which replays them per source file.
+      if (this.db.prepare("SELECT 1 FROM edges WHERE provenance='scip' LIMIT 1").get()) return false;
+      const next = bundle.nodes.map(nodeCells);
+      const ids = new Set(next.map(n => n[0]));
+      const old: { rowid: number; cells: (string | number | null)[] }[] = this.db.prepare(
+        `SELECT rowid AS rowid, ${NODE_COLUMNS.join(',')} FROM nodes WHERE file_path=? ORDER BY rowid`).all(path)
+        .map(r => ({ rowid: r.rowid, cells: NODE_COLUMNS.map(c => r[c]) }));
+      if (ids.size !== next.length || next.some(n => n[4] !== path) || !old.length) return false;
+
+      const inPlace = old.length === next.length && old.every((n, i) => n.cells[0] === next[i]![0]);
+      const gone = old.filter(n => !ids.has(n.cells[0]!)).map(n => n.cells[0] as string);
+      const sameFacts = inPlace && old.every((n, i) =>
+        n.cells.every((v, c) => NODE_POSITION.has(c) || c === NODE_UPDATED || v === next[i]![c])) &&
+        this.typeReferences(path) === typeReferences(bundle.refs);
+      const overloads = new Map<string, number>();
+      for (const n of next) overloads.set(`${n[1]}\0${n[2]}`, (overloads.get(`${n[1]}\0${n[2]}`) ?? 0) + 1);
+      const replay = sameFacts ? [] : old.filter(n => overloads.get(`${n.cells[1]}\0${n.cells[2]}`)! > 1).map(n => n.cells[0] as string);
+      const lost = new Set([...gone, ...replay]);
+      if (lost.size) {
+        const edges = this.getCrossFileIncomingEdgesWithTarget(path, [...lost]);
+        const drop = this.db.prepare(`DELETE FROM edges WHERE target=? AND kind!='contains'
+          AND source NOT IN (SELECT id FROM nodes WHERE file_path=?)`);
+        for (const id of replay) if (ids.has(id)) drop.run(id, path);
+        incoming(edges);
+      }
+
+      for (const [id, node] of this.nodeCache) if (node.filePath === path) this.nodeCache.delete(id);
+      this.db.prepare('DELETE FROM edges WHERE source IN (SELECT id FROM nodes WHERE file_path=?)').run(path);
+      this.db.prepare('DELETE FROM unresolved_refs WHERE from_node_id IN (SELECT id FROM nodes WHERE file_path=?)').run(path);
+      this.deleteScipRowsByFile(path);
+      const remove = this.db.prepare('DELETE FROM nodes WHERE id=?');
+      for (const id of gone) remove.run(id);
+
+      // Row order is declaration order, and search breaks ties by it. If a
+      // symbol came or went, renumber the file's rows behind all others.
+      const before = new Map(old.map(n => [n.cells[0], n]));
+      const added: Node[] = [];
+      let end = inPlace ? 0 : this.db.prepare('SELECT max(rowid) AS n FROM nodes').get().n as number ?? 0;
+      const update = this.db.prepare(`UPDATE nodes SET rowid=?,${NODE_COLUMNS.slice(1).map(c => `${c}=?`).join(',')} WHERE id=?`);
+      const flush = () => {
+        if (added.length) this.insertNodes(added.splice(0));
+      };
+      next.forEach((cells, i) => {
+        const was = before.get(cells[0]!);
+        if (!was) { added.push(bundle.nodes[i]!); end++; return; }
+        flush();
+        if (inPlace && was.cells.every((v, c) => c === NODE_UPDATED || v === cells[c])) return;
+        update.run(inPlace ? was.rowid : ++end, ...cells.slice(1), cells[0]);
+      });
+      flush();
+      if (!inPlace) this.db.prepare('DELETE FROM files WHERE path=?').run(path);
+      this.storeFileBundle({ ...bundle, nodes: [] });
+      return true;
+    })();
+  }
+
+  /** The stored counterpart of typeReferences(). Resolved ones left a stamp on their edge. */
+  private typeReferences(path: string): string {
+    const edges = this.db.prepare(`SELECT e.source AS id, e.metadata FROM nodes n CROSS JOIN edges e ON e.source=n.id
+      WHERE n.file_path=? AND e.metadata LIKE '%"refName"%'`).all(path)
+      .map(r => ({ id: r.id, ...JSON.parse(r.metadata) }))
+      .map(r => ({ fromNodeId: r.id, referenceName: r.refName, referenceKind: r.refKind }));
+    const pending = this.db.prepare(`SELECT from_node_id AS fromNodeId, reference_name AS referenceName,
+      reference_kind AS referenceKind FROM unresolved_refs WHERE file_path=?`).all(path);
+    return typeReferences([...edges, ...pending]);
   }
 
   /**
@@ -2135,7 +2231,8 @@ export class QueryBuilder {
    * {@link getDependentFilePaths}: all kinds except `contains`.
    */
   getCrossFileIncomingEdgesWithTarget(
-    filePath: string
+    filePath: string,
+    targets?: readonly string[]
   ): Array<Edge & { targetName: string; targetKind: NodeKind; sourceFilePath: string; sourceLanguage: Language }> {
     // provenance='scip' edges are EXCLUDED from the snapshot: they are
     // re-derived from the SCIP corpus on the next overlay apply (sync --scip),
@@ -2152,8 +2249,8 @@ export class QueryBuilder {
       WHERE tgt.file_path = ?
         AND e.kind != 'contains'
         AND (e.provenance IS NULL OR e.provenance != 'scip')
-        AND src.file_path != ?`;
-    const rows = this.db.prepare(sql).all(filePath, filePath) as Array<
+        AND src.file_path != ?${targets ? ' AND tgt.id IN (SELECT value FROM json_each(?))' : ''}`;
+    const rows = this.db.prepare(sql).all(filePath, filePath, ...(targets ? [JSON.stringify(targets)] : [])) as Array<
       EdgeRow & { target_name: string; target_kind: NodeKind; source_file_path: string; source_language: Language }
     >;
     return rows.map(row => ({
@@ -2796,6 +2893,9 @@ export class QueryBuilder {
    * to 'failed' before they were ever attempted (#1269). Resolution outcome
    * can differ per call site (receiver-type inference reads the ref's line),
    * so a sibling must not inherit this row's failure.
+   *
+   * A row that was already parked is left alone: writing it again would mark
+   * its file as changed.
    */
   markReferencesFailedByRowIds(refs: Array<{ rowId: number; referenceName: string }>): number {
     if (refs.length === 0) return 0;
@@ -2803,7 +2903,7 @@ export class QueryBuilder {
     // intellij-community) and was re-preparing on every batch call.
     let stmt = this.batchStmts.get('markFailedById');
     if (!stmt) {
-      stmt = this.db.prepare("UPDATE unresolved_refs SET status = 'failed', name_tail = ? WHERE id = ?");
+      stmt = this.db.prepare("UPDATE unresolved_refs SET status = 'failed', name_tail = ?1 WHERE id = ?2 AND (status != 'failed' OR name_tail IS NOT ?1)");
       this.batchStmts.set('markFailedById', stmt);
     }
     let changed = 0;

@@ -26,7 +26,7 @@
  * lease while staging. commitPoint claims and completes in one transaction,
  * under the same predicates, and records the same job and events.
  */
-import { releaseTransaction } from '../db/spanner-client';
+import { releaseTransaction, whileLocked } from '../db/spanner-client';
 import * as os from 'os';
 import { randomUUID } from 'crypto';
 import { SEGMENT_WRITER_COLUMNS, type RegistryStore, type SegmentWriterHead } from './registry-store';
@@ -42,7 +42,7 @@ export interface JobHandle {
   /** Undefined for row writers, null for the first snapshot. */
   segmentRoot?: string | null;
   /** Not claimed yet. commitPoint takes this exact predecessor or is fenced. */
-  unclaimed?: { database: string; head: string };
+  unclaimed?: { database: string; head: string | null };
 }
 
 export type ClaimResult =
@@ -256,28 +256,38 @@ export class JobLedger {
       unclaimed: { database: head.graph_database, head: head.head_sha } };
   }
 
-  /** claim() and the predicate of commitPoint() for an unclaimed handle. */
-  private async claimAndCommit(handle: JobHandle, targetSha: string, segmentRoot: string,
-    commit: (txn: SpannerRwTransaction, current: string, seq: number, policy: string) => void): Promise<boolean> {
+  /** The same for a row writer that continues its own last publication. */
+  continueRows(last: { repoId: string; database: string; epoch: number; head: string | null }, jobId: string): JobHandle {
+    return { repoId: last.repoId, jobId, epoch: last.epoch + 1, ttlMs: this.ttlMs, supportsSummary: true,
+      unclaimed: { database: last.database, head: last.head } };
+  }
+
+  /** claim() and the predicate of commitPoint() for an unclaimed handle.
+   * `publish` runs between them. It may run again if Spanner aborts. */
+  private async claimAndCommit(handle: JobHandle, targetSha: string | null, segmentRoot: string | undefined, planned: number,
+    commit: (txn: SpannerRwTransaction, current: string, seq: number, policy: string) => void,
+    publish?: () => Promise<boolean>): Promise<boolean> {
     const { repoId: repo_id, jobId: job_id, epoch, unclaimed } = handle;
     return this.store.runTransaction<boolean>(async (txn) => {
-      const [rows] = await txn.read('repos', { keys: [[repo_id]], columns: SEGMENT_WRITER_COLUMNS, json: true });
+      const [rows] = await txn.read('repos', { keys: [[repo_id]], json: true,
+        columns: segmentRoot ? SEGMENT_WRITER_COLUMNS : [...SEGMENT_WRITER_COLUMNS, 'status_summary', 'status_published_at'] });
       const repo = rows[0] as SegmentWriterHead | undefined;
       // A root names its job, so this can only be our own ambiguous commit.
-      const landed = repo?.segment_root === segmentRoot;
+      const landed = !!segmentRoot && repo?.segment_root === segmentRoot;
       if (!repo || landed || repo.active_job_id || repo.artifact_policy !== 'optional' ||
           repo.graph_database !== unclaimed!.database || repo.head_sha !== unclaimed!.head ||
-          repo.segment_root !== handle.segmentRoot || Number(repo.writer_epoch) + 1 !== epoch) {
+          (repo.segment_root ?? null) !== (handle.segmentRoot ?? null) ||
+          Number(repo.writer_epoch) + 1 !== epoch || (publish && !await whileLocked(txn, publish))) {
         await releaseTransaction(txn);
         return landed;
       }
       txn.insert('index_jobs', {
-        repo_id, job_id, epoch, kind: 'index', target_sha: targetSha, corpus_hash: null,
+        repo_id, job_id, epoch, kind: 'index', target_sha: targetSha ?? '', corpus_hash: null,
         state: 'PUSH_GRAPH', artifact_uri: null, worker: `${os.hostname()}:pid${process.pid}`,
         heartbeat_at: 'spanner.commit_timestamp()', created_at: 'spanner.commit_timestamp()',
       });
       this.recordEvent(txn, handle, 1, null, 'PENDING', 'index');
-      this.recordEvent(txn, handle, 2, 'PENDING', 'PUSH_GRAPH', 'planned 0');
+      this.recordEvent(txn, handle, 2, 'PENDING', 'PUSH_GRAPH', `planned ${planned}`);
       txn.update('repos', { repo_id, writer_epoch: epoch });
       commit(txn, 'PUSH_GRAPH', 3, repo.artifact_policy);
       await txn.commit();
@@ -397,7 +407,7 @@ export class JobLedger {
    */
   async commitPoint(handle: JobHandle, opts: {
     targetSha: string | null; artifactCarried: boolean; summary?: string; receipts?: RegistryReceipts; segmentRoot?: string;
-  }): Promise<boolean> {
+  }, publish?: () => Promise<boolean>): Promise<boolean> {
     // A bounded, symbol-free diff needs no separate registry write phase.
     // Guard its receipts and both events with the same predicate as DONE.
     const { receipts } = opts;
@@ -430,8 +440,10 @@ export class JobLedger {
       this.recordEvent(txn, handle, seq, 'PUSH_REGISTRY', 'DONE', opts.targetSha ?? undefined);
     };
     if (!handle.unclaimed) return this.predicated(handle, receipts ? 'PUSH_GRAPH' : 'PUSH_REGISTRY', commit);
-    if (!opts.segmentRoot || !opts.targetSha || opts.artifactCarried) throw Error('An unclaimed job can only publish a segment root');
-    return this.claimAndCommit(handle, opts.targetSha, opts.segmentRoot, commit);
+    if (handle.segmentRoot === undefined ? !receipts || !publish || opts.artifactCarried
+      : !opts.segmentRoot || !opts.targetSha || opts.artifactCarried) throw Error('An unclaimed job can only publish a segment root');
+    return this.claimAndCommit(handle, opts.targetSha, opts.segmentRoot,
+      opts.segmentRoot ? 0 : receipts!.upserts.size + receipts!.removed.length, commit, publish);
   }
 }
 

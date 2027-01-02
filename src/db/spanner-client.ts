@@ -86,6 +86,16 @@ export async function releaseTransaction(txn: SpannerRwTransaction): Promise<voi
   else txn.end();
 }
 
+/** Run a step that writes elsewhere while `txn` holds its locks. Others must not wait for them if it fails. */
+export async function whileLocked<T>(txn: SpannerRwTransaction, step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch (err) {
+    await releaseTransaction(txn).catch(() => undefined);
+    throw err;
+  }
+}
+
 export interface ReadBounds {
   readTimestamp: { seconds: number; nanos: number };
 }
