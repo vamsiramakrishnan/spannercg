@@ -1567,6 +1567,7 @@ func main() {
       getNodesByName: (name) => candidates.filter((c) => c.name === name),
       getNodesByQualifiedName: () => [],
       getNodesByKind: () => [],
+      getNodesByLowerName: () => [],
       fileExists: () => false,
       readFile: () => null,
       getProjectRoot: () => '',
@@ -1605,6 +1606,29 @@ func main() {
         'Logger', 'log', callRef('c/other.cpp'), ctxFor([logA, logB]), 0.9, 'instance-method',
       );
       expect(result?.targetNodeId).toBe('m:a');
+    });
+
+    it('does not guess the only method of a name from another language', () => {
+      const open = (id: string, qualifiedName: string) => methodNode(id, `${id}.ts`, 'typescript', qualifiedName, 'open');
+      const ref = (language: Node['language']) => ({ ...callRef('a/run.js', language), referenceName: 'codeGraph.open' });
+      const one = open('m:graph', 'CodeGraph::open');
+      expect(matchReference(ref('javascript'), ctxFor([one]))).toBeNull();
+      expect(matchReference(ref('typescript'), ctxFor([one]))?.targetNodeId).toBe('m:graph');
+      // Two shared words pick one of several.
+      expect(matchReference(ref('javascript'), ctxFor([open('m:file', 'File::open'), one]))?.targetNodeId).toBe('m:graph');
+    });
+
+    it('picks the method whose class shares most words with the receiver', () => {
+      const open = (id: string, qualifiedName: string, language: Node['language'] = 'typescript') => methodNode(id, `${id}.ts`, language, qualifiedName, 'open');
+      const pick = (nodes: Node[], filePath = 'run.ts', language: Node['language'] = 'typescript') =>
+        matchReference({ ...callRef(filePath, language), referenceName: 'codeGraph.open' }, ctxFor(nodes))?.targetNodeId;
+      const code = open('code', 'CodeFile::open'), other = open('other', 'CodeView::open'), graph = open('graph', 'CodeGraph::open');
+      expect(pick([code, graph])).toBe('graph');
+      // A tie goes to the call's own file, then to the first declared.
+      expect(pick([code, other], 'other.ts')).toBe('other');
+      expect(pick([code, other])).toBe('code');
+      // One shared word is not enough across languages.
+      expect(pick([code, other], 'run.js', 'javascript')).toBeUndefined();
     });
 
     it('resolves C++ calls end-to-end to same-named classes in different files (#1079)', async () => {

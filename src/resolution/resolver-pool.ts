@@ -21,22 +21,14 @@ import { Worker } from 'worker_threads';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import type { Edge, UnresolvedReference } from '../types';
-import type { ResolvedRef, UnresolvedRef } from './types';
+import type { Edge } from '../types';
+import type { SettledRefs, Span } from './types';
 import { memoryBudgetBytes } from './memory-budget';
 
 /** One synthesis pass's output: its edge list + worker-measured wall clock. */
 export interface SynthPassResult {
   edges: Edge[];
   ms: number;
-}
-
-export interface ChunkResult {
-  resolved: ResolvedRef[];
-  unresolved: UnresolvedRef[];
-  deferredChain: UnresolvedRef[];
-  deferredThisMember: UnresolvedRef[];
-  byMethod: Record<string, number>;
 }
 
 interface PoolWorker {
@@ -46,7 +38,8 @@ interface PoolWorker {
 }
 
 const MIN_PARALLEL_BATCH = 1000;
-const CHUNK_SIZE = 500;
+/** References per unit of work handed to a worker. */
+export const RESOLVE_CHUNK = 250;
 
 /**
  * Minimum TOTAL pending refs before the pool is created at all. Pool boot
@@ -69,7 +62,7 @@ export function minRefsForPool(): number {
 export class ResolverPool {
   private workers: PoolWorker[] = [];
   private nextId = 0;
-  private waiters = new Map<number, { resolve: (r: ChunkResult) => void; reject: (e: Error) => void }>();
+  private waiters = new Map<number, { resolve: (r: SettledRefs) => void; reject: (e: Error) => void }>();
   private synthWaiters = new Map<number, { resolve: (r: SynthPassResult) => void; reject: (e: Error) => void }>();
   private recycleWaiters = new Map<number, () => void>();
   private failed: Error | null = null;
@@ -162,7 +155,7 @@ export class ResolverPool {
     }
   }
 
-  private constructor(workerScript: string, dbPath: string, projectRoot: string, size: number) {
+  private constructor(workerScript: string, private readonly dbPath: string, private readonly projectRoot: string, size: number) {
     for (let i = 0; i < size; i++) {
       const worker = new Worker(workerScript);
       let readyResolve!: () => void;
@@ -172,20 +165,14 @@ export class ResolverPool {
         readyReject = reject;
       });
       const pw: PoolWorker = { worker, ready, busy: 0 };
-      worker.on('message', (msg: { type: string; id?: number; message?: string; edges?: Edge[]; ms?: number } & Partial<ChunkResult>) => {
+      worker.on('message', (msg: { type: string; id?: number; message?: string; edges?: Edge[]; ms?: number; out?: SettledRefs }) => {
         if (msg.type === 'ready') {
           readyResolve();
         } else if (msg.type === 'result' && msg.id !== undefined) {
           pw.busy--;
           const waiter = this.waiters.get(msg.id);
           this.waiters.delete(msg.id);
-          waiter?.resolve({
-            resolved: msg.resolved!,
-            unresolved: msg.unresolved!,
-            deferredChain: msg.deferredChain!,
-            deferredThisMember: msg.deferredThisMember!,
-            byMethod: msg.byMethod!,
-          });
+          waiter?.resolve(msg.out!);
         } else if (msg.type === 'synth-result' && msg.id !== undefined) {
           pw.busy--;
           const waiter = this.synthWaiters.get(msg.id);
@@ -221,7 +208,7 @@ export class ResolverPool {
           readyReject(this.failed!);
         }
       });
-      worker.postMessage({ type: 'open', dbPath, projectRoot });
+      ready.catch(() => undefined); // reported where the pool is used
       this.workers.push(pw);
     }
   }
@@ -243,42 +230,26 @@ export class ResolverPool {
     return batchLength >= MIN_PARALLEL_BATCH;
   }
 
+  /** Have the workers, which have only loaded their code so far, read the graph. */
   async ready(): Promise<void> {
+    for (const { worker } of this.workers) worker.postMessage({ type: 'open', dbPath: this.dbPath, projectRoot: this.projectRoot });
     await Promise.all(this.workers.map((w) => w.ready));
   }
 
-  /**
-   * Resolve `refs` across the pool. Chunks preserve input order; the returned
-   * arrays are the in-order concatenation of the chunk results.
-   */
-  async resolveBatch(refs: UnresolvedReference[]): Promise<ChunkResult> {
+  /** Resolve each span on some worker. The results are in the order of the spans. */
+  async resolveSpans(spans: Span[]): Promise<SettledRefs[]> {
     if (this.failed) throw this.failed;
-    const chunkPromises: Promise<ChunkResult>[] = [];
-    for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
-      const chunk = refs.slice(i, i + CHUNK_SIZE);
+    return Promise.all(spans.map((span) => {
       const id = this.nextId++;
       // Least-busy dispatch keeps workers evenly loaded regardless of chunk
-      // cost variance; result order is fixed by the promise array, not by
-      // completion order.
+      // cost variance.
       const pw = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a));
       pw.busy++;
-      chunkPromises.push(
-        new Promise<ChunkResult>((resolve, reject) => {
-          this.waiters.set(id, { resolve, reject });
-          pw.worker.postMessage({ type: 'resolve', id, refs: chunk });
-        })
-      );
-    }
-    const chunks = await Promise.all(chunkPromises);
-    const out: ChunkResult = { resolved: [], unresolved: [], deferredChain: [], deferredThisMember: [], byMethod: {} };
-    for (const c of chunks) {
-      out.resolved.push(...c.resolved);
-      out.unresolved.push(...c.unresolved);
-      out.deferredChain.push(...c.deferredChain);
-      out.deferredThisMember.push(...c.deferredThisMember);
-      for (const [k, v] of Object.entries(c.byMethod)) out.byMethod[k] = (out.byMethod[k] || 0) + v;
-    }
-    return out;
+      return new Promise<SettledRefs>((resolve, reject) => {
+        this.waiters.set(id, { resolve, reject });
+        pw.worker.postMessage({ type: 'resolve', id, span });
+      });
+    }));
   }
 
   /**

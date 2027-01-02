@@ -122,6 +122,21 @@ interface UnresolvedRefRow {
   name_tail: string;
 }
 
+const INSERT_EDGES = 'INSERT OR IGNORE INTO edges (source, target, kind, metadata, line, col, provenance) VALUES ';
+/** Values per edge that insertEdgeCells() takes. */
+export const EDGE_CELLS = 7;
+
+/** Which nodes of a kind to go through. */
+export interface NodeFilter {
+  files?: string[];
+  languages?: string[];
+}
+
+/** What idx_edges_identity holds to be one edge. The id of a file is its path, which can hold any other character. */
+export function edgeKey(source: unknown, target: unknown, kind: unknown, line: unknown, col: unknown): string {
+  return `${source}\0${target}\0${kind}\0${line ?? -1}\0${col ?? -1}`;
+}
+
 /**
  * Last segment of a (possibly dotted/qualified) reference name — the part a
  * new symbol's plain node name could match: 'util.greet' → 'greet',
@@ -163,6 +178,20 @@ function rowToNode(row: NodeRow): Node {
   };
 }
 
+function rowToReference(row: UnresolvedRefRow): UnresolvedReference {
+  return {
+    fromNodeId: row.from_node_id,
+    referenceName: row.reference_name,
+    referenceKind: row.reference_kind as EdgeKind,
+    line: row.line,
+    column: row.col,
+    candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
+    filePath: row.file_path,
+    language: row.language as Language,
+    rowId: row.id,
+  };
+}
+
 /**
  * Convert database row to Edge object
  */
@@ -198,6 +227,33 @@ const NODE_COLUMNS = ['id', 'kind', 'name', 'qualified_name', 'file_path', 'lang
   'start_column', 'end_column', 'docstring', 'signature', 'visibility', 'is_exported', 'is_async', 'is_static',
   'is_abstract', 'decorators', 'type_parameters', 'return_type', 'updated_at'];
 const NODE_POSITION = new Set([6, 7, 8, 9]), NODE_UPDATED = NODE_COLUMNS.length - 1;
+
+/** A node from its NODE_COLUMNS values. */
+function cellsToNode(c: any[]): Node {
+  return {
+    id: c[0],
+    kind: c[1],
+    name: c[2],
+    qualifiedName: c[3],
+    filePath: c[4],
+    language: c[5],
+    startLine: c[6],
+    endLine: c[7],
+    startColumn: c[8],
+    endColumn: c[9],
+    docstring: c[10] ?? undefined,
+    signature: c[11] ?? undefined,
+    visibility: c[12],
+    isExported: c[13] === 1,
+    isAsync: c[14] === 1,
+    isStatic: c[15] === 1,
+    isAbstract: c[16] === 1,
+    decorators: c[17] ? safeJsonParse(c[17], undefined) : undefined,
+    typeParameters: c[18] ? safeJsonParse(c[18], undefined) : undefined,
+    returnType: c[19] ?? undefined,
+    updatedAt: c[20],
+  };
+}
 
 function nodeCells(node: Node): (string | number | null)[] {
   return [
@@ -252,6 +308,9 @@ export class QueryBuilder {
 
   // Prepared statements (lazily initialized)
   private stmts: {
+    getSupertypeNames?: SqliteStatement;
+    getPendingSpan?: SqliteStatement;
+    getPendingReferences?: SqliteStatement;
     insertNode?: SqliteStatement;
     updateNode?: SqliteStatement;
     deleteNode?: SqliteStatement;
@@ -284,7 +343,6 @@ export class QueryBuilder {
     getNodesByLowerName?: SqliteStatement;
     getUnresolvedCount?: SqliteStatement;
     getUnresolvedBatch?: SqliteStatement;
-    getUnresolvedBatchAfter?: SqliteStatement;
     deleteRefsByRowIdsFull?: SqliteStatement;
     getAllFilePaths?: SqliteStatement;
     getAllNodeNames?: SqliteStatement;
@@ -485,7 +543,10 @@ export class QueryBuilder {
       // per-.run() call overhead dominates the store phase on full indexes.
       const rows: unknown[][] = [];
       const segmentRows: unknown[][] = [];
-      for (const node of nodes) {
+      // The last of several nodes with one id counts. Let SQLite replace the
+      // others, and each one searches all edges and references for its own.
+      const last = new Map(nodes.map((n, i) => [n.id, i]));
+      for (const [i, node] of nodes.entries()) {
         if (!node.id || !node.kind || !node.name || !node.filePath || !node.language) {
           console.error('[SpannerCG] Skipping node with missing required fields:', {
             id: node.id,
@@ -496,6 +557,7 @@ export class QueryBuilder {
           });
           continue;
         }
+        if (last.get(node.id) !== i) continue;
         this.nodeCache.delete(node.id);
         rows.push(nodeCells(node));
         if (this.isSegmentableKind(node.kind)) this.collectNameSegmentRows(node.name, segmentRows);
@@ -566,7 +628,7 @@ export class QueryBuilder {
         }
         this.runBatched(
           'insertEdges',
-          'INSERT OR IGNORE INTO edges (source, target, kind, metadata, line, col, provenance) VALUES ',
+          INSERT_EDGES,
           '(?,?,?,?,?,?,?)',
           rows
         );
@@ -1028,11 +1090,10 @@ export class QueryBuilder {
   getNodesByFile(filePath: string): Node[] {
     if (!this.stmts.getNodesByFile) {
       this.stmts.getNodesByFile = this.db.prepare(
-        'SELECT * FROM nodes WHERE file_path = ? ORDER BY start_line'
+        `SELECT ${NODE_COLUMNS} FROM nodes WHERE file_path = ? ORDER BY start_line`, { arrays: true }
       );
     }
-    const rows = this.stmts.getNodesByFile.all(filePath) as NodeRow[];
-    return rows.map(rowToNode);
+    return this.stmts.getNodesByFile.all(filePath).map(cellsToNode);
   }
 
   /**
@@ -1327,14 +1388,14 @@ export class QueryBuilder {
    * dynamic-edge synthesizers only scan-and-filter, so they iterate to keep
    * memory O(1) in the node count rather than O(nodes) (#610).
    */
-  *iterateNodesByKind(kind: NodeKind, files?: string[]): IterableIterator<Node> {
+  *iterateNodesByKind(kind: NodeKind, { files, languages }: NodeFilter = {}): IterableIterator<Node> {
+    if (files && !files.length) return;
+    const lists = [files, languages].filter((l) => l !== undefined).map((l) => JSON.stringify(l));
     // Fresh statement per call (not a cached one): an iterator holds an open
     // cursor, so a shared statement would conflict across overlapping scans.
-    const stmt = this.db.prepare(!files ? 'SELECT * FROM nodes WHERE kind = ?'
-      : 'SELECT * FROM nodes WHERE +kind = ? AND file_path IN (SELECT value FROM json_each(?)) ORDER BY rowid');
-    for (const row of files ? files.length ? stmt.iterate(kind, JSON.stringify(files)) : [] : stmt.iterate(kind)) {
-      yield rowToNode(row as NodeRow);
-    }
+    const stmt = this.db.prepare(`SELECT ${NODE_COLUMNS} FROM nodes WHERE ${files ? '+kind = ? AND file_path IN (SELECT value FROM json_each(?))' : 'kind = ?'}
+      ${languages ? 'AND +language IN (SELECT value FROM json_each(?))' : ''} ORDER BY rowid`, { arrays: true });
+    for (const row of stmt.iterate(kind, ...lists)) yield cellsToNode(row);
   }
 
   /**
@@ -1391,11 +1452,10 @@ export class QueryBuilder {
       // Ordering by content makes the pick a function of the GRAPH, restoring
       // sync ≡ full-index determinism (#1015).
       this.stmts.getNodesByName = this.db.prepare(
-        'SELECT * FROM nodes WHERE name = ? ORDER BY file_path, start_line, kind, id'
+        `SELECT ${NODE_COLUMNS} FROM nodes WHERE name = ? ORDER BY file_path, start_line, kind, id`, { arrays: true }
       );
     }
-    const rows = this.stmts.getNodesByName.all(name) as NodeRow[];
-    return rows.map(rowToNode);
+    return this.stmts.getNodesByName.all(name).map(cellsToNode);
   }
 
   /**
@@ -1418,11 +1478,10 @@ export class QueryBuilder {
   getNodesByQualifiedNameExact(qualifiedName: string): Node[] {
     if (!this.stmts.getNodesByQualifiedNameExact) {
       this.stmts.getNodesByQualifiedNameExact = this.db.prepare(
-        'SELECT * FROM nodes WHERE qualified_name = ?'
+        `SELECT ${NODE_COLUMNS} FROM nodes WHERE qualified_name = ?`, { arrays: true }
       );
     }
-    const rows = this.stmts.getNodesByQualifiedNameExact.all(qualifiedName) as NodeRow[];
-    return rows.map(rowToNode);
+    return this.stmts.getNodesByQualifiedNameExact.all(qualifiedName).map(cellsToNode);
   }
 
   /**
@@ -1431,11 +1490,10 @@ export class QueryBuilder {
   getNodesByLowerName(lowerName: string): Node[] {
     if (!this.stmts.getNodesByLowerName) {
       this.stmts.getNodesByLowerName = this.db.prepare(
-        'SELECT * FROM nodes WHERE lower(name) = ?'
+        `SELECT ${NODE_COLUMNS} FROM nodes WHERE lower(name) = ?`, { arrays: true }
       );
     }
-    const rows = this.stmts.getNodesByLowerName.all(lowerName) as NodeRow[];
-    return rows.map(rowToNode);
+    return this.stmts.getNodesByLowerName.all(lowerName).map(cellsToNode);
   }
 
   /**
@@ -1979,11 +2037,37 @@ export class QueryBuilder {
       }
       this.runBatched(
         'insertEdges',
-        'INSERT OR IGNORE INTO edges (source, target, kind, metadata, line, col, provenance) VALUES ',
+        INSERT_EDGES,
         '(?,?,?,?,?,?,?)',
         rows
       );
     })();
+  }
+
+  /** Insert lists of edges, given as EDGE_CELLS values each, whose endpoints are known to exist. */
+  insertEdgeCells(lists: unknown[][]): void {
+    this.db.transaction(() => {
+      for (const cells of lists) {
+        let at = 0;
+        for (const size of QueryBuilder.BATCH_SIZES) {
+          const width = size * EDGE_CELLS;
+          for (; cells.length - at >= width; at += width) {
+            const key = `insertEdges:${size}`;
+            let stmt = this.batchStmts.get(key);
+            if (!stmt) this.batchStmts.set(key, (stmt = this.db.prepare(INSERT_EDGES + new Array(size).fill('(?,?,?,?,?,?,?)').join(','))));
+            stmt.run(...cells.slice(at, at + width));
+          }
+        }
+      }
+    })();
+  }
+
+  /** Names of the types a type extends or implements, as resolved so far. */
+  getSupertypeNames(id: string): string[] {
+    // The literal kinds let a bulk load answer this from its one small edge index.
+    this.stmts.getSupertypeNames ??= this.db.prepare(`SELECT n.name FROM edges e JOIN nodes n ON n.id = e.target
+      WHERE e.source = ? AND e.kind IN ('extends','implements') ORDER BY e.kind, e.target, e.line, e.col`);
+    return this.stmts.getSupertypeNames.all(id).map((r: { name: string }) => r.name);
   }
 
   /**
@@ -2661,17 +2745,7 @@ export class QueryBuilder {
       );
     }
     const rows = this.stmts.getUnresolvedByName.all(name) as UnresolvedRefRow[];
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
-    }));
+    return rows.map(rowToReference);
   }
 
   /**
@@ -2679,17 +2753,7 @@ export class QueryBuilder {
    */
   getUnresolvedReferences(): UnresolvedReference[] {
     const rows = this.db.prepare('SELECT * FROM unresolved_refs').all() as UnresolvedRefRow[];
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
-    }));
+    return rows.map(rowToReference);
   }
 
   /**
@@ -2727,44 +2791,32 @@ export class QueryBuilder {
       );
     }
     const rows = this.stmts.getUnresolvedBatch.all(limit, offset) as UnresolvedRefRow[];
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
-    }));
+    return rows.map(rowToReference);
   }
 
-  /**
-   * Keyset variant of {@link getUnresolvedReferencesBatch} for the batched
-   * resolution loop: seek past the last-seen row id instead of OFFSET-walking.
-   * OFFSET reads re-scan the accumulated failed-row prefix on every batch —
-   * O(failed rows) per read, measured at 54.6s of the kernel-scale batch loop
-   * (§7a.2) — while the seek is O(batch) forever. `id` is the rowid alias, so
-   * the enumeration order is identical to the OFFSET reader's.
-   */
-  getUnresolvedReferencesBatchAfter(afterRowId: number, limit: number): UnresolvedReference[] {
-    if (!this.stmts.getUnresolvedBatchAfter) {
-      this.stmts.getUnresolvedBatchAfter = this.db.prepare(
-        "SELECT * FROM unresolved_refs WHERE status = 'pending' AND id > ? ORDER BY id LIMIT ?"
-      );
-    }
-    const rows = this.stmts.getUnresolvedBatchAfter.all(afterRowId, limit) as UnresolvedRefRow[];
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
+  /** Where the next `limit` pending references after a row end, and how many there are. */
+  getPendingSpan(after: number, limit: number): { last: number; count: number } {
+    this.stmts.getPendingSpan ??= this.db.prepare(`SELECT max(id) AS last, count(*) AS count FROM
+      (SELECT id FROM unresolved_refs WHERE status = 'pending' AND id > ? ORDER BY id LIMIT ?)`);
+    return this.stmts.getPendingSpan.get(after, limit) as { last: number; count: number };
+  }
+
+  /** The pending references after one row, up to and including another. */
+  getPendingReferences(after: number, last: number): UnresolvedReference[] {
+    // One JSON text crosses from SQLite faster than a row object per reference.
+    this.stmts.getPendingReferences ??= this.db.prepare(`SELECT json_group_array(json_array(
+      id, from_node_id, reference_name, reference_kind, line, col, candidates, file_path, language) ORDER BY id) AS rows
+      FROM unresolved_refs WHERE status = 'pending' AND id > ? AND id <= ?`);
+    return JSON.parse(this.stmts.getPendingReferences.get(after, last).rows).map((c: any[]) => ({
+      fromNodeId: c[1],
+      referenceName: c[2],
+      referenceKind: c[3],
+      line: c[4],
+      column: c[5],
+      candidates: c[6] ? safeJsonParse(c[6], undefined) : undefined,
+      filePath: c[7],
+      language: c[8],
+      rowId: c[0],
     }));
   }
 
@@ -2824,17 +2876,7 @@ export class QueryBuilder {
       rows.push(...chunkRows);
     }
 
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
-    }));
+    return rows.map(rowToReference);
   }
 
   /**
@@ -3017,17 +3059,7 @@ export class QueryBuilder {
       rows.push(...chunkRows);
     }
 
-    return rows.map((row) => ({
-      fromNodeId: row.from_node_id,
-      referenceName: row.reference_name,
-      referenceKind: row.reference_kind as EdgeKind,
-      line: row.line,
-      column: row.col,
-      candidates: row.candidates ? safeJsonParse(row.candidates, undefined) : undefined,
-      filePath: row.file_path,
-      language: row.language as Language,
-      rowId: row.id,
-    }));
+    return rows.map(rowToReference);
   }
 
   /**

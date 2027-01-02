@@ -30,7 +30,7 @@
  * tagged `provenance:'heuristic'`. See docs/design/callback-edge-synthesis.md.
  */
 import type { Edge, Node, NodeKind } from '../types';
-import type { QueryBuilder } from '../db/queries';
+import type { NodeFilter, QueryBuilder } from '../db/queries';
 import type { ResolutionContext } from './types';
 import { isGeneratedFile } from '../extraction/generated-detection';
 import { stripCommentsForRegex } from './strip-comments';
@@ -42,6 +42,7 @@ import {
 import { cFnPointerDispatchEdges } from './c-fnptr-synthesizer';
 import { goframeRouteEdges } from './goframe-synthesizer';
 import { createYielder, type MaybeYield } from './cooperative-yield';
+import { logDebug } from '../errors';
 
 const MAX_CALLBACKS_PER_CHANNEL = 40;
 const EVENT_FANOUT_CAP = 6; // skip events with more handlers/dispatchers than this (too generic without type info)
@@ -82,7 +83,9 @@ const CC_FANOUT_CAP = 8; // skip a field name with more dispatchers/registrars t
 // in JS/PHP, so an ungated scan slices + regexes nearly every function on repos
 // where the pass cannot emit a single edge — on a 12k-file PHP/JS app that was
 // 20+ minutes of the "Resolving refs" tail and a #850 watchdog kill (#1235).
-const CC_LANGUAGES = new Set(['swift', 'kotlin']);
+const CC_LANGUAGES = ['swift', 'kotlin'];
+/** Languages that implement React Native modules. */
+const RN_NATIVE = ['java', 'kotlin', 'objc', 'cpp'];
 
 function kebabToPascal(s: string): string {
   return s.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
@@ -114,7 +117,18 @@ function nuxtComponentName(filePath: string): string | null {
 
 function sliceLines(content: string, startLine?: number, endLine?: number): string | null {
   if (!startLine || !endLine) return null;
-  return content.split('\n').slice(startLine - 1, endLine).join('\n');
+  if (endLine < startLine) return '';
+  let start = 0;
+  for (let line = 1; line < startLine; line++) {
+    start = content.indexOf('\n', start) + 1;
+    if (!start) return '';
+  }
+  let end = start - 1;
+  for (let line = startLine; line <= endLine; line++) {
+    end = content.indexOf('\n', end + 1);
+    if (end < 0) return content.slice(start);
+  }
+  return content.slice(start, end);
 }
 
 /**
@@ -178,9 +192,9 @@ function enclosingFn(nodesInFile: Node[], line: number): Node | null {
  * is gigabytes on a symbol-dense project) just to iterate it once is what OOM'd
  * #610. Iterating keeps memory O(1) in the node count.
  */
-function* methodAndFunctionNodes(queries: QueryBuilder, files?: string[]): IterableIterator<Node> {
-  yield* queries.iterateNodesByKind('method', files);
-  yield* queries.iterateNodesByKind('function', files);
+function* methodAndFunctionNodes(queries: QueryBuilder, only?: NodeFilter): IterableIterator<Node> {
+  yield* queries.iterateNodesByKind('method', only);
+  yield* queries.iterateNodesByKind('function', only);
 }
 
 /** The files whose text gives a pass something to look at, in path order. */
@@ -197,7 +211,7 @@ async function fieldChannelEdges(queries: QueryBuilder, ctx: ResolutionContext, 
   const dispatchers: Array<{ node: Node; field: string }> = [];
 
   let scanned = 0;
-  for (const m of methodAndFunctionNodes(queries, filesWith(ctx, SIGNAL.fieldChannel))) {
+  for (const m of methodAndFunctionNodes(queries, { files: filesWith(ctx, SIGNAL.fieldChannel) })) {
     if ((++scanned & 255) === 0) await onYield(); // #1091: yield mid-scan on huge graphs
     const isReg = REGISTRAR_NAME.test(m.name);
     const isDisp = DISPATCHER_NAME.test(m.name);
@@ -283,9 +297,8 @@ async function closureCollectionEdges(queries: QueryBuilder, ctx: ResolutionCont
   // watchdog on its own (#1091, #1235).
   let scanned = 0;
   let matchTick = 0;
-  for (const m of methodAndFunctionNodes(queries)) {
+  for (const m of methodAndFunctionNodes(queries, { languages: CC_LANGUAGES })) {
     if ((++scanned & 127) === 0) await onYield();
-    if (!CC_LANGUAGES.has(m.language)) continue;
     const content = ctx.readFile(m.filePath);
     const src = content && sliceLines(content, m.startLine, m.endLine);
     if (!src) continue;
@@ -956,11 +969,10 @@ async function goCrossFileMethodContainsEdges(queries: QueryBuilder, onYield: Ma
     return i >= 0 ? p.slice(0, i) : '';
   };
 
-  for (const method of queries.iterateNodesByKind('method')) {
+  for (const method of queries.iterateNodesByKind('method', { languages: ['go'] })) {
     if ((++scanned255 & 63) === 0) await onYield();
 
     if ((++scanned255 & 63) === 0) await onYield();
-    if (method.language !== 'go') continue;
     // The receiver type is encoded in the method's qualifiedName as `Recv::name`
     // (extraction sets `${receiverType}::${name}` for receiver methods).
     const qn = method.qualifiedName;
@@ -1923,7 +1935,6 @@ async function rnCrossPlatformEdges(queries: QueryBuilder, onYield: MaybeYield):
   let scanned255 = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  const NATIVE = new Set(['java', 'kotlin', 'objc', 'cpp']);
   const JS = new Set(['typescript', 'tsx', 'javascript', 'jsx']);
   // RN module INFRASTRUCTURE methods exist on every native module (called by the
   // RN runtime, not user JS), so pairing them by name would cross-link unrelated
@@ -1942,9 +1953,8 @@ async function rnCrossPlatformEdges(queries: QueryBuilder, onYield: MaybeYield):
   // impls in ≥2 native languages can pair, so the per-method JS-caller check
   // below only runs for genuine cross-platform candidates.
   const byName = new Map<string, Node[]>();
-  for (const m of queries.iterateNodesByKind('method')) {
+  for (const m of queries.iterateNodesByKind('method', { languages: RN_NATIVE })) {
     if ((++scanned255 & 63) === 0) await onYield();
-    if (!NATIVE.has(m.language)) continue;
     const key = norm(m.name);
     const arr = byName.get(key);
     if (arr) arr.push(m);
@@ -2066,17 +2076,16 @@ async function mybatisJavaXmlEdges(queries: QueryBuilder, onYield: MaybeYield): 
   // stream below. Same rowid stream order as matching inline, so the edge
   // output is byte-identical when mappers do exist.
   const xmlMethods: Node[] = [];
-  for (const m of queries.iterateNodesByKind('method')) {
+  for (const m of queries.iterateNodesByKind('method', { languages: ['xml'] })) {
     if ((++scanned255 & 63) === 0) await onYield();
-    if (m.language === 'xml') xmlMethods.push(m);
+    xmlMethods.push(m);
   }
   if (xmlMethods.length === 0) return edges;
 
   // Index Java methods by `<ClassName>::<methodName>` for O(1) lookup.
   const javaIndex = new Map<string, Node[]>();
-  for (const m of queries.iterateNodesByKind('method')) {
+  for (const m of queries.iterateNodesByKind('method', { languages: ['java', 'kotlin'] })) {
     if ((++scanned255 & 63) === 0) await onYield();
-    if (m.language !== 'java' && m.language !== 'kotlin') continue;
     const parts = m.qualifiedName.split('::');
     const last = parts[parts.length - 1];
     const cls = parts[parts.length - 2];
@@ -2185,9 +2194,8 @@ async function ginMiddlewareChainEdges(queries: QueryBuilder, ctx: ResolutionCon
   let scannedFiles = 0;
   // 1. Find the chain dispatcher(s): a Go method that invokes a `handlers` slice by index.
   const dispatchers: Node[] = [];
-  for (const n of queries.iterateNodesByKind('method')) {
+  for (const n of queries.iterateNodesByKind('method', { languages: ['go'] })) {
     if ((++scanned255 & 63) === 0) await onYield();
-    if (n.language !== 'go') continue;
     const content = ctx.readFile(n.filePath);
     const src = content && sliceLines(content, n.startLine, n.endLine);
     if (src && GIN_DISPATCH_RE.test(src)) dispatchers.push(n);
@@ -2343,7 +2351,7 @@ async function reduxThunkEdges(queries: QueryBuilder, ctx: ResolutionContext, on
   let scanned255 = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const node of queries.iterateNodesByKind('constant', filesWith(ctx, SIGNAL.thunk))) {
+  for (const node of queries.iterateNodesByKind('constant', { files: filesWith(ctx, SIGNAL.thunk) })) {
     if ((++scanned255 & 63) === 0) await onYield();
     // Cheap gate: the initializer (captured in `signature`) must be a create(Async)Thunk call —
     // avoids reading every constant's body on a large repo.
@@ -2503,7 +2511,7 @@ async function rtkQueryEdges(queries: QueryBuilder, ctx: ResolutionContext, onYi
   let scanned255 = 0;
   const edges: Edge[] = [];
   const seen = new Set<string>();
-  for (const hook of queries.iterateNodesByKind('function', filesWith(ctx, SIGNAL.rtkHook))) {
+  for (const hook of queries.iterateNodesByKind('function', { files: filesWith(ctx, SIGNAL.rtkHook) })) {
     if ((++scanned255 & 63) === 0) await onYield();
     // Only our extracted generated-hook bindings (sentinel) — not a real hook fn.
     if (hook.signature !== RTK_GENERATED_HOOK_SIGNATURE) continue;
@@ -3700,10 +3708,10 @@ export const SYNTH_PASSES: SynthPassDef[] = [
   // pass's only collection loop is provably empty (it was streaming every
   // method row on pure-Java repos to find nothing).
   { name: 'expoXPlatEdges', gate: (has) => has('swift') && has('kotlin'), run: (q, _c, y) => expoCrossPlatformEdges(q, y) },
-  // An RN cross-platform edge requires a JS-language caller on the native
-  // method (`isBridge`) — no JS-family files means no JS-language nodes, so
+  // An RN cross-platform edge pairs methods of two native languages and
+  // requires a JS-language caller (`isBridge`), so without files of all three
   // the result is provably empty.
-  { name: 'rnXPlatEdges', gate: (has) => has(...JS_FAMILY), run: (q, _c, y) => rnCrossPlatformEdges(q, y) },
+  { name: 'rnXPlatEdges', gate: (has) => has(...JS_FAMILY) && RN_NATIVE.filter((l) => has(l)).length > 1, run: (q, _c, y) => rnCrossPlatformEdges(q, y) },
   {
     name: 'mybatisEdges',
     gate: (has) => has('java', 'kotlin') && has('xml'),
@@ -3748,7 +3756,10 @@ export async function synthesizeCallbackEdges(
   // WAL-valve writer backstop (WalCheckpointValve.backpressure), called at
   // pool-idle points in the edge-insert loops below — the passes themselves
   // only read; every write in this function happens with the pool idle.
-  backpressure?: () => Promise<void> | null
+  backpressure?: () => Promise<void> | null,
+  // What else there is to do on this thread. It runs beside the passes, once
+  // the pool has them.
+  meanwhile?: () => Promise<void>
 ): Promise<number> {
   // Each sub-pass below is a whole-graph scan, and there are ~30 of them, all
   // running synchronously on the indexer's main thread. Their AGGREGATE can run
@@ -3880,7 +3891,7 @@ export async function synthesizeCallbackEdges(
   const graphNodes = queries.getNodeAndEdgeCount().nodes;
 
   if (pool && gatedIn.length > 1) {
-    await Promise.all(
+    const passes = Promise.all(
       gatedIn.map(async (i) => {
         const pass = SYNTH_PASSES[i]!;
         try {
@@ -3903,6 +3914,8 @@ export async function synthesizeCallbackEdges(
         }
       })
     );
+    // Its failure must not cost the edges. Who passed it finds the work undone.
+    await Promise.all([passes, meanwhile?.().catch((err) => logDebug('Work beside the synthesis passes failed', { error: String(err) }))]);
   } else {
     for (const i of gatedIn) {
       await runPassOnMain(i);

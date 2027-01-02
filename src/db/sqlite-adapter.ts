@@ -32,7 +32,8 @@ export interface SqliteStatement {
 }
 
 export interface SqliteDatabase {
-  prepare(sql: string): SqliteStatement;
+  /** With `arrays`, rows come as arrays of their values, which cost half of what objects do. */
+  prepare(sql: string, options?: { arrays?: boolean }): SqliteStatement;
   exec(sql: string): void;
   pragma(str: string, options?: { simple?: boolean }): any;
   transaction<T>(fn: (...args: any[]) => T): (...args: any[]) => T;
@@ -69,11 +70,12 @@ class NodeSqliteAdapter implements SqliteDatabase {
     return this._db.isOpen;
   }
 
-  prepare(sql: string): SqliteStatement {
+  prepare(sql: string, options?: { arrays?: boolean }): SqliteStatement {
     // node:sqlite matches better-sqlite3's calling convention (variadic
     // positional args, or a single object for @named params), so params forward
     // through unchanged.
     const stmt = this._db.prepare(sql);
+    if (options?.arrays) stmt.setReturnArrays(true);
     return {
       run(...params: any[]) {
         const r = stmt.run(...params);

@@ -34,7 +34,7 @@ import { QueryBuilder } from '../db/queries';
 import { ReferenceResolver } from './index';
 import { SYNTH_PASSES } from './callback-synthesizer';
 import { createYielder } from './cooperative-yield';
-import type { UnresolvedReference } from '../types';
+import type { Span } from './types';
 
 if (!parentPort) {
   throw new Error('resolver-worker must be run as a worker thread');
@@ -48,7 +48,7 @@ let resolver: ReferenceResolver | null = null;
 type InMessage =
   | { type: 'open'; dbPath: string; projectRoot: string }
   | { type: 'recycle'; id: number }
-  | { type: 'resolve'; id: number; refs: UnresolvedReference[] }
+  | { type: 'resolve'; id: number; span: Span }
   | { type: 'synth'; id: number; pass: string }
   | { type: 'close' };
 
@@ -94,9 +94,9 @@ port.on('message', (msg: InMessage) => {
       case 'resolve': {
         if (!resolver) throw new Error('resolver-worker: resolve before open');
         const tRes = Date.now();
-        const out = resolver.resolveListForAdmission(msg.refs);
-        if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[pool-timing] worker resolve: ${msg.refs.length} refs in ${Date.now() - tRes}ms`);
-        port.postMessage({ type: 'result', id: msg.id, ...out });
+        const out = resolver.resolveSpan(msg.span);
+        if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[pool-timing] worker resolve: ${msg.span.count} refs in ${Date.now() - tRes}ms`);
+        port.postMessage({ type: 'result', id: msg.id, out });
         break;
       }
       case 'synth': {

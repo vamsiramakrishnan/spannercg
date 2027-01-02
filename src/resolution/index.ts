@@ -18,10 +18,12 @@ import type { GitSource } from '../git-source';
 import * as path from 'path';
 import { createHash } from 'node:crypto';
 import { Language, Node, UnresolvedReference, Edge } from '../types';
-import { QueryBuilder } from '../db/queries';
+import { EDGE_CELLS, edgeKey, QueryBuilder } from '../db/queries';
 import {
   UnresolvedRef,
   ResolvedRef,
+  SettledRefs,
+  Span,
   ResolutionResult,
   ResolutionContext,
   FrameworkResolver,
@@ -29,8 +31,8 @@ import {
   ImportMapping,
 } from './types';
 import { matchReference, matchFunctionRef, matchDottedCallChain, matchScopedCallChain, matchMethodCall, sameLanguageFamily, crossesKnownFamily, dumpNameMatcherProfile, clearNameMatcherMemos } from './name-matcher';
-import { resolveViaImport, resolveJvmImport, extractImportMappings, extractReExports, loadCppIncludeDirs, clearCppIncludeDirCache, isPhpIncludePathRef, isCobolCopybookRef, isNixPathImportRef, clearImportResolverMemos } from './import-resolver';
-import { ResolverPool, minRefsForPool } from './resolver-pool';
+import { namesImport, resolveViaImport, resolveJvmImport, extractImportMappings, extractReExports, loadCppIncludeDirs, clearCppIncludeDirCache, isPhpIncludePathRef, isCobolCopybookRef, isNixPathImportRef, clearImportResolverMemos } from './import-resolver';
+import { ResolverPool, minRefsForPool, RESOLVE_CHUNK } from './resolver-pool';
 import { detectFrameworks } from './frameworks';
 import { synthesizeCallbackEdges } from './callback-synthesizer';
 import { createYielder, type MaybeYield } from './cooperative-yield';
@@ -713,22 +715,12 @@ export class ReferenceResolver {
         const memoKey = `${language} ${typeName}`;
         const hit = this.supertypeMemo.get(memoKey);
         if (hit && hit.gen === this.supertypeGen) return hit.supers;
-        const typeNodes = this.context
-          .getNodesByName(typeName)
-          .filter((n) => SUPERTYPE_BEARING_KINDS.has(n.kind) && n.language === language);
-        let supers: string[];
-        if (typeNodes.length === 0) {
-          supers = [];
-        } else {
-          const supertypes = new Set<string>();
-          for (const tn of typeNodes) {
-            for (const edge of this.queries.getOutgoingEdges(tn.id, ['implements', 'extends'])) {
-              const target = this.queries.getNodeById(edge.target);
-              if (target?.name && target.name !== typeName) supertypes.add(target.name);
-            }
-          }
-          supers = [...supertypes];
+        const supertypes = new Set<string>();
+        for (const n of this.context.getNodesByName(typeName)) {
+          if (!SUPERTYPE_BEARING_KINDS.has(n.kind) || n.language !== language) continue;
+          for (const name of this.queries.getSupertypeNames(n.id)) if (name && name !== typeName) supertypes.add(name);
         }
+        const supers = [...supertypes];
         this.supertypeMemo.set(memoKey, { gen: this.supertypeGen, supers });
         return supers;
       },
@@ -946,12 +938,7 @@ export class ReferenceResolver {
     const imports = this.context.getImportMappings(ref.filePath, ref.language);
     if (imports.length === 0) return false;
     for (const imp of imports) {
-      if (
-        imp.localName === ref.referenceName ||
-        ref.referenceName.startsWith(imp.localName + '.')
-      ) {
-        return true;
-      }
+      if (namesImport(ref.referenceName, imp.localName)) return true;
     }
     return false;
   }
@@ -1024,7 +1011,7 @@ export class ReferenceResolver {
       }
       const viaImport = this.gateLanguage(resolveViaImport(ref, this.context), ref);
       if (viaImport) {
-        const target = this.queries.getNodeById(viaImport.targetNodeId);
+        const target = this.targetOf(viaImport);
         if (
           target &&
           (target.kind === 'function' ||
@@ -1118,7 +1105,7 @@ export class ReferenceResolver {
     // matcher would link each `mkOption` call to whichever file's inherit
     // binding it happened to pick. Same-file matches only.
     if (nameResult) {
-      const target = this.queries.getNodeById(nameResult.targetNodeId);
+      const target = this.targetOf(nameResult);
       if (ref.language === 'nix') {
         if (!target || target.filePath !== ref.filePath) {
           nameResult = null;
@@ -1164,6 +1151,10 @@ export class ReferenceResolver {
     );
   }
 
+  private targetOf(result: ResolvedRef): Node | null {
+    return result.target ?? this.queries.getNodeById(result.targetNodeId);
+  }
+
   /**
    * Create edges from resolved references
    */
@@ -1179,7 +1170,7 @@ export class ReferenceResolver {
 
       // Promote "extends" to "implements" when a class/struct targets an interface
       if (kind === 'extends') {
-        const targetNode = this.queries.getNodeById(ref.targetNodeId);
+        const targetNode = this.targetOf(ref);
         if (targetNode && (targetNode.kind === 'interface' || targetNode.kind === 'protocol')) {
           const sourceNode = this.queries.getNodeById(ref.original.fromNodeId);
           if (sourceNode && sourceNode.kind !== 'interface' && sourceNode.kind !== 'protocol') {
@@ -1194,7 +1185,7 @@ export class ReferenceResolver {
       // apart from a function call without symbol info, but resolution
       // can: if `Foo` resolves to a class, the call IS an instantiation.
       if (kind === 'calls') {
-        const targetNode = this.queries.getNodeById(ref.targetNodeId);
+        const targetNode = this.targetOf(ref);
         if (targetNode && (targetNode.kind === 'class' || targetNode.kind === 'struct')) {
           kind = 'instantiates';
         }
@@ -1589,6 +1580,33 @@ export class ReferenceResolver {
     };
   }
 
+  /** Resolve the pending references of a span, down to the rows that record the outcome. */
+  resolveSpan(span: Span): SettledRefs {
+    const out = this.resolveListForAdmission(this.queries.getPendingReferences(span.after, span.last));
+    return this.settle(out.resolved, out.unresolved, out);
+  }
+
+  private settle(
+    resolved: ResolvedRef[],
+    unresolved: UnresolvedRef[],
+    rest: Pick<SettledRefs, 'byMethod' | 'deferredChain' | 'deferredThisMember'>
+  ): SettledRefs {
+    const edges: unknown[] = [];
+    for (const [i, e] of this.createEdges(resolved).entries()) {
+      // A framework can name a target that no file declares.
+      if (!this.targetOf(resolved[i]!)) continue;
+      edges.push(e.source, e.target, e.kind, JSON.stringify(e.metadata), e.line ?? null, e.column ?? null, null);
+    }
+    return {
+      edges,
+      resolved: resolved.map((r) => r.original.rowId!),
+      failed: unresolved.map((r) => ({ rowId: r.rowId!, referenceName: r.referenceName })),
+      byMethod: rest.byMethod,
+      deferredChain: rest.deferredChain,
+      deferredThisMember: rest.deferredThisMember,
+    };
+  }
+
   /**
    * The resolver's live ResolutionContext — resolver-pool workers use it to
    * run synthesis passes against their own read-only connection.
@@ -1597,15 +1615,24 @@ export class ReferenceResolver {
     return this.context;
   }
 
+  private startedPool: ResolverPool | null = null;
+
   /**
-   * Re-queue deferred post-pass refs produced by resolver workers, preserving
-   * their admission order so resolveChainedCallsViaConformance /
-   * resolveDeferredThisMemberRefs process them exactly as the sequential path
-   * would have.
+   * Start the resolver threads for this many references, where that many are
+   * worth it, while the caller still prepares the graph: loading their code
+   * takes as long. Pair with stopPool().
    */
-  appendDeferredFromWorkers(deferredChain: UnresolvedRef[], deferredThisMember: UnresolvedRef[]): void {
-    this.deferredChainRefs.push(...deferredChain);
-    this.deferredThisMemberRefs.push(...deferredThisMember);
+  startPool(dbPath: string, references: number): void {
+    if (references >= minRefsForPool() && !this.tsOptions && !this.git) {
+      this.startedPool = ResolverPool.tryCreate(dbPath, this.projectRoot);
+    }
+  }
+
+  /** Stop the threads of startPool(), if no resolution took them over. */
+  async stopPool(): Promise<void> {
+    const pool = this.startedPool;
+    this.startedPool = null;
+    await pool?.destroy().catch(() => undefined);
   }
 
   /**
@@ -1620,9 +1647,9 @@ export class ReferenceResolver {
     // When provided, big batches fan out across a read-only resolver-worker
     // pool with results admitted in canonical order (see resolver-pool.ts).
     // Sequential fallback on any pool failure. SPANNERCG_NO_PARALLEL_RESOLVE=1
-    // disables entirely. bulkEdgeLoad hooks (when provided) bracket the batch
-    // loop with drop/recreate of the non-unique edge indexes on big runs —
-    // see DatabaseConnection.beginBulkEdgeLoad. backpressure (when provided)
+    // disables entirely. bulkLoad hooks (when provided) bracket the batch
+    // loop with drop/recreate of indexes on big runs — see
+    // DatabaseConnection.beginBulkEdgeLoad. backpressure (when provided)
     // is the WAL valve's writer-side backstop (WalCheckpointValve.backpressure):
     // called at pool-idle boundaries so a full backfill can actually complete —
     // the valve's timer-driven passive passes stay perpetually partial against
@@ -1630,12 +1657,13 @@ export class ReferenceResolver {
     // a 22GB WAL on a 4.6GB DB (migration plan §7a.1).
     parallel?: {
       dbPath: string;
-      bulkEdgeLoad?: { begin: () => void; end: () => void | Promise<void> };
-      /** unresolved_refs index window for the batched loop — the loop only
-       *  reads the status index + PK; dropping the sync-path ref indexes cuts
-       *  each per-batch DELETE's B-tree work (DatabaseConnection.beginBulkRefLoad). */
-      refIndexLoad?: { begin: () => void; end: () => void | Promise<void> };
+      /** The edge and reference indexes are dropped already; the loop's end recreates them. */
+      bulkLoading?: boolean;
+      /** The edge and reference indexes on big runs: drop, recreate those of edges, recreate the rest. */
+      bulkLoad?: { begin: () => void; endEdges: () => Promise<void>; endOthers: () => Promise<void> };
       backpressure?: () => Promise<void> | null;
+      /** Called before resolver threads open the database, which this thread goes on writing. */
+      beforeReaders?: () => void;
     }
   ): Promise<ResolutionResult> {
     // Resolution runs on the indexer's MAIN thread, and the #850 liveness
@@ -1655,7 +1683,7 @@ export class ReferenceResolver {
     // these counters name where the other ~340s goes (reads, edge build+insert,
     // deletes/marks, the per-batch count guard).
     const loopProf: Record<string, number> | null = process.env.SPANNERCG_RESOLVE_PROFILE
-      ? { read: 0, settle: 0, backpressure: 0, recycle: 0, createEdges: 0, insertEdges: 0, deletes: 0, marks: 0, countGuard: 0 }
+      ? { read: 0, settle: 0, backpressure: 0, recycle: 0, insertEdges: 0, deletes: 0, marks: 0, countGuard: 0 }
       : null;
     const lp = (k: string, t0: number): void => { if (loopProf) loopProf[k] = (loopProf[k] ?? 0) + (Date.now() - t0); };
     let tLp = 0;
@@ -1687,7 +1715,9 @@ export class ReferenceResolver {
     const createPool = (t0: number, why: string): ResolverPool | null => {
       poolEngageTried = true;
       if (!parallel || this.tsOptions || this.git) return null;
-      const p = ResolverPool.tryCreate(parallel.dbPath, this.projectRoot);
+      const p = this.startedPool ?? ResolverPool.tryCreate(parallel.dbPath, this.projectRoot);
+      this.startedPool = null;
+      if (p) parallel.beforeReaders?.();
       p?.ready().then(
         () => {
           poolReady = true;
@@ -1730,21 +1760,36 @@ export class ReferenceResolver {
     // so a fan-out begun before the previous batch's persist can't produce an
     // unhandled rejection while it waits to be awaited.
     type PoolSettled =
-      | { ok: true; out: Awaited<ReturnType<ResolverPool['resolveBatch']>> }
+      | { ok: true; out: SettledRefs[] }
       | { ok: false; err: unknown };
     type InFlight = { mode: 'pool'; settled: Promise<PoolSettled> } | { mode: 'seq' };
+    type Batch = { spans: Span[]; count: number };
+
+    // A batch is the row ids it covers, in spans small enough to spread over
+    // the pool. Whoever resolves a span reads its references.
+    const nextBatch = (after: number): Batch => {
+      const batch: Batch = { spans: [], count: 0 };
+      while (batch.count < batchSize) {
+        const { last, count } = this.queries.getPendingSpan(after, Math.min(RESOLVE_CHUNK, batchSize - batch.count));
+        if (count === 0) break;
+        batch.spans.push({ after, last, count });
+        batch.count += count;
+        after = last;
+      }
+      return batch;
+    };
+    const lastRow = (batch: Batch): number => batch.spans[batch.spans.length - 1]!.last;
 
     // Begin one batch: fan out to the pool when it's ready and the batch is
     // big enough — workers then resolve batch k+1 WHILE the main thread
-    // persists batch k (persist measured at ~58% of resolution wall on a
-    // 255k-ref repo, all of it previously spent with the pool idle).
+    // clears batch k's references.
     // Sequential batches stay lazy: they run on the main thread at settle
     // time, where an early start would only contend with the persist.
-    const beginBatch = (batch: UnresolvedReference[]): InFlight => {
-      if (pool && poolReady && ResolverPool.worthParallel(batch.length)) {
+    const beginBatch = (batch: Batch): InFlight => {
+      if (pool && poolReady && ResolverPool.worthParallel(batch.count)) {
         return {
           mode: 'pool',
-          settled: pool.resolveBatch(batch).then(
+          settled: pool.resolveSpans(batch.spans).then(
             (out) => ({ ok: true as const, out }),
             (err: unknown) => ({ ok: false as const, err })
           ),
@@ -1753,29 +1798,20 @@ export class ReferenceResolver {
       return { mode: 'seq' };
     };
 
-    // Settle an in-flight batch to a ResolutionResult. Deferred post-pass refs
-    // are appended HERE, in loop order — never inside the fan-out promise — so
-    // admission order stays exactly the sequential order even while a later
-    // batch resolves concurrently. A pool failure downgrades to sequential
-    // permanently and re-resolves this batch on the main thread.
-    const settleBatch = async (
-      inFlight: InFlight,
-      batch: UnresolvedReference[]
-    ): Promise<ResolutionResult> => {
+    // Settle an in-flight batch. Deferred post-pass refs are appended HERE, in
+    // loop order — never inside the fan-out promise — so admission order stays
+    // exactly the sequential order even while a later batch resolves
+    // concurrently. A pool failure downgrades to sequential permanently and
+    // re-resolves this batch on the main thread.
+    const settleBatch = async (inFlight: InFlight, batch: Batch): Promise<SettledRefs[]> => {
       if (inFlight.mode === 'pool') {
         const settled = await inFlight.settled;
         if (settled.ok) {
-          this.appendDeferredFromWorkers(settled.out.deferredChain, settled.out.deferredThisMember);
-          return {
-            resolved: settled.out.resolved,
-            unresolved: settled.out.unresolved,
-            stats: {
-              total: batch.length,
-              resolved: settled.out.resolved.length,
-              unresolved: settled.out.unresolved.length,
-              byMethod: settled.out.byMethod,
-            },
-          };
+          for (const part of settled.out) {
+            this.deferredChainRefs.push(...part.deferredChain);
+            this.deferredThisMemberRefs.push(...part.deferredThisMember);
+          }
+          return settled.out;
         }
         logDebug('Parallel resolution failed; falling back to sequential', {
           error: settled.err instanceof Error ? settled.err.message : String(settled.err),
@@ -1783,53 +1819,63 @@ export class ReferenceResolver {
         if (pool) await pool.destroy().catch(() => undefined);
         pool = null;
       }
-      return this.resolveBatchYielding(batch, maybeYield);
+      const refs = this.queries.getPendingReferences(batch.spans[0]!.after, lastRow(batch));
+      const result = await this.resolveBatchYielding(refs, maybeYield);
+      return [this.settle(result.resolved, result.unresolved,
+        { byMethod: result.stats.byMethod, deferredChain: [], deferredThisMember: [] })];
     };
 
-    // Bulk edge load: on big runs, drop the non-unique edge indexes for the
-    // duration of the batch loop (the identity index stays — OR IGNORE dedup
-    // and the source-keyed supertype-walk reads both live on it). Recreated in
-    // the inner finally BEFORE synthesis, whose passes read kind-keyed.
-    // Measured on a 224k-edge resolution set: insert 2.8s → 1.1s + 0.3s
-    // recreate. Same ref-count gate as the pool so small syncs never pay the
-    // recreate cost.
-    let bulkEdgesActive = false;
-    if (parallel?.bulkEdgeLoad && total >= minRefsForPool()) {
+    // Drop the edge and reference indexes for the batch loop — see
+    // DatabaseConnection.beginBulkEdgeLoad and beginBulkRefLoad. Recreated in
+    // the inner finally BEFORE synthesis, whose passes read kind-keyed. Same
+    // ref-count gate as the pool so small syncs never pay the recreate cost,
+    // unless the caller has already dropped them.
+    const bulk = parallel?.bulkLoading || total >= minRefsForPool();
+    let bulkActive = false;
+    if (parallel?.bulkLoad && bulk) {
       try {
-        parallel.bulkEdgeLoad.begin();
-        bulkEdgesActive = true;
-      } catch { /* keep the indexes; inserts just pay the per-row maintenance */ }
+        parallel.bulkLoad.begin();
+        bulkActive = true;
+      } catch { /* keep the indexes; writes just pay the per-row maintenance */ }
     }
-    // Same gate for the ref-index window: the loop's deletes stop maintaining
-    // the five sync-path unresolved_refs indexes, and the end-of-loop rebuild
-    // is near-free (only failed refs survive the loop).
-    let bulkRefsActive = false;
-    if (parallel?.refIndexLoad && total >= minRefsForPool()) {
-      try {
-        parallel.refIndexLoad.begin();
-        bulkRefsActive = true;
-      } catch { /* keep the indexes; deletes just pay the per-row maintenance */ }
-    }
+
+    // Two references at one place can mean the same edge. See edgeKey().
+    let edgesBefore = new Set<string>();
+    const unseenEdges = (settled: SettledRefs[]): unknown[][] => {
+      const seen = new Set<string>();
+      const lists = settled.map(({ edges: e }) => {
+        const fresh: unknown[] = [];
+        for (let i = 0; i < e.length; i += EDGE_CELLS) {
+          const key = edgeKey(e[i], e[i + 1], e[i + 2], e[i + 4], e[i + 5]);
+          if (edgesBefore.has(key) || seen.has(key)) continue;
+          seen.add(key);
+          for (let c = i; c < i + EDGE_CELLS; c++) fresh.push(e[c]);
+        }
+        return fresh;
+      });
+      edgesBefore = seen;
+      return lists;
+    };
 
     try {
     try {
     tLp = Date.now();
-    let batch = this.queries.getUnresolvedReferencesBatchAfter(0, batchSize);
+    let batch = nextBatch(0);
     lp('read', tLp);
-    let inFlight: InFlight | null = batch.length > 0 ? beginBatch(batch) : null;
-    while (batch.length > 0 && inFlight) {
+    let inFlight: InFlight | null = batch.count > 0 ? beginBatch(batch) : null;
+    while (batch.count > 0 && inFlight) {
       // Prefetch the NEXT batch before this one persists: this batch's rows
       // are still pending (nothing has mutated the table since they were
       // read), so seeking past this batch's last row id in the same rowid
       // enumeration yields the following batch (keyset — OFFSET re-walked the
       // accumulated failed prefix every read, 54.6s at kernel scale, §7a.2).
       tLp = Date.now();
-      const nextBatch = this.queries.getUnresolvedReferencesBatchAfter(batch[batch.length - 1]!.rowId!, batchSize);
+      const following = nextBatch(lastRow(batch));
       lp('read', tLp);
 
       const tBatch = Date.now();
-      const result = await settleBatch(inFlight, batch);
-      if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[pool-timing] batch ${inFlight.mode}: ${batch.length} refs in ${Date.now() - tBatch}ms`);
+      const settled = await settleBatch(inFlight, batch);
+      if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[pool-timing] batch ${inFlight.mode}: ${batch.count} refs in ${Date.now() - tBatch}ms`);
       lp('settle', tBatch);
 
       // Adaptive pool engagement: the fixed ref-count gate can't see PER-REF
@@ -1843,8 +1889,8 @@ export class ReferenceResolver {
       // so the switch changes wall-clock, never the graph.
       if (inFlight.mode === 'seq' && parallel && pool === null && !poolEngageTried) {
         adaptiveSeqMs += Date.now() - tBatch;
-        adaptiveSeqRefs += batch.length;
-        const remaining = total - processed - batch.length;
+        adaptiveSeqRefs += batch.count;
+        const remaining = total - processed - batch.count;
         const projectedMs = (adaptiveSeqMs / Math.max(1, adaptiveSeqRefs)) * Math.max(0, remaining);
         if (projectedMs >= ADAPTIVE_ENGAGE_SETTLE_MS) {
           if (process.env.SPANNERCG_SYNTH_TIMINGS) {
@@ -1890,13 +1936,9 @@ export class ReferenceResolver {
         lp('recycle', tLp);
       }
 
-      // Persist in bounded sub-transactions with yields between: a whole
-      // batch's edge insert / keyed deletes are otherwise one solid
-      // synchronous span each on a multi-GB index, sitting BETWEEN the
-      // per-ref yields — the last unyielded stretch of the resolution loop.
-      // Crash semantics are unchanged (already several transactions): edges
-      // land before their refs are deleted, so a kill mid-way re-resolves
-      // the remainder idempotently on the next run/sweep (#1187).
+      // Several transactions, with yields between: edges land before their
+      // refs are deleted, so a kill mid-way re-resolves the remainder
+      // idempotently on the next run/sweep (#1187).
       const PERSIST_CHUNK = 1000;
       const tPersist = Date.now();
 
@@ -1908,20 +1950,14 @@ export class ReferenceResolver {
       // out first downgraded exactly those supertype-method resolutions from
       // the 0.9 typed-receiver path to the 0.65 word-overlap fallback.)
       tLp = Date.now();
-      const edges = this.createEdges(result.resolved);
-      lp('createEdges', tLp);
-      tLp = Date.now();
-      for (let i = 0; i < edges.length; i += PERSIST_CHUNK) {
-        this.queries.insertEdges(edges.slice(i, i + PERSIST_CHUNK));
-        await maybeYield();
-      }
+      this.queries.insertEdgeCells(unseenEdges(settled));
       lp('insertEdges', tLp);
 
       // NOW fan the next batch out — workers see exactly the edge state the
       // sequential baseline would (every batch ≤ this one committed), while
       // the main thread spends the REST of the persist (ref deletes + failed
       // parking below) overlapped with their resolution — the double-buffer.
-      const nextInFlight = nextBatch.length > 0 ? beginBatch(nextBatch) : null;
+      const nextInFlight = following.count > 0 ? beginBatch(following) : null;
 
       // Clean up resolved refs so they don't appear in the next batch —
       // by row id, so a same-key sibling ref in a LATER batch (same caller
@@ -1929,13 +1965,9 @@ export class ReferenceResolver {
       // attempt instead of being swept out with this batch's rows (#1269).
       tLp = Date.now();
       let removedThisBatch = 0;
-      const resolvedCleanup = ReferenceResolver.partitionResolvedCleanup(result.resolved);
-      for (let i = 0; i < resolvedCleanup.rowIds.length; i += PERSIST_CHUNK) {
-        removedThisBatch += this.queries.deleteReferencesByRowIds(resolvedCleanup.rowIds.slice(i, i + PERSIST_CHUNK));
-        await maybeYield();
-      }
-      for (let i = 0; i < resolvedCleanup.legacyKeys.length; i += PERSIST_CHUNK) {
-        removedThisBatch += this.queries.deleteSpecificResolvedReferences(resolvedCleanup.legacyKeys.slice(i, i + PERSIST_CHUNK));
+      const resolvedRows = settled.flatMap((part) => part.resolved);
+      for (let i = 0; i < resolvedRows.length; i += PERSIST_CHUNK) {
+        removedThisBatch += this.queries.deleteReferencesByRowIds(resolvedRows.slice(i, i + PERSIST_CHUNK));
         await maybeYield();
       }
       lp('deletes', tLp);
@@ -1945,13 +1977,9 @@ export class ReferenceResolver {
       // only see pending rows) but stay retryable when a later sync adds a
       // symbol that could satisfy them (#1240).
       tLp = Date.now();
-      const failedCleanup = ReferenceResolver.partitionFailedCleanup(result.unresolved);
-      for (let i = 0; i < failedCleanup.byRowId.length; i += PERSIST_CHUNK) {
-        removedThisBatch += this.queries.markReferencesFailedByRowIds(failedCleanup.byRowId.slice(i, i + PERSIST_CHUNK));
-        await maybeYield();
-      }
-      for (let i = 0; i < failedCleanup.legacyKeys.length; i += PERSIST_CHUNK) {
-        removedThisBatch += this.queries.markReferencesFailed(failedCleanup.legacyKeys.slice(i, i + PERSIST_CHUNK));
+      const failedRows = settled.flatMap((part) => part.failed);
+      for (let i = 0; i < failedRows.length; i += PERSIST_CHUNK) {
+        removedThisBatch += this.queries.markReferencesFailedByRowIds(failedRows.slice(i, i + PERSIST_CHUNK));
         await maybeYield();
       }
       lp('marks', tLp);
@@ -1959,14 +1987,16 @@ export class ReferenceResolver {
       if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[pool-timing] batch persist: ${Date.now() - tPersist}ms`);
 
       // Aggregate stats
-      aggregateStats.total += result.stats.total;
-      aggregateStats.resolved += result.stats.resolved;
-      aggregateStats.unresolved += result.stats.unresolved;
-      for (const [method, count] of Object.entries(result.stats.byMethod)) {
-        aggregateStats.byMethod[method] = (aggregateStats.byMethod[method] || 0) + count;
+      aggregateStats.total += batch.count;
+      aggregateStats.resolved += resolvedRows.length;
+      aggregateStats.unresolved += failedRows.length;
+      for (const part of settled) {
+        for (const [method, count] of Object.entries(part.byMethod)) {
+          aggregateStats.byMethod[method] = (aggregateStats.byMethod[method] || 0) + count;
+        }
       }
 
-      processed += batch.length;
+      processed += batch.count;
       onProgress?.(processed, total);
 
       // Yield so progress UI can render between batches
@@ -2000,7 +2030,7 @@ export class ReferenceResolver {
       // runs only on the suspicious path (claimed-work batch removed nothing —
       // e.g. every row was a sibling a legacy-key sweep already consumed),
       // where it arbitrates stop-vs-continue exactly as before.
-      if (removedThisBatch <= 0 && batch.length > 0) {
+      if (removedThisBatch <= 0) {
         tLp = Date.now();
         const remaining = this.queries.getUnresolvedReferencesCount();
         lp('countGuard', tLp);
@@ -2010,21 +2040,16 @@ export class ReferenceResolver {
 
       // Advance the pipeline: the prefetched batch (already fanned out when
       // the pool is on) becomes the current one.
-      batch = nextBatch;
+      batch = following;
       inFlight = nextInFlight;
     }
     } finally {
       // Recreate the edge indexes BEFORE synthesis (kind-keyed reads) and on
       // any error path. A crash before this line is healed by the next
       // DatabaseConnection open (schema.sql re-applies IF NOT EXISTS).
-      if (bulkRefsActive) {
-        const tRef = Date.now();
-        await parallel!.refIndexLoad!.end();
-        if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] ref-index-recreate: ${Date.now() - tRef}ms`);
-      }
-      if (bulkEdgesActive) {
+      if (bulkActive) {
         const tIdx = Date.now();
-        await parallel!.bulkEdgeLoad!.end();
+        await parallel!.bulkLoad!.endEdges();
         if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] edge-index-recreate: ${Date.now() - tIdx}ms`);
         // The recreate just wrote every non-unique edge index into the WAL
         // (multi-GB at kernel scale) with the pool idle — fold before the
@@ -2048,7 +2073,9 @@ export class ReferenceResolver {
         this.context,
         onSynthesisProgress,
         pool,
-        parallel?.backpressure
+        parallel?.backpressure,
+        // It needs neither search nor the reference indexes.
+        bulkActive ? parallel!.bulkLoad!.endOthers : undefined
       );
     } catch {
       // synthesis is additive and optional; ignore failures
@@ -2523,7 +2550,7 @@ export class ReferenceResolver {
 
   private gateLanguage(result: ResolvedRef | null, ref: UnresolvedRef): ResolvedRef | null {
     if (!result) return result;
-    const tgt = this.getLanguageFromNodeId(result.targetNodeId);
+    const tgt = this.targetOf(result)?.language ?? 'unknown';
     if (!tgt || !ref.language) return result;
     if ((ref.referenceKind === 'references' || ref.referenceKind === 'function_ref') && !sameLanguageFamily(tgt, ref.language)) return null;
     if (ref.referenceKind === 'imports' && crossesKnownFamily(tgt, ref.language)) return null;
@@ -2546,7 +2573,7 @@ export class ReferenceResolver {
   private gateFrameworkLanguage(result: ResolvedRef | null, ref: UnresolvedRef): ResolvedRef | null {
     if (!result) return result;
     if (ref.referenceKind !== 'references' && ref.referenceKind !== 'imports') return result;
-    const tgt = this.getLanguageFromNodeId(result.targetNodeId);
+    const tgt = this.targetOf(result)?.language ?? 'unknown';
     if (tgt && ref.language && crossesKnownFamily(tgt, ref.language)) return null;
     return result;
   }

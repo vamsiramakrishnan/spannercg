@@ -85,7 +85,6 @@ import { deriveProjectNameTokens } from './search/query-utils';
 import { CodeGraphPackageVersion } from './mcp/version';
 import { segmentLookupVariants, splitIdentifierSegments } from './search/identifier-segments';
 import { createYielder } from './resolution/cooperative-yield';
-import { minRefsForPool } from './resolution/resolver-pool';
 
 // Re-export types for consumers
 export * from './types';
@@ -840,6 +839,7 @@ export class CodeGraph {
         walValve.start();
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
         if (options.git && this.queries.getAllFilePaths().length) {
           throw Error('Git full index requires an empty graph. Use sync or clear before rebuilding.');
         }
@@ -882,12 +882,12 @@ export class CodeGraph {
         } finally {
           if (freshDb) {
             const tIdx = Date.now();
+            this.resolver.startPool(this.db.getPath(), this.queries.getUnresolvedReferencesCount());
             await this.db.endBulkParseLoad();
+            // The overlay looks references up by file and edges by identity.
+            if (hasScipInput(options.scipIndexPath)) await this.db.endBulkLoad();
             if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] parse-index-rebuild: ${Date.now() - tIdx}ms`);
           }
-          const tFts = Date.now();
-          this.db.endBulkNodeLoad();
-          if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] fts-rebuild: ${Date.now() - tFts}ms`);
         }
 
         // Fold the parse phase's WAL BEFORE the first post-parse reads
@@ -941,13 +941,13 @@ export class CodeGraph {
           // Get count without loading all refs into memory
           const unresolvedCount = this.queries.getUnresolvedReferencesCount();
 
-          // Fast-init leaves the DB in memory-journal (rollback) mode, where
-          // the parallel resolver pool's read connections would contend with
-          // the main writer's exclusive commits. When the pool will actually
-          // run (enough pending refs), restore WAL BEFORE resolution so
-          // readers never block the writer; otherwise stay in the fast mode
-          // until the finally — sequential resolution has no readers.
-          if (fastInit && unresolvedCount >= minRefsForPool()) {
+          // Fast-init leaves the DB in memory-journal (rollback) mode, where a
+          // reader blocks the writer. Resolver threads read while this thread
+          // writes, so the DB goes to WAL before the first one opens it —
+          // whether they start up front or in the middle of the loop. Without
+          // them it stays in the fast mode until the finally.
+          const beforeReaders = (): void => {
+            if (!fastInit || walValve) return;
             try {
               this.db.getDb().pragma('synchronous = NORMAL');
               this.db.getDb().pragma('journal_mode = WAL');
@@ -969,8 +969,8 @@ export class CodeGraph {
                 options.verbose ? (m) => console.log(`[wal-valve] ${m}`) : undefined
               );
               walValve.start();
-            } catch { /* keep current mode; resolution still works sequentially */ }
-          }
+            } catch { /* keep current mode; the writer then waits for the readers */ }
+          };
 
           options.onProgress?.({
             phase: 'resolving',
@@ -994,7 +994,8 @@ export class CodeGraph {
                 total: totalPasses,
               });
             },
-            walValve ? () => walValve!.backpressure() : undefined
+            () => walValve?.backpressure() ?? null,
+            beforeReaders
           );
           if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] resolution: ${Date.now() - tResolve}ms`);
 
@@ -1011,6 +1012,8 @@ export class CodeGraph {
           await this.resolver.resolveDeferredThisMemberRefs();
           if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[synth-timing] deferredThisMember: ${Date.now() - tDeferred}ms`);
         }
+
+        await this.db.endBulkLoad(); // where nothing was resolved
 
         // Refresh planner stats + checkpoint the WAL after bulk writes.
         // Off-thread (worker connection): on a multi-GB index this is minutes
@@ -1088,24 +1091,32 @@ export class CodeGraph {
         }
         return result;
       } finally {
-        // Restore the auto-checkpoint interval AFTER the fold-up above so the
-        // next ordinary write doesn't inherit a giant inline checkpoint. On
-        // the error path the WAL may still be large; correctness is unchanged
-        // (SQLite replays the WAL on the next open) and the follow-up write
-        // that folds it is the known cost of a failed run.
-        if (walValve) { walValve.stop(); await walValve.drain(); }
-        if (deferWal || restoreAutocheckpoint) {
-          try { this.db.setWalAutocheckpoint(priorAutocheckpoint); } catch { /* connection may be closing */ }
+        try {
+          await this.resolver.stopPool();
+          await this.db.endBulkLoad(); // where the run failed on the way
+        } finally {
+          // Also where the indexes cannot be rebuilt: the next run must find the
+          // lock free, and builds them first.
+
+          // Restore the auto-checkpoint interval AFTER the fold-up above so the
+          // next ordinary write doesn't inherit a giant inline checkpoint. On
+          // the error path the WAL may still be large; correctness is unchanged
+          // (SQLite replays the WAL on the next open) and the follow-up write
+          // that folds it is the known cost of a failed run.
+          if (walValve) { walValve.stop(); await walValve.drain(); }
+          if (deferWal || restoreAutocheckpoint) {
+            try { this.db.setWalAutocheckpoint(priorAutocheckpoint); } catch { /* connection may be closing */ }
+          }
+          if (fastInit) {
+            // Back to the durable defaults; journal_mode=WAL folds the MEMORY
+            // journal state into a normal WAL-mode database file.
+            try {
+              this.db.getDb().pragma('synchronous = NORMAL');
+              this.db.getDb().pragma('journal_mode = WAL');
+            } catch { /* connection may be closing */ }
+          }
+          this.fileLock.release();
         }
-        if (fastInit) {
-          // Back to the durable defaults; journal_mode=WAL folds the MEMORY
-          // journal state into a normal WAL-mode database file.
-          try {
-            this.db.getDb().pragma('synchronous = NORMAL');
-            this.db.getDb().pragma('journal_mode = WAL');
-          } catch { /* connection may be closing */ }
-        }
-        this.fileLock.release();
       }
     });
   }
@@ -1123,6 +1134,7 @@ export class CodeGraph {
         return { success: false, filesIndexed: 0, filesSkipped: 0, filesErrored: 0, nodesCreated: 0, edgesCreated: 0, errors: [{ message: 'Could not acquire file lock - another process may be indexing', severity: 'error' as const }], durationMs: 0 };
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
         checkIdentity(this.queries, true);
         return this.orchestrator.indexFiles(filePaths);
       } finally {
@@ -1179,6 +1191,8 @@ export class CodeGraph {
         walValve.start();
       }
       try {
+        await this.db.endBulkLoad(); // where an earlier run could not
+
         // Captured BEFORE the sync runs: the sync's own incremental writes
         // populate vocab rows for the files it touches, so an end-of-sync
         // emptiness check would see "non-empty" and skip the backfill forever,
@@ -1772,25 +1786,27 @@ export class CodeGraph {
     // resolution is timer-driven passive checkpoints, which the pool's
     // continuous reads keep perpetually partial — the WAL then accretes the
     // whole phase's write volume (22GB on a 4.6GB DB at kernel scale).
-    backpressure?: () => Promise<void> | null
+    backpressure?: () => Promise<void> | null,
+    beforeReaders?: () => void
   ): Promise<ResolutionResult> {
-    return this.resolver.resolveAndPersistBatched(onProgress, undefined, onSynthesisProgress, {
-      dbPath: this.db.getPath(),
-      // Bulk-edge-load hooks: on big runs the resolver drops the non-unique
-      // edge indexes for the batch loop and recreates them before synthesis
-      // (which reads kind-keyed). Concurrent readers (a daemon serving this
-      // project mid-index) stay CORRECT during the window — target/kind reads
-      // just degrade to scans until the recreate.
-      bulkEdgeLoad: {
-        begin: () => this.db.beginBulkEdgeLoad(),
-        end: () => this.db.endBulkEdgeLoad(),
-      },
-      refIndexLoad: {
-        begin: () => this.db.beginBulkRefLoad(),
-        end: () => this.db.endBulkRefLoad(),
-      },
-      backpressure,
-    });
+    try {
+      return await this.resolver.resolveAndPersistBatched(onProgress, undefined, onSynthesisProgress, {
+        dbPath: this.db.getPath(),
+        bulkLoading: this.db.inBulkLoad,
+        // On big runs the resolver drops the edge and reference indexes for the
+        // batch loop. Concurrent readers (a daemon serving this project
+        // mid-index) stay correct; their reads scan until the end of it.
+        bulkLoad: {
+          begin: () => { this.db.beginBulkEdgeLoad(); this.db.beginBulkRefLoad(); },
+          endEdges: () => this.db.endBulkEdgeLoad(),
+          endOthers: () => this.db.endBulkLoad(),
+        },
+        backpressure,
+        beforeReaders,
+      });
+    } finally {
+      await this.db.endBulkLoad(); // where resolution, or a step of it, failed
+    }
   }
 
   /**

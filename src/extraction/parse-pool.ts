@@ -22,7 +22,7 @@
  * Design mirrors {@link ../mcp/query-pool} (idle-list dispatch, lazy growth,
  * throttled cold-starts, crash recovery), with parse-specific behaviour:
  *   - per-worker recycle: WASM linear memory grows but never shrinks, so each
- *     worker is torn down and replaced after `recycleInterval` parses to reclaim
+ *     worker is torn down and replaced after `recycleInterval` WASM parses to reclaim
  *     its heap — the same reason the old single worker recycled.
  *   - reject, don't retry: a parse that crashes or times out its worker REJECTS
  *     (with a message the orchestrator's retry pass recognises) rather than being
@@ -158,7 +158,7 @@ export interface ParseWorkerPoolOptions {
   size: number;
   /** Compiled `parse-worker.js` path. Required unless `createWorker` is given. */
   workerScriptPath?: string;
-  /** Parses per worker before recycle. Default 250. */
+  /** WASM parses per worker before recycle. Default 250. */
   recycleInterval?: number;
   /** Base per-parse timeout (ms); scaled by file size per parse. Default 10s. */
   parseTimeoutMs?: number;
@@ -305,8 +305,11 @@ export class ParseWorkerPool {
         this.log(`Late parse-result accepted: ${job.task.filePath}${detail}`);
       }
       // Recycle the worker once it's done enough parses to have grown its WASM
-      // heap; otherwise return it to the idle set for the next job.
-      if ((this.parseCounts.get(w) ?? 0) >= this.recycleInterval) {
+      // heap; otherwise return it to the idle set for the next job. The native
+      // kernel gives its memory back, so what it parsed does not count.
+      const parses = (this.parseCounts.get(w) ?? 0) + (m.result?.kernelBuffers ? 0 : 1);
+      this.parseCounts.set(w, parses);
+      if (parses >= this.recycleInterval) {
         this.recycle(w);
       } else {
         this.idle.push(w);
@@ -349,7 +352,6 @@ export class ParseWorkerPool {
 
   private dispatch(w: ParsePoolWorker, job: ParseJob): void {
     this.inflight.set(w, job);
-    this.parseCounts.set(w, (this.parseCounts.get(w) ?? 0) + 1);
     // Scale the timeout for large files: base + 10s per 100KB (matches the
     // original single-worker formula so pathological-file behaviour is unchanged).
     const timeoutMs = this.parseTimeoutMs + Math.floor(job.task.content.length / 100_000) * 10_000;

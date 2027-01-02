@@ -16,6 +16,7 @@
  */
 
 import { Worker } from 'worker_threads';
+import { edgeKey } from '../db/queries';
 import { ExtractionResult, Language, Node, Edge, UnresolvedReference, FileRecord } from '../types';
 
 /** One file's complete store payload (pre-filtered — see storeFileBundle). */
@@ -45,7 +46,7 @@ export interface KernelStoreBundle {
  * shared by the orchestrator's object path and the store worker's kernel
  * decode path so the two can never drift:
  *   - nodes missing identity fields are dropped (#42-class safety),
- *   - edges must connect inserted nodes (FK integrity),
+ *   - edges must connect inserted nodes (FK integrity), and each counts once,
  *   - refs must originate from inserted nodes and carry the denormalized
  *     filePath/language the resolver reads.
  */
@@ -57,9 +58,12 @@ export function finalizeStoreBundle(
 ): StoreBundle {
   const validNodes = result.nodes.filter((n) => n.id && n.kind && n.name && n.filePath && n.language);
   const insertedIds = new Set(validNodes.map((n) => n.id));
-  const validEdges = result.edges.filter(
-    (e) => insertedIds.has(e.source) && insertedIds.has(e.target)
-  );
+  const edgeKeys = new Set<string>();
+  const validEdges = result.edges.filter((e) => {
+    if (!insertedIds.has(e.source) || !insertedIds.has(e.target)) return false;
+    const key = edgeKey(e.source, e.target, e.kind, e.line, e.column);
+    return !edgeKeys.has(key) && !!edgeKeys.add(key);
+  });
   const validRefs = result.unresolvedReferences
     .filter((ref) => insertedIds.has(ref.fromNodeId))
     .map((ref) => ({
