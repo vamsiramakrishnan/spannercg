@@ -56,8 +56,9 @@ export function patchCalls(file: string, facts: ExtractionResult, old: string, c
   for (const e of facts.edges) if (e.line) e.line = shift(e.line);
   for (const r of refs) r.line = shift(r.line);
   refs.splice(at,original.length,...replacement);
-  // The worker's precomputed hash belongs to the parent blob.
+  // The worker's precomputed hash and signals belong to the parent blob.
   delete (facts as {contentHash?: string}).contentHash;
+  delete (facts as {signals?: number}).signals;
   facts.durationMs = 0;
   return {facts, skipped: Buffer.byteLength(content) - Buffer.byteLength(next)};
 }

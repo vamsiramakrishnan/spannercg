@@ -1428,7 +1428,7 @@ export class CodeGraph {
           }
           const rb = this.queries.rebindNameMatchedEdges(
             rebindNames,
-            result.changedFilePaths ?? [], Boolean(incremental)
+            result.changedFilePaths ?? []
           );
           if (rb.rebound > 0) {
             console.log(`re-binding: ${rb.rebound} name-matched edges from ${rb.dirtyFiles.length} unchanged files re-resolved in ${Date.now() - tRebind}ms`);

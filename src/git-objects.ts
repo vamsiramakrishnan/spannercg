@@ -69,7 +69,8 @@ export class GitObjects {
 
   /** The commit checked out at the root of a work tree. Undefined leaves the answer to Git. */
   static head(root: string): string | undefined {
-    if (Object.keys(process.env).some(k => k.startsWith('GIT_'))) return;
+    // Only these can name another HEAD. Editors and hooks set many others.
+    if (Object.keys(process.env).some(k => /^GIT_(DIR|COMMON_DIR|WORK_TREE|REF.*)$/.test(k))) return;
     try {
       const at = folders(root);
       // Git does not trust a repository of someone else.

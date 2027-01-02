@@ -668,6 +668,8 @@ export class ReferenceResolver {
         return this.queries.getAllFilePaths();
       },
 
+      getFilesWithSignal: (signal: number) => this.queries.getFilesWithSignal(signal, file => this.readFileCached(file)),
+
       listDirectories: (relativePath: string) => {
         if (this.git) return this.git.list(relativePath).filter(e=>e.isDirectory()).map(e=>e.name);
         const target = relativePath === '.' || relativePath === ''

@@ -124,6 +124,9 @@ export interface ResolutionContext {
   getProjectRoot(): string;
   /** Get all files */
   getAllFiles(): string[];
+
+  /** The files, in path order, whose text has one of the {@link SIGNAL} bits. */
+  getFilesWithSignal?(signal: number): string[];
   /** Get nodes by lowercase name (O(1) lookup for fuzzy matching) */
   getNodesByLowerName(lowerName: string): Node[];
   /**

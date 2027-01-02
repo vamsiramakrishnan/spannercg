@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS files (
     indexed_at INTEGER NOT NULL,
     node_count INTEGER DEFAULT 0,
     errors TEXT, -- JSON array
-    scip_doc_hash TEXT -- per-file SCIP document hash (push fingerprint derivation component, task #25)
+    scip_doc_hash TEXT, -- per-file SCIP document hash (push fingerprint derivation component, task #25)
+    signals INTEGER -- what edge synthesis can find in the text (src/resolution/file-signals.ts); local only
 );
 
 -- Unresolved References: References that need resolution after full indexing.

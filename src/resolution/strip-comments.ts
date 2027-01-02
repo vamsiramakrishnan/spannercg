@@ -225,54 +225,31 @@ function stripRuby(src: string): string {
 
 // ---------- C-style (JS/TS/Java/C#/Swift) ----------
 
+/** Where a string that opens with each quote may end, or an escape follows. */
+const STRING_STOP: Record<string, RegExp> = { '"': /["\\\n]/g, "'": /['\\\n]/g, '`': /[`\\]/g };
+
 function stripCStyle(src: string, allowSingleQuoteStrings: boolean): string {
-  const out = src.split('');
-  let i = 0;
-  const n = src.length;
-
-  while (i < n) {
-    const c = src[i]!;
-    const c2 = src[i + 1] ?? '';
-
-    // Block comment
-    if (c === '/' && c2 === '*') {
-      const start = i;
-      i += 2;
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
-      if (i < n) i += 2;
-      blankRange(out, start, i, src);
-      continue;
+  if (!src.includes('//') && !src.includes('/*')) return src;
+  const token = allowSingleQuoteStrings ? /\/[/*]|["'`]/g : /\/[/*]|["`]/g;
+  let out = '', kept = 0;
+  for (let m = token.exec(src); m; m = token.exec(src)) {
+    let end: number;
+    if (m[0][0] === '/') {
+      end = m[0] === '/*' ? src.indexOf('*/', m.index + 2) + 2 : src.indexOf('\n', m.index);
+      if (end < m.index + 2) end = src.length; // unterminated
+      out += src.slice(kept, m.index) + src.slice(m.index, end).replace(/[^\n]/g, ' ');
+      kept = end;
+    } else {
+      // Template literals can span lines. Other strings end with the line.
+      const stop = STRING_STOP[m[0]]!;
+      stop.lastIndex = m.index + 1;
+      let s = stop.exec(src);
+      while (s?.[0] === '\\') { stop.lastIndex = s.index + 2; s = stop.exec(src); }
+      end = !s ? src.length : s[0] === '\n' ? s.index : s.index + 1;
     }
-
-    // Line comment
-    if (c === '/' && c2 === '/') {
-      const start = i;
-      while (i < n && src[i] !== '\n') i++;
-      blankRange(out, start, i, src);
-      continue;
-    }
-
-    // String literals
-    if (c === '"' || (allowSingleQuoteStrings && c === "'") || c === '`') {
-      const quote = c;
-      i++;
-      while (i < n && src[i] !== quote) {
-        if (src[i] === '\\' && i + 1 < n) {
-          i += 2;
-          continue;
-        }
-        // Template literal can span lines; regular strings break on newline (treat as unterminated)
-        if (quote !== '`' && src[i] === '\n') break;
-        i++;
-      }
-      if (i < n && src[i] === quote) i++;
-      continue;
-    }
-
-    i++;
+    token.lastIndex = end;
   }
-
-  return out.join('');
+  return out + src.slice(kept);
 }
 
 // ---------- PHP ----------

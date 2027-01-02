@@ -44,6 +44,22 @@ function dump(cg: CodeGraph): { nodes: string[]; edges: string[] } {
 }
 
 describe('sync re-binding invalidation', () => {
+  it('keeps every edge if it cannot record all references to re-judge', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codegraph-rebind-'));
+    fs.writeFileSync(path.join(dir, 'lib.ts'), 'export function helper(): number { return 1; }\n');
+    for (const f of ['a', 'b', 'c']) fs.writeFileSync(path.join(dir, `${f}.ts`), `export function run_${f}(): void {\n  helper();\n}\n`);
+    const cg = await CodeGraph.init(dir, { index: false });
+    cleanups.push(() => { cg.destroy(); fs.rmSync(dir, { recursive: true, force: true }); });
+    await cg.indexAll({});
+    const before = dump(cg);
+    const q = (cg as unknown as { queries: QueryBuilder }).queries;
+    const record = vi.spyOn(q, 'insertUnresolvedRef');
+    record.mockImplementationOnce(() => undefined).mockImplementationOnce(() => { throw new Error('disk full'); });
+    expect(() => q.rebindNameMatchedEdges(['helper'], [])).toThrow('disk full');
+    record.mockRestore();
+    expect(dump(cg)).toEqual(before);
+  });
+
   it('an unchanged file re-judges its guess when a new candidate appears (oracle)', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codegraph-rebind-'));
     // z_lib.ts defines helper(); caller.ts calls it WITHOUT an import (a

@@ -18,6 +18,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../db/sqlite-adapter';
+import { recordSignals } from '../resolution/file-signals';
 import { execFile, execFileSync } from 'child_process';
 import {
   Language,
@@ -1484,6 +1485,9 @@ function resurrectRefFromDroppedEdge(
   };
 }
 
+/** What the parse worker computed off-thread from the same text. */
+type Precomputed = Pick<Partial<FileRecord>, 'contentHash' | 'signals'>;
+
 /**
  * Extraction orchestrator
  */
@@ -1863,8 +1867,7 @@ export class ExtractionOrchestrator {
               language,
               buffers: result.kernelBuffers,
               file: this.buildFileRecord(
-                filePath, content, language, stats, nodeCount, result.errors,
-                (result as { contentHash?: string }).contentHash
+                filePath, content, language, stats, nodeCount, result.errors, result as Precomputed
               ),
             });
           } else {
@@ -2572,16 +2575,7 @@ export class ExtractionOrchestrator {
       validNodes.length <= STORE_CHUNK &&
       validEdges.length <= STORE_CHUNK &&
       validRefs.length <= STORE_CHUNK;
-    const fileRecord: FileRecord = {
-      path: filePath,
-      contentHash,
-      language,
-      size: stats.size,
-      modifiedAt: stats.mtimeMs,
-      indexedAt: Date.now(),
-      nodeCount: result.nodes.length,
-      errors: result.errors.length > 0 ? result.errors : undefined,
-    };
+    const fileRecord = this.buildFileRecord(filePath, content, language, stats, result.nodes.length, result.errors, { ...result, contentHash });
     const bundle = { nodes: validNodes, edges: validEdges, refs: validRefs, file: fileRecord };
     if (fitsOneChunk && existingFile) {
       let lost: Parameters<ExtractionOrchestrator['reattachCrossFileEdges']>[0] = [];
@@ -2685,18 +2679,18 @@ export class ExtractionOrchestrator {
     stats: FileStats,
     nodeCount: number,
     resultErrors: ExtractionResult['errors'],
-    precomputedHash?: string
+    known: Precomputed = {},
   ): FileRecord {
     return {
       path: filePath,
-      // Prefer the hash the parse worker computed off-thread (same bytes,
-      // same sha256) — hashing every file on the serialized main-thread flush
-      // chain was measurable at mega-repo scale.
-      contentHash: precomputedHash ?? hashContent(content),
+      // Doing either for every file on the serialized main-thread flush chain
+      // was measurable at mega-repo scale.
+      contentHash: known.contentHash ?? hashContent(content),
       language,
       size: stats.size,
       modifiedAt: stats.mtimeMs,
       indexedAt: Date.now(),
+      signals: known.signals ?? recordSignals(filePath, content),
       nodeCount,
       errors: resultErrors.length > 0 ? resultErrors : undefined,
     };
@@ -2714,8 +2708,7 @@ export class ExtractionOrchestrator {
       filePath,
       language,
       this.buildFileRecord(
-        filePath, content, language, stats, result.nodes.length, result.errors,
-        (result as { contentHash?: string }).contentHash
+        filePath, content, language, stats, result.nodes.length, result.errors, result as Precomputed
       )
     );
   }

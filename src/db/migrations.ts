@@ -17,7 +17,7 @@ import { SqliteDatabase } from './sqlite-adapter';
 /**
  * Current schema version
  */
-export const CURRENT_SCHEMA_VERSION = 10;
+export const CURRENT_SCHEMA_VERSION = 11;
 
 /**
  * Migration definition
@@ -192,6 +192,14 @@ const migrations: Migration[] = [
         );
         CREATE INDEX IF NOT EXISTS idx_scip_ext_refs_file ON scip_ext_refs(file_path);
       `);
+    },
+  },
+  {
+    version: 11,
+    description: 'files.signals — what edge synthesis can find in the text of each file, so that a sync need not read them all',
+    up: (db) => {
+      const cols = db.prepare('PRAGMA table_info(files)').all() as Array<{ name: string }>;
+      if (!cols.some((c) => c.name === 'signals')) db.exec('ALTER TABLE files ADD COLUMN signals INTEGER');
     },
   },
 ];

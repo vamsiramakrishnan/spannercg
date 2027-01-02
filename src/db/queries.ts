@@ -13,6 +13,7 @@
  */
 
 import { SqliteDatabase, SqliteStatement } from './sqlite-adapter';
+import { SIGNALS_VERSION, readSignals, recordSignals } from '../resolution/file-signals';
 import {
   Node,
   Edge,
@@ -1321,11 +1322,12 @@ export class QueryBuilder {
    * dynamic-edge synthesizers only scan-and-filter, so they iterate to keep
    * memory O(1) in the node count rather than O(nodes) (#610).
    */
-  *iterateNodesByKind(kind: NodeKind): IterableIterator<Node> {
+  *iterateNodesByKind(kind: NodeKind, files?: string[]): IterableIterator<Node> {
     // Fresh statement per call (not a cached one): an iterator holds an open
     // cursor, so a shared statement would conflict across overlapping scans.
-    const stmt = this.db.prepare('SELECT * FROM nodes WHERE kind = ?');
-    for (const row of stmt.iterate(kind)) {
+    const stmt = this.db.prepare(!files ? 'SELECT * FROM nodes WHERE kind = ?'
+      : 'SELECT * FROM nodes WHERE +kind = ? AND file_path IN (SELECT value FROM json_each(?)) ORDER BY rowid');
+    for (const row of files ? files.length ? stmt.iterate(kind, JSON.stringify(files)) : [] : stmt.iterate(kind)) {
       yield rowToNode(row as NodeRow);
     }
   }
@@ -2280,8 +2282,8 @@ export class QueryBuilder {
   upsertFile(file: FileRecord): void {
     if (!this.stmts.upsertFile) {
       this.stmts.upsertFile = this.db.prepare(`
-        INSERT INTO files (path, content_hash, language, size, modified_at, indexed_at, node_count, errors)
-        VALUES (@path, @contentHash, @language, @size, @modifiedAt, @indexedAt, @nodeCount, @errors)
+        INSERT INTO files (path, content_hash, language, size, modified_at, indexed_at, node_count, errors, signals)
+        VALUES (@path, @contentHash, @language, @size, @modifiedAt, @indexedAt, @nodeCount, @errors, @signals)
         ON CONFLICT(path) DO UPDATE SET
           content_hash = @contentHash,
           language = @language,
@@ -2289,7 +2291,8 @@ export class QueryBuilder {
           modified_at = @modifiedAt,
           indexed_at = @indexedAt,
           node_count = @nodeCount,
-          errors = @errors
+          errors = @errors,
+          signals = @signals
       `);
     }
 
@@ -2302,7 +2305,39 @@ export class QueryBuilder {
       indexedAt: file.indexedAt,
       nodeCount: file.nodeCount,
       errors: file.errors ? JSON.stringify(file.errors) : null,
+      signals: file.signals ?? null,
     });
+  }
+
+  /**
+   * The files, in path order, with one of the given signal bits. An index that
+   * an older version made, or that came from Spanner, learns them here.
+   */
+  getFilesWithSignal(signal: number, read: (file: string) => string | null): string[] {
+    const rows = this.db.prepare(`SELECT path, signals FROM files
+      WHERE signals & ? OR signals IS NULL OR signals >> 32 IS NOT ? ORDER BY +path`)
+      .all(signal, SIGNALS_VERSION) as { path: string; signals: number | null }[];
+    const learned: [number, string][] = [];
+    const found = rows.filter(row => {
+      let bits = readSignals(row.signals);
+      if (bits === undefined) {
+        const content = read(row.path);
+        if (content === null) return false;
+        const record = recordSignals(row.path, content);
+        learned.push([record, row.path]);
+        bits = readSignals(record)!;
+      }
+      return (bits & signal) !== 0;
+    });
+    if (learned.length) {
+      try {
+        this.db.transaction(() => {
+          const set = this.db.prepare('UPDATE files SET signals = ? WHERE path = ?');
+          for (const row of learned) set.run(...row);
+        })();
+      } catch { /* A read-only connection finds the same files, and does not record them. */ }
+    }
+    return found.map(row => row.path);
   }
 
   /**
@@ -3009,8 +3044,7 @@ export class QueryBuilder {
    * needs them as an explicit dirty set, since their file fingerprints are
    * unchanged and the remote comparison would otherwise skip them.
    */
-  rebindNameMatchedEdges(names: string[], excludeFiles: string[],
-    indexed = process.env.SPANNERCG_INCREMENTAL_RESOLUTION === '1'): {
+  rebindNameMatchedEdges(names: string[], excludeFiles: string[]): {
     rebound: number;
     dirtyFiles: string[];
     /** Exact identities of the deleted stale edges — the stateless writer
@@ -3026,7 +3060,7 @@ export class QueryBuilder {
     // Build once on the first real population change. SQLite maintains this
     // local reverse lookup with edge writes, including cascades and rollback.
     const ref = "CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.refName') END";
-    if (indexed) this.db.exec(`CREATE INDEX IF NOT EXISTS idx_edges_ref_name
+    this.db.exec(`CREATE INDEX IF NOT EXISTS idx_edges_ref_name
       ON edges(${ref}) WHERE metadata IS NOT NULL AND kind NOT IN ('contains', 'exports')`);
     const rows = this.db.prepare(`
       SELECT e.source, e.target, e.kind, e.metadata, e.line, e.col,
@@ -3035,44 +3069,47 @@ export class QueryBuilder {
       WHERE e.metadata IS NOT NULL
         AND (e.provenance IS NULL OR e.provenance NOT IN ('scip'))
         AND e.kind NOT IN ('contains', 'exports')
-        ${indexed ? `AND (${ref}) IN (SELECT value FROM json_each(?))` : ''}
+        AND (${ref}) IN (SELECT value FROM json_each(?))
       ORDER BY e.source, e.target, e.kind
-    `).all(...(indexed ? [JSON.stringify(names)] : [])) as Array<Record<string, unknown>>;
+    `).all(JSON.stringify(names)) as Array<Record<string, unknown>>;
     let rebound = 0;
     const dirty = new Set<string>();
     const deleted: Array<{ source: string; target: string; kind: string; line: number | null; col: number | null; sourceFile: string }> = [];
-    for (const r of rows) {
-      let meta: { refName?: string; refKind?: string; resolvedBy?: string; synthesizedBy?: string };
-      try { meta = JSON.parse(r.metadata as string); } catch { continue; }
-      if (!meta.refName || meta.synthesizedBy) continue;      // bridges re-synthesize separately
-      // `imports` edges rebind too (junit5 oracle finding): most are
-      // path-resolved and re-resolve to the same winner (idempotent), but the
-      // import resolver's NAME-fallback flavor can pick a different winner
-      // once a changed file provides a better candidate — indistinguishable
-      // from metadata, so re-judge both and let idempotence sort it out.
-      if (!nameSet.has(meta.refName)) continue;
-      if (exclude.has(r.source_file as string)) continue;     // changed files re-resolve anyway
-      this.deleteEdgeByIdentity(
-        r.source as string, r.target as string, r.kind as EdgeKind,
-        (r.line as number | null) ?? undefined, (r.col as number | null) ?? undefined
-      );
-      this.insertUnresolvedRef({
-        fromNodeId: r.source as string,
-        referenceName: meta.refName,
-        referenceKind: (meta.refKind ?? r.kind) as never,
-        line: (r.line as number | null) ?? 0,
-        column: (r.col as number | null) ?? 0,
-        filePath: r.source_file as string,
-        language: r.source_language as never,
-      } as never);
-      rebound++;
-      dirty.add(r.source_file as string);
-      deleted.push({
-        source: r.source as string, target: r.target as string, kind: r.kind as string,
-        line: (r.line as number | null) ?? null, col: (r.col as number | null) ?? null,
-        sourceFile: r.source_file as string,
-      });
-    }
+    // Together, or an interruption would lose the edges that were already deleted.
+    this.db.transaction(() => {
+      for (const r of rows) {
+        let meta: { refName?: string; refKind?: string; resolvedBy?: string; synthesizedBy?: string };
+        try { meta = JSON.parse(r.metadata as string); } catch { continue; }
+        if (!meta.refName || meta.synthesizedBy) continue;      // bridges re-synthesize separately
+        // `imports` edges rebind too (junit5 oracle finding): most are
+        // path-resolved and re-resolve to the same winner (idempotent), but the
+        // import resolver's NAME-fallback flavor can pick a different winner
+        // once a changed file provides a better candidate — indistinguishable
+        // from metadata, so re-judge both and let idempotence sort it out.
+        if (!nameSet.has(meta.refName)) continue;
+        if (exclude.has(r.source_file as string)) continue;     // changed files re-resolve anyway
+        this.deleteEdgeByIdentity(
+          r.source as string, r.target as string, r.kind as EdgeKind,
+          (r.line as number | null) ?? undefined, (r.col as number | null) ?? undefined
+        );
+        this.insertUnresolvedRef({
+          fromNodeId: r.source as string,
+          referenceName: meta.refName,
+          referenceKind: (meta.refKind ?? r.kind) as never,
+          line: (r.line as number | null) ?? 0,
+          column: (r.col as number | null) ?? 0,
+          filePath: r.source_file as string,
+          language: r.source_language as never,
+        } as never);
+        rebound++;
+        dirty.add(r.source_file as string);
+        deleted.push({
+          source: r.source as string, target: r.target as string, kind: r.kind as string,
+          line: (r.line as number | null) ?? null, col: (r.col as number | null) ?? null,
+          sourceFile: r.source_file as string,
+        });
+      }
+    })();
     return { rebound, dirtyFiles: [...dirty].sort(), deleted };
   }
 

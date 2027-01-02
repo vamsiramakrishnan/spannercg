@@ -130,6 +130,7 @@ describe('GitObjects', () => {
       git('worktree', 'add', '-q', '-b', 'other', tree, commits[1]!); agrees(tree); agrees(root);
       git('checkout', '-q', '--detach', commits[0]!); agrees(root);
       expect(GitObjects.head(join(root, 'nowhere'))).toBeUndefined();
+      process.env.GIT_EDITOR = 'true'; expect(GitObjects.head(root)).toBe(commits[0]); delete process.env.GIT_EDITOR;
       process.env.GIT_DIR = join(root, '.git');
       expect(GitObjects.head(root)).toBeUndefined();
     } finally {

@@ -23,6 +23,7 @@ try {
 
 import { parentPort } from 'worker_threads';
 import { createHash } from 'crypto';
+import { recordSignals } from '../resolution/file-signals';
 import { extractFromSource } from './tree-sitter';
 import { detectLanguage, loadGrammarsForLanguages, resetParser } from './grammars';
 import { tryKernelExtractRaw } from './kernel';
@@ -131,7 +132,10 @@ parentPort!.on('message', async (msg: { type: string; id?: number; filePath?: st
 
       // Hash off-thread: same bytes → same sha256 the main thread would have
       // computed; frees the serialized flush chain from per-file hashing.
-      (result as { contentHash?: string }).contentHash = createHash('sha256').update(content!).digest('hex');
+      Object.assign(result, {
+        contentHash: createHash('sha256').update(content!).digest('hex'),
+        signals: recordSignals(filePath!, content!),
+      });
       parentPort!.postMessage({ type: 'parse-result', id, result, parseMs: performance.now() - t0 });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
