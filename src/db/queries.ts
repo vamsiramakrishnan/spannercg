@@ -2428,6 +2428,16 @@ export class QueryBuilder {
     return rows.map(rowToFileRecord);
   }
 
+  touchFile(path: string, modifiedAt: number): void {
+    this.db.prepare('UPDATE files SET modified_at = ? WHERE path = ?').run(modifiedAt, path);
+  }
+
+  /** What a scan compares with the disk, for every tracked file in path order. */
+  getFileStamps(): { path: string; size: number; modifiedAt: number; contentHash: string }[] {
+    return this.db.prepare('SELECT path, size, modified_at AS modifiedAt, content_hash AS contentHash FROM files ORDER BY path')
+      .all() as ReturnType<QueryBuilder['getFileStamps']>;
+  }
+
   /**
    * Most recent index timestamp (ms since epoch) across all tracked files, or
    * null when nothing is indexed yet. One indexed aggregate, no per-row scan. (#329)

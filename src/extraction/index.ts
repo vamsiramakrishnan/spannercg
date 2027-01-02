@@ -18,7 +18,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as crypto from 'crypto';
 import type { SqliteDatabase } from '../db/sqlite-adapter';
-import { execFileSync } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import {
   Language,
   FileRecord,
@@ -36,10 +36,11 @@ import { StoreWriter, StoreBundle, finalizeStoreBundle } from './store-writer';
 import { materializeKernelResult } from './kernel';
 import { detectLanguage, isSourceFile, isLanguageSupported, isFileLevelOnlyLanguage, initGrammars, loadGrammarsForLanguages, readGrammarWasmBytes } from './grammars';
 import { loadExtensionOverrides, loadIncludeIgnoredPatterns, loadExcludePatterns, loadIncludePatterns } from '../project-config';
-import { isCodeGraphDataDir } from '../directory';
+import { codeGraphDirName, isCodeGraphDataDir } from '../directory';
+import { PathRules } from './path-rules';
 import { logDebug, logWarn } from '../errors';
 import { validatePathWithinRoot, normalizePath } from '../utils';
-import ignore, { Ignore } from 'ignore';
+import ignore from 'ignore';
 import { detectFrameworks } from '../resolution/frameworks';
 import type { ResolutionContext } from '../resolution/types';
 import { createYielder, type MaybeYield } from '../resolution/cooperative-yield';
@@ -332,8 +333,8 @@ function readGitignorePatterns(giPath: string): string {
  * the defaults apply to tracked files too (committing a dependency dir doesn't make
  * it project code; the explicit `.gitignore` negation is the only opt-in).
  */
-export function buildDefaultIgnore(rootDir: string): Ignore {
-  const ig = ignore().add(DEFAULT_IGNORE_PATTERNS);
+export function buildDefaultIgnore(rootDir: string): PathRules {
+  const ig = new PathRules().add(DEFAULT_IGNORE_PATTERNS);
   const rootGitignore = path.join(rootDir, '.gitignore');
   if (fs.existsSync(rootGitignore)) ig.add(readGitignorePatterns(rootGitignore));
   return ig;
@@ -344,8 +345,8 @@ export function buildDefaultIgnore(rootDir: string): Ignore {
  * parent repo's own ignore rules must NOT apply — inside embedded child repos,
  * whose gitignore semantics their own `git ls-files` already enforced (#514).
  */
-function defaultsOnlyIgnore(): Ignore {
-  return ignore().add(DEFAULT_IGNORE_PATTERNS);
+function defaultsOnlyIgnore(): PathRules {
+  return new PathRules().add(DEFAULT_IGNORE_PATTERNS);
 }
 
 /**
@@ -357,9 +358,9 @@ function defaultsOnlyIgnore(): Ignore {
  * indexed (#970, #976). Built once per scan/sync/scope operation from the scan
  * root and threaded down — never global, so multi-project daemons stay isolated.
  */
-function loadIncludeIgnoredMatcher(rootDir: string): Ignore | null {
+function loadIncludeIgnoredMatcher(rootDir: string): PathRules | null {
   const patterns = loadIncludeIgnoredPatterns(rootDir);
-  return patterns.length > 0 ? ignore().add(patterns) : null;
+  return patterns.length > 0 ? new PathRules().add(patterns) : null;
 }
 
 /**
@@ -371,9 +372,9 @@ function loadIncludeIgnoredMatcher(rootDir: string): Ignore | null {
  * workspace, including inside embedded repos (excluding `static/` means gone
  * everywhere). Built once per scan/sync/scope operation from the scan root.
  */
-function loadExcludeMatcher(rootDir: string): Ignore | null {
+function loadExcludeMatcher(rootDir: string): PathRules | null {
   const patterns = loadExcludePatterns(rootDir);
-  return patterns.length > 0 ? ignore().add(patterns) : null;
+  return patterns.length > 0 ? new PathRules().add(patterns) : null;
 }
 
 /**
@@ -386,9 +387,9 @@ function loadExcludeMatcher(rootDir: string): Ignore | null {
  * default → no overhead, no extra walk). Built once per scan/sync/scope
  * operation from the scan root.
  */
-function loadIncludeMatcher(rootDir: string): Ignore | null {
+function loadIncludeMatcher(rootDir: string): PathRules | null {
   const patterns = loadIncludePatterns(rootDir);
-  return patterns.length > 0 ? ignore().add(patterns) : null;
+  return patterns.length > 0 ? new PathRules().add(patterns) : null;
 }
 
 /** Glob metacharacters that end the static (literal) prefix of an `include` pattern. */
@@ -448,8 +449,8 @@ function includeStaticRoots(patterns: string[]): string[] {
  */
 function collectIncludedFiles(
   rootDir: string,
-  include: Ignore,
-  exclude: Ignore | null,
+  include: PathRules,
+  exclude: PathRules | null,
   roots: string[],
   overrides: Record<string, Language>,
 ): Set<string> {
@@ -664,17 +665,17 @@ function findNestedGitRepos(absDir: string, relPrefix: string): string[] {
  * Single source of truth for indexer and watcher scope — they must not diverge.
  */
 export class ScopeIgnore {
-  private embedded: Array<{ root: string; matcher: Ignore }>;
-  private defaults: Ignore = defaultsOnlyIgnore();
+  private embedded: Array<{ root: string; matcher: PathRules }>;
+  private defaults: PathRules = defaultsOnlyIgnore();
   constructor(
-    private rootMatcher: Ignore,
-    embedded: Array<{ root: string; matcher: Ignore }>,
+    private rootMatcher: PathRules,
+    embedded: Array<{ root: string; matcher: PathRules }>,
     /**
      * Project `spannercg.json` `exclude` patterns (#999), matched against the
      * full root-relative path. Wins over everything else — an explicit user
      * exclude applies even to tracked files and even inside embedded repos.
      */
-    private exclude: Ignore | null = null,
+    private exclude: PathRules | null = null,
     /**
      * Project `spannercg.json` `include` patterns — first-party source forced
      * INTO the index despite `.gitignore`. When a path matches, it is NOT
@@ -684,7 +685,7 @@ export class ScopeIgnore {
      * directory of an included subtree still isn't pruned by the directory
      * walker/watcher.
      */
-    private include: Ignore | null = null,
+    private include: PathRules | null = null,
     private includeRoots: string[] = [],
   ) {
     // Longest root first so paths in nested embedded repos hit the innermost matcher.
@@ -767,9 +768,9 @@ export function buildScopeIgnore(rootDir: string, embeddedRoots?: Iterable<strin
 function gitlinkEmbeddedRepoSkipped(
   relDir: string,
   prefix: string,
-  defaults: Ignore,
-  repoIgnore: Ignore,
-  includeIgnored: Ignore | null,
+  defaults: PathRules,
+  repoIgnore: PathRules,
+  includeIgnored: PathRules | null,
 ): boolean {
   if (defaults.ignores(relDir)) return true;        // default-ignored — never index, opt-in can't revive
   if (!repoIgnore.ignores(relDir)) return false;    // not ignored at all — index as before (#1031/#1033)
@@ -905,7 +906,7 @@ export function findUnindexedIgnoredRepos(rootDir: string): string[] {
  * `services/` opts that whole subtree in at any recursion depth. Built-in
  * default excludes (`node_modules`, …) are always skipped.
  */
-function findIgnoredEmbeddedRepos(repoDir: string, includeIgnored: Ignore | null, prefix: string): string[] {
+function findIgnoredEmbeddedRepos(repoDir: string, includeIgnored: PathRules | null, prefix: string): string[] {
   if (!includeIgnored) return [];
   const defaults = defaultsOnlyIgnore();
   const repos: string[] = [];
@@ -949,7 +950,7 @@ function findIgnoredEmbeddedRepos(repoDir: string, includeIgnored: Ignore | null
  * found) is recorded in `embeddedRoots` so callers can exempt its files from the
  * parent's own gitignore rules.
  */
-function collectGitFiles(repoDir: string, prefix: string, files: Set<string>, embeddedRoots?: Set<string>, includeIgnored: Ignore | null = null): void {
+function collectGitFiles(repoDir: string, prefix: string, files: Set<string>, embeddedRoots?: Set<string>, includeIgnored: PathRules | null = null, listing?: GitListing): void {
   const gitOpts = { cwd: repoDir, encoding: 'utf-8' as const, timeout: 30000, maxBuffer: 50 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] as ['pipe', 'pipe', 'pipe'], windowsHide: true };
 
   // Tracked files. --recurse-submodules pulls in files from active submodules,
@@ -975,8 +976,8 @@ function collectGitFiles(repoDir: string, prefix: string, files: Set<string>, em
   // on disk → those files are silently dropped from the index. (#541) With -s the
   // path follows a TAB after the `<mode> <object> <stage>` prefix.
   const gitlinkRels: string[] = [];
-  const tracked = execFileSync('git', ['ls-files', '-z', '-s', '--recurse-submodules'], gitOpts);
-  for (const entry of tracked.split('\0')) {
+  const tracked = listing?.tracked ?? execFileSync('git', LIST_TRACKED, gitOpts).split('\0');
+  for (const entry of tracked) {
     if (!entry) continue;
     const tab = entry.indexOf('\t');
     if (tab === -1) continue; // --stage always emits "<mode> <object> <stage>\t<path>"
@@ -991,8 +992,8 @@ function collectGitFiles(repoDir: string, prefix: string, files: Set<string>, em
   // Untracked files (submodules manage their own untracked state). Embedded git
   // repos surface here as a single "subdir/" entry that git refuses to descend
   // into — recurse into those as their own repos so their source gets indexed.
-  const untracked = execFileSync('git', ['ls-files', '-z', '-o', '--exclude-standard'], gitOpts);
-  for (const rel of untracked.split('\0')) {
+  const untracked = listing?.untracked ?? execFileSync('git', LIST_UNTRACKED, gitOpts).split('\0');
+  for (const rel of untracked) {
     if (!rel) continue;
     if (rel.endsWith('/')) {
       // git only emits a trailing-slash directory entry for an embedded repo.
@@ -1048,22 +1049,75 @@ function collectGitFiles(repoDir: string, prefix: string, files: Set<string>, em
   }
 }
 
+const SHOW_TOP = ['rev-parse', '--show-toplevel'];
+const LIST_TRACKED = ['ls-files', '-z', '-s', '--recurse-submodules'];
+const LIST_UNTRACKED = ['ls-files', '-z', '-o', '--exclude-standard'];
+/** Both lists in one process. Tags tell them apart. It can't expand submodules. */
+const LIST_BOTH = ['ls-files', '-z', '-s', '-o', '-t', '--exclude-standard'];
+
+interface GitListing { top: string; tracked: string[]; untracked: string[] }
+
+/** The work tree that `dir` is the root of, if that needs no Git process to know. */
+function plainGitRoot(dir: string): string | undefined {
+  if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return;
+  try {
+    // A repository can name another work tree.
+    return /worktree/i.test(fs.readFileSync(path.join(dir, '.git', 'config'), 'utf8')) ? undefined : dir;
+  } catch { return; }
+}
+
+function outsideGit(dir: string): boolean {
+  if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return false;
+  for (let at = path.resolve(dir), up; ; at = up) {
+    if (fs.existsSync(path.join(at, '.git'))) return false;
+    if ((up = path.dirname(at)) === at) return true;
+  }
+}
+
+/** What a scan asks Git about the root. Null without Git. */
+async function listGit(cwd: string): Promise<GitListing | null> {
+  let real = cwd;
+  try { real = fs.realpathSync(cwd); } catch { /* git decides */ }
+  // Git looks above the real directory.
+  if (outsideGit(real)) return null;
+  const git = (args: string[], timeout: number) => new Promise<string>((resolve, reject) => {
+    execFile('git', args, { cwd, encoding: 'utf-8', timeout, maxBuffer: 50 * 1024 * 1024, windowsHide: true },
+      (err, stdout) => err ? reject(err) : resolve(stdout)).stdin?.end();
+  });
+  try {
+    const [top, both] = await Promise.all([plainGitRoot(cwd) ?? git(SHOW_TOP, 5_000), git(LIST_BOTH, 30_000)]);
+    const untracked: string[] = [];
+    let tracked: string[] = [], links = false;
+    for (const entry of both.split('\0')) {
+      if (entry.startsWith('? ')) untracked.push(entry.slice(2));
+      else if (entry) {
+        tracked.push(entry.slice(2));
+        links ||= entry.startsWith('160000', 2);
+      }
+    }
+    if (links) tracked = (await git(LIST_TRACKED, 30_000)).split('\0');
+    return { top, tracked, untracked };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Get all files visible to git (tracked + untracked but not ignored).
  * Respects .gitignore at all levels (root, subdirectories) and descends into
  * embedded (nested, non-submodule) git repos. Returns null on failure
  * (non-git project) so callers can fall back to a filesystem walk.
  */
-function getGitVisibleFiles(rootDir: string): Set<string> | null {
+function getGitVisibleFiles(rootDir: string, listing?: GitListing): Set<string> | null {
   try {
     // Check if the project directory is gitignored by a parent repo.
     // When rootDir lives inside a parent git repo that ignores it,
     // `git ls-files` returns nothing — fall back to filesystem walk.
-    const gitRoot = execFileSync(
+    const gitRoot = (listing?.top ?? execFileSync(
       'git',
-      ['rev-parse', '--show-toplevel'],
+      SHOW_TOP,
       { cwd: rootDir, encoding: 'utf-8', timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }
-    ).trim();
+    )).trim();
 
     if (path.resolve(gitRoot) !== path.resolve(rootDir)) {
       try {
@@ -1082,7 +1136,7 @@ function getGitVisibleFiles(rootDir: string): Set<string> | null {
 
     const files = new Set<string>();
     const embeddedRoots = new Set<string>();
-    collectGitFiles(rootDir, '', files, embeddedRoots, loadIncludeIgnoredMatcher(rootDir));
+    collectGitFiles(rootDir, '', files, embeddedRoots, loadIncludeIgnoredMatcher(rootDir), listing);
     // Apply built-in default ignores uniformly — to tracked files too, since
     // committing a dependency/build dir doesn't make it project code. A
     // `.gitignore` negation (e.g. `!vendor/`) is the explicit opt-in. (issue #407)
@@ -1141,7 +1195,7 @@ function getGitChangedFiles(rootDir: string): GitChanges | null {
   }
 }
 
-function collectGitStatus(repoDir: string, prefix: string, out: GitChanges, overrides?: Record<string, Language>, includeIgnored: Ignore | null = null, exclude: Ignore | null = null): void {
+function collectGitStatus(repoDir: string, prefix: string, out: GitChanges, overrides?: Record<string, Language>, includeIgnored: PathRules | null = null, exclude: PathRules | null = null): void {
   const output = execFileSync(
     'git',
     ['status', '--porcelain', '--no-renames'],
@@ -1260,7 +1314,8 @@ export async function scanDirectoryAsync(
   // Custom extension → language overrides from the project's spannercg.json.
   const overrides = loadExtensionOverrides(rootDir);
 
-  const gitFiles = getGitVisibleFiles(rootDir);
+  const listing = await listGit(rootDir);
+  const gitFiles = listing && getGitVisibleFiles(rootDir, listing);
   if (gitFiles) {
     const files: string[] = [];
     let count = 0;
@@ -1290,59 +1345,37 @@ function scanDirectoryWalk(
 ): string[] {
   const files: string[] = [];
   let count = 0;
-  const visitedDirs = new Set<string>();
+  const visitedDirs = new Set<string>(), dataDir = codeGraphDirName();
   // Custom extension → language overrides from the project's spannercg.json.
   const overrides = loadExtensionOverrides(rootDir);
 
   // A .gitignore matcher scoped to the directory that declared it. Patterns in
-  // a nested .gitignore are relative to that directory, so we keep the dir
-  // alongside the matcher and test paths relative to it — mirroring how git
-  // applies .gitignore files at every level.
+  // a nested .gitignore are relative to that directory, so test paths without
+  // its prefix, mirroring how git applies .gitignore files at every level.
   interface ScopedIgnore {
-    dir: string;
-    ig: Ignore;
+    prefix: string;
+    rules: PathRules;
   }
 
-  const loadIgnore = (dir: string): ScopedIgnore | null => {
-    const giPath = path.join(dir, '.gitignore');
-    if (!fs.existsSync(giPath)) return null;
-    // readGitignorePatterns is defensive: a non-UTF-8 (DLP-encrypted) or
-    // uncompilable .gitignore is skipped/filtered with a warning, never thrown
-    // (issue #682) — so the per-file `.ignores()` calls below can't crash.
-    const patterns = readGitignorePatterns(giPath);
-    return patterns ? { dir, ig: ignore().add(patterns) } : null;
-  };
-
-  const isIgnored = (fullPath: string, isDir: boolean, matchers: ScopedIgnore[]): boolean => {
-    for (const { dir, ig } of matchers) {
-      let rel = normalizePath(path.relative(dir, fullPath));
-      if (!rel || rel.startsWith('..')) continue; // not under this matcher's dir
-      if (isDir) rel += '/'; // dir-only rules (e.g. `build/`) only match with the slash
-      if (ig.ignores(rel)) return true;
-    }
+  const isIgnored = (rel: string, matchers: ScopedIgnore[]): boolean => {
+    for (const { prefix, rules } of matchers) if (rules.ignores(prefix ? rel.slice(prefix.length) : rel)) return true;
     return false;
   };
 
-  function walk(dir: string, matchers: ScopedIgnore[]): void {
-    let realDir: string;
-    try {
-      realDir = fs.realpathSync(dir);
-    } catch {
-      logDebug('Skipping unresolvable directory', { dir });
+  const add = (rel: string, matchers: ScopedIgnore[]): void => {
+    const file = normalizePath(rel);
+    if (!isSourceFile(file, overrides) || isIgnored(file, matchers)) return;
+    files.push(file);
+    onProgress?.(++count, file);
+  };
+
+  /** `prefix` is the path below the root with a trailing slash. Only a link makes `real` differ from `dir`. */
+  function walk(dir: string, prefix: string, real: string, matchers: ScopedIgnore[]): void {
+    if (visitedDirs.has(real)) {
+      logDebug('Skipping already-visited directory (symlink cycle)', { dir, realDir: real });
       return;
     }
-
-    if (visitedDirs.has(realDir)) {
-      logDebug('Skipping already-visited directory (symlink cycle)', { dir, realDir });
-      return;
-    }
-    visitedDirs.add(realDir);
-
-    // This directory's own .gitignore (if present) applies to everything below it.
-    // The root's .gitignore is already merged into the seeded base matcher (so a
-    // negation there can override a built-in default), so skip it here.
-    const own = dir === rootDir ? null : loadIgnore(dir);
-    const active = own ? [...matchers, own] : matchers;
+    visitedDirs.add(real);
 
     let entries: fs.Dirent[];
     try {
@@ -1352,58 +1385,56 @@ function scanDirectoryWalk(
       return;
     }
 
+    // This directory's own .gitignore (if present) applies to everything below it.
+    // The root's .gitignore is already merged into the seeded base matcher (so a
+    // negation there can override a built-in default), so skip it here.
+    // readGitignorePatterns is defensive: a non-UTF-8 (DLP-encrypted) or
+    // uncompilable .gitignore is skipped/filtered with a warning, never thrown
+    // (issue #682), so no later test can crash.
+    let active = matchers;
+    if (prefix && entries.some(e => e.name === '.gitignore')) {
+      const patterns = readGitignorePatterns(path.join(dir, '.gitignore'));
+      if (patterns) active = [...matchers, { prefix: normalizePath(prefix), rules: new PathRules().add(patterns) }];
+    }
+
     for (const entry of entries) {
+      const { name } = entry;
       // Never descend into git internals or any SpannerCG data directory
       // (the active one or a sibling another environment created — #636).
-      if (entry.name === '.git' || isCodeGraphDataDir(entry.name)) continue;
-
-      const fullPath = path.join(dir, entry.name);
-      const relativePath = normalizePath(path.relative(rootDir, fullPath));
+      if (name === '.git' || name === dataDir || name.startsWith('.spannercg') && isCodeGraphDataDir(name)) continue;
+      const rel = prefix + name;
 
       if (entry.isSymbolicLink()) {
         try {
-          const realTarget = fs.realpathSync(fullPath);
+          const realTarget = fs.realpathSync(path.join(dir, name));
           const stat = fs.statSync(realTarget);
           if (stat.isDirectory()) {
-            if (!isIgnored(fullPath, true, active)) {
-              walk(fullPath, active);
-            }
-          } else if (stat.isFile()) {
-            if (!isIgnored(fullPath, false, active) && isSourceFile(relativePath, overrides)) {
-              files.push(relativePath);
-              count++;
-              onProgress?.(count, relativePath);
-            }
-          }
+            if (!isIgnored(normalizePath(rel) + '/', active)) walk(path.join(dir, name), rel + '/', realTarget, active);
+          } else if (stat.isFile()) add(rel, active);
         } catch {
-          logDebug('Skipping broken symlink', { path: fullPath });
+          logDebug('Skipping broken symlink', { path: path.join(dir, name) });
         }
-        continue;
-      }
-
-      if (entry.isDirectory()) {
-        if (!isIgnored(fullPath, true, active)) {
-          walk(fullPath, active);
-        }
-      } else if (entry.isFile()) {
-        if (!isIgnored(fullPath, false, active) && isSourceFile(relativePath, overrides)) {
-          files.push(relativePath);
-          count++;
-          onProgress?.(count, relativePath);
-        }
-      }
+      } else if (entry.isDirectory()) {
+        if (!isIgnored(normalizePath(rel) + '/', active)) walk(dir + path.sep + name, rel + '/', real + path.sep + name, active);
+      } else if (entry.isFile()) add(rel, active);
     }
   }
 
   // Seed a base matcher with the built-in default ignores (merged with the root
   // .gitignore so a negation can override). Nested .gitignores still layer per-dir.
-  const baseMatchers: ScopedIgnore[] = [{ dir: rootDir, ig: buildDefaultIgnore(rootDir) }];
+  const baseMatchers: ScopedIgnore[] = [{ prefix: '', rules: buildDefaultIgnore(rootDir) }];
   // Project `spannercg.json` `exclude` patterns (#999), rooted at the project so
   // `isIgnored` matches them against root-relative paths — same coverage the
   // git path gets via ScopeIgnore, for non-git projects.
   const exclude = loadExcludeMatcher(rootDir);
-  if (exclude) baseMatchers.push({ dir: rootDir, ig: exclude });
-  walk(rootDir, baseMatchers);
+  if (exclude) baseMatchers.push({ prefix: '', rules: exclude });
+  let realRoot: string | undefined;
+  try {
+    realRoot = fs.realpathSync(rootDir);
+  } catch {
+    logDebug('Skipping unresolvable directory', { dir: rootDir });
+  }
+  if (realRoot) walk(rootDir, '', realRoot.replace(/[\\/]$/, ''), baseMatchers);
 
   // Force-include first-party source allowlisted in `spannercg.json` `include`
   // — the walk above honours `.gitignore`, so anything gitignored was dropped;
@@ -1464,7 +1495,7 @@ export class ExtractionOrchestrator {
     const source = this.git!;
     const {extensions, include, exclude} = source.config;
     const scope = new ScopeIgnore(defaultsOnlyIgnore().add(source.readFile('.gitignore') ?? ''),
-      [], ignore().add(exclude), ignore().add(include));
+      [], new PathRules().add(exclude), new PathRules().add(include));
     return (paths ?? source.paths()).filter(p => source.fileExists(p) &&
       isSourceFile(p, extensions) && !scope.ignores(p));
   }
@@ -2763,6 +2794,16 @@ export class ExtractionOrchestrator {
     }
   }
 
+  /** Undefined if the file is not there or can't be looked at. */
+  private statFile(filePath: string): fs.Stats | undefined {
+    try {
+      return fs.statSync(this.rootDir + path.sep + filePath, { throwIfNoEntry: false });
+    } catch (error) {
+      logDebug('Skipping unstattable file during sync', { filePath, error: String(error) });
+      return undefined;
+    }
+  }
+
   private async syncInner(
     onProgress?: (progress: IndexProgress) => void,
     scopedPaths?: string[]
@@ -2794,9 +2835,15 @@ export class ExtractionOrchestrator {
     // whether or not the project uses git, and crucially also catches committed
     // changes from `git pull`/`checkout`/`merge`/`rebase` — which `git status`
     // cannot see, because the working tree is clean afterward.
+    // These loops are O(files) and synchronous. Yield, or they wedge the main
+    // thread on a large repo (see SYNC_RECONCILE_YIELD_INTERVAL / issue #905).
+    let reconcileChecks = 0;
+    const breathe = () => ++reconcileChecks % SYNC_RECONCILE_YIELD_INTERVAL === 0
+      ? new Promise<void>((resolve) => setImmediate(resolve)) : undefined;
+    const stats = new Map<string, fs.Stats | undefined>();
     const tSyncScan = Date.now();
     let currentFiles: string[];
-    let trackedFiles: FileRecord[];
+    let trackedFiles: Pick<FileRecord, 'path' | 'contentHash' | 'size' | 'modifiedAt'>[];
     if (scopedPaths && (this.git || scopedPaths.length > 0)) {
       // Scoped reconcile: stat only the reported paths. filesChecked counts
       // the PATHS examined (not the files found) — it must stay non-zero even
@@ -2814,31 +2861,54 @@ export class ExtractionOrchestrator {
       filesChecked = unique.length;
       if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-scoped: ${Date.now() - tSyncScan}ms (${unique.length} paths, ${trackedFiles.length} tracked)`);
     } else {
-      currentFiles = await scanDirectoryAsync(this.rootDir);
-      if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-scan: ${Date.now() - tSyncScan}ms (${currentFiles.length} files)`);
+      // Git lists the files while we look at those we know.
+      const scan = scanDirectoryAsync(this.rootDir);
+      scan.catch(() => undefined); // awaited below
+      trackedFiles = this.queries.getFileStamps();
+      for (const f of trackedFiles) {
+        const pause = breathe();
+        if (pause) await pause;
+        stats.set(f.path, this.statFile(f.path));
+      }
+      currentFiles = await scan;
       filesChecked = currentFiles.length;
-
-      const tTracked = Date.now();
-      trackedFiles = this.queries.getAllFiles();
-      if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-tracked-load: ${Date.now() - tTracked}ms (${trackedFiles.length} tracked)`);
+      if (process.env.SPANNERCG_SYNTH_TIMINGS) console.error(`[phase-timing] sync-scan: ${Date.now() - tSyncScan}ms (${currentFiles.length} files, ${trackedFiles.length} tracked)`);
     }
     this.knownFiles = scopedPaths?.length
       ? () => [...new Set([...this.queries.getAllFilePaths(), ...currentFiles])]
       : () => currentFiles;
-    const currentSet = new Set(currentFiles);
-    const trackedMap = new Map<string, FileRecord>();
+    const trackedMap = new Map<string, Pick<FileRecord, 'path' | 'contentHash' | 'size' | 'modifiedAt'>>();
     for (const f of trackedFiles) {
       trackedMap.set(f.path, f);
     }
+    // Cheap pre-filter: an already-indexed file whose size AND mtime both match
+    // the DB is unchanged — skip it without reading or hashing. (A content
+    // change that preserves both exactly is the blind spot every mtime-based
+    // incremental tool accepts; `index --force` is the escape hatch. Git bumps
+    // mtime on every file it writes during checkout/merge, so pulls are caught.)
+    const present = new Set<string>(), suspects: { filePath: string; stat?: fs.Stats }[] = [];
+    for (const filePath of currentFiles) {
+      const pause = breathe();
+      if (pause) await pause;
+      let stat: fs.Stats | undefined;
+      if (!this.git) {
+        stat = stats.has(filePath) ? stats.get(filePath) : this.statFile(filePath);
+        // `git ls-files` still lists a file deleted from disk but not yet staged.
+        if (!stat) continue;
+        const tracked = trackedMap.get(filePath);
+        if (tracked && stat.size === tracked.size && Math.floor(stat.mtimeMs) === Math.floor(tracked.modifiedAt) &&
+            !this.forced?.has(filePath)) {
+          trackedMap.delete(filePath);
+          continue;
+        }
+      }
+      present.add(filePath);
+      suspects.push({ filePath, stat });
+    }
 
-    // Removals: tracked in the DB but no longer a present source file. Check the
-    // filesystem directly — `scanDirectory` (via `git ls-files`) still lists a
-    // file deleted from disk but not yet staged, so set membership alone misses it.
-    // `reconcileChecks` drives the cooperative yield shared with the adds/mods loop
-    // below (see SYNC_RECONCILE_YIELD_INTERVAL / issue #905).
-    let reconcileChecks = 0;
-    for (const tracked of trackedFiles) {
-      if (!currentSet.has(tracked.path) || (!this.git && !fs.existsSync(path.join(this.rootDir, tracked.path)))) {
+    // Removals: tracked in the DB but no longer a present source file.
+    for (const tracked of [...trackedMap.values()]) {
+      if (!present.has(tracked.path)) {
         // Before the cascade deletes them, resurrect incoming cross-file
         // resolution edges as their original refs (#1240 removal case): the
         // callers live in files this sync will NOT revisit, so this is their
@@ -2859,38 +2929,16 @@ export class ExtractionOrchestrator {
         this.queries.deleteFile(tracked.path);
         filesRemoved++;
       }
-      if (++reconcileChecks % SYNC_RECONCILE_YIELD_INTERVAL === 0) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
-      }
+      const pause = breathe();
+      if (pause) await pause;
     }
 
     // Adds / modifications.
-    for (const filePath of currentFiles) {
-      // Same cooperative yield as the removals loop — this is the other O(files)
-      // synchronous-stat loop that wedges the main thread on a large repo (#905).
-      // Yield at the top of the body so the `continue` fast-paths below still hit it.
-      if (++reconcileChecks % SYNC_RECONCILE_YIELD_INTERVAL === 0) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
-      }
+    for (const { filePath, stat } of suspects) {
+      const pause = breathe();
+      if (pause) await pause;
       const fullPath = path.join(this.rootDir, filePath);
       const tracked = trackedMap.get(filePath);
-
-      // Cheap pre-filter: an already-indexed file whose size AND mtime both match
-      // the DB is unchanged — skip it without reading or hashing. (A content
-      // change that preserves both exactly is the blind spot every mtime-based
-      // incremental tool accepts; `index --force` is the escape hatch. Git bumps
-      // mtime on every file it writes during checkout/merge, so pulls are caught.)
-      if (tracked && !this.git && !this.forced?.has(filePath)) {
-        try {
-          const stat = fs.statSync(fullPath);
-          if (stat.size === tracked.size && Math.floor(stat.mtimeMs) === Math.floor(tracked.modifiedAt)) {
-            continue;
-          }
-        } catch (error) {
-          logDebug('Skipping unstattable file during sync', { filePath, error: String(error) });
-          continue;
-        }
-      }
 
       // New, or size/mtime changed — read + hash to confirm a real content change.
       let content: string;
@@ -2911,6 +2959,9 @@ export class ExtractionOrchestrator {
         filesToIndex.push(filePath);
         changedFilePaths.push(filePath);
         filesModified++;
+      } else if (stat) {
+        // Same content under a new time. Remember it, or every later sync reads the file again.
+        this.queries.touchFile(filePath, stat.mtimeMs);
       }
     }
 
