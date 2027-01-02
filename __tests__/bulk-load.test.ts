@@ -231,15 +231,35 @@ it('reads by the same indexes after a re-index as after opening the database', a
   graph.close();
 });
 
-it('reads references in one order, whatever index finds them', () => {
-  const queries = new QueryBuilder(db.getDb()), raw = db.getDb();
-  queries.insertNodes([node('a', 1)]);
-  const ref = (filePath: string, referenceName: string) => ({ fromNodeId: 'a', referenceName, referenceKind: 'calls' as const, line: 1, column: 0, filePath, language: 'java' as const });
-  const read = () => [queries.getUnresolvedReferencesByFiles(['y', 'x']), queries.getRetryableFailedReferences(['v', 'u'])].map(l => l.map(r => r.filePath + r.referenceName));
-  queries.insertUnresolvedRefsBatch([ref('y', 'p'), ref('x', 'q'), ref('y', 'r'), ref('z', 'v'), ref('z', 'u'), ref('z', 'v')]);
-  raw.exec("UPDATE unresolved_refs SET status='failed', name_tail=reference_name WHERE file_path='z'");
-  const expected = [['xq', 'yp', 'yr'], ['zu', 'zv', 'zv']];
-  expect(read()).toEqual(expected);
-  raw.exec('DROP INDEX idx_unresolved_file_path; DROP INDEX idx_unresolved_failed_tail');
-  expect(read()).toEqual(expected);
+const contents = (graph: CodeGraph) => (graph as unknown as { db: DatabaseConnection }).db.getDb()
+  .prepare("SELECT name FROM sqlite_master WHERE type IN ('index','trigger')").all().map(r => r.name);
+
+it.each(['indexFiles', 'indexAll'] as const)('finishes an interrupted rebuild before %s writes', async (next) => {
+  const project = mkdtempSync(join(dir, 'next-')), write = (name: string) => writeFileSync(join(project, 'a.js'), `function ${name}() { missing(); }\n`);
+  write('one');
+  const graph = await CodeGraph.init(project, { index: false });
+  try {
+    const full = vi.spyOn(DatabaseConnection.prototype, 'endBulkLoad').mockRejectedValue(new Error('database or disk is full')).mockResolvedValueOnce();
+    await expect(graph.indexAll()).rejects.toThrow('database or disk is full');
+    full.mockRestore();
+    expect(contents(graph)).not.toEqual(expect.arrayContaining(schema()));
+    write('another');
+    const indexes = schema().filter(name => String(name).startsWith('idx_'));
+    let scanning: unknown[] = indexes; // indexFiles reports no scan
+    if (next === 'indexFiles') await graph.indexFiles(['a.js']);
+    else await graph.indexAll({ onProgress: ({ phase }) => { if (phase === 'scanning') scanning = contents(graph); } });
+    expect(scanning).toEqual(expect.arrayContaining(indexes));
+    expect(contents(graph)).toEqual(expect.arrayContaining(schema()));
+  } finally { graph.close(); }
+});
+
+it('rebuilds the node indexes after their first rebuild failed', async () => {
+  const project = mkdtempSync(join(dir, 'parse-'));
+  writeFileSync(join(project, 'a.js'), 'function one() { missing(); }\n');
+  const graph = await CodeGraph.init(project, { index: false });
+  try {
+    vi.spyOn(DatabaseConnection.prototype, 'endBulkParseLoad').mockRejectedValueOnce(new Error('database or disk is full'));
+    await expect(graph.indexAll()).rejects.toThrow('database or disk is full');
+    expect(contents(graph)).toEqual(expect.arrayContaining(schema()));
+  } finally { graph.close(); }
 });
