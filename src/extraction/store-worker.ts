@@ -133,6 +133,8 @@ port.on('message', (msg: InMessage) => {
         db.pragma('busy_timeout = 5000');
         db.pragma('foreign_keys = ON');
         if (msg.fastInit) {
+          // finalizeStoreBundle() has matched every row to a node of its own file.
+          db.pragma('foreign_keys = OFF');
           db.pragma('journal_mode = MEMORY');
           db.pragma('synchronous = OFF');
         } else {

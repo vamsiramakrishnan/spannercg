@@ -161,6 +161,14 @@ describe('ParseWorkerPool', () => {
     await pool.destroy();
   });
 
+  it('keeps a worker whose parses used no WASM', async () => {
+    const native = { ...result(), kernelBuffers: {} as ExtractionResult['kernelBuffers'] };
+    const { pool, counts } = makePool(1, () => ({ result: native }), { recycleInterval: 3 });
+    for (let i = 0; i < 9; i++) await pool.requestParse(task(`F${i}.java`));
+    expect(counts()).toMatchObject({ spawned: 1, terminated: 0 });
+    await pool.destroy();
+  });
+
   it('rejects a parse whose worker crashes (retry-pass-recognisable message) and keeps serving', async () => {
     const { pool, counts } = makePool(1, (m) => (m.filePath === 'poison.ts' ? { crash: true } : { result: result(7) }));
     // The message must contain "Worker exited" so the orchestrator's retry pass

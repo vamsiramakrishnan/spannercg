@@ -1277,6 +1277,7 @@ export function resolveJvmImport(
   return {
     original: ref,
     targetNodeId: best.id,
+    target: best,
     confidence: 0.95,
     resolvedBy: 'import',
   };
@@ -1340,7 +1341,7 @@ export function resolveViaImport(
       .getNodesByName(siblingBase)
       .find((n) => n.kind === 'file' && n.filePath === siblingPath);
     if (sibling) {
-      return { original: ref, targetNodeId: sibling.id, confidence: 0.92, resolvedBy: 'import' };
+      return { original: ref, targetNodeId: sibling.id, target: sibling, confidence: 0.92, resolvedBy: 'import' };
     }
     const resolvedPath = resolveImportPath(ref.referenceName, ref.filePath, ref.language, context);
     if (!resolvedPath) return null;
@@ -1351,6 +1352,7 @@ export function resolveViaImport(
       return {
         original: ref,
         targetNodeId: fileNode.id,
+        target: fileNode,
         confidence: 0.9,
         resolvedBy: 'import',
       };
@@ -1374,6 +1376,7 @@ export function resolveViaImport(
       return {
         original: ref,
         targetNodeId: fileNode.id,
+        target: fileNode,
         confidence: 0.9,
         resolvedBy: 'import',
       };
@@ -1399,6 +1402,7 @@ export function resolveViaImport(
         return {
           original: ref,
           targetNodeId: fileNode.id,
+          target: fileNode,
           confidence: 0.9,
           resolvedBy: 'import',
         };
@@ -1428,6 +1432,7 @@ export function resolveViaImport(
       return {
         original: ref,
         targetNodeId: fileNode.id,
+        target: fileNode,
         confidence: 0.9,
         resolvedBy: 'import',
       };
@@ -1550,6 +1555,7 @@ export function resolveViaImport(
               return {
                 original: ref,
                 targetNodeId: memberNode.id,
+                target: memberNode,
                 confidence: 0.9,
                 resolvedBy: 'import',
               };
@@ -1571,6 +1577,7 @@ export function resolveViaImport(
           return {
             original: ref,
             targetNodeId: targetNode.id,
+            target: targetNode,
             confidence: 0.9,
             resolvedBy: 'import',
           };
@@ -1646,7 +1653,7 @@ function resolvePythonModuleMember(
           n.kind === 'constant')
     );
     if (target) {
-      return { original: ref, targetNodeId: target.id, confidence: 0.85, resolvedBy: 'import' };
+      return { original: ref, targetNodeId: target.id, target: target, confidence: 0.85, resolvedBy: 'import' };
     }
   }
   return null;
@@ -1705,7 +1712,7 @@ function resolveLuaRequire(ref: UnresolvedRef, context: ResolutionContext): Reso
       // Confidence ≥ 0.9 so this deterministic path/suffix match wins over
       // name-matching, which otherwise resolves the require to the import node
       // itself (a same-name self-match).
-      return { original: ref, targetNodeId: fileNode.id, confidence: 0.9, resolvedBy: 'import' };
+      return { original: ref, targetNodeId: fileNode.id, target: fileNode, confidence: 0.9, resolvedBy: 'import' };
     }
   }
   return null;
@@ -1746,7 +1753,7 @@ function resolveModuleImportToFile(
     if (resolvedPath && resolvedPath !== ref.filePath) {
       const fileNode = context.getNodesInFile(resolvedPath).find((n) => n.kind === 'file');
       if (fileNode) {
-        return { original: ref, targetNodeId: fileNode.id, confidence: 0.9, resolvedBy: 'import' };
+        return { original: ref, targetNodeId: fileNode.id, target: fileNode, confidence: 0.9, resolvedBy: 'import' };
       }
     }
 
@@ -1757,7 +1764,7 @@ function resolveModuleImportToFile(
     if (ref.language === 'python') {
       const modFile = findPythonModuleFile(modulePath, context, ref.filePath);
       if (modFile) {
-        return { original: ref, targetNodeId: modFile.id, confidence: 0.9, resolvedBy: 'import' };
+        return { original: ref, targetNodeId: modFile.id, target: modFile, confidence: 0.9, resolvedBy: 'import' };
       }
     }
   }
@@ -1807,7 +1814,7 @@ function resolvePythonAbsoluteModule(
   // which uses the import's source (`app.api.routes`) to build the full path.
   if (!ref.referenceName.includes('.')) return null;
   const hit = findPythonModuleFile(ref.referenceName, context, ref.filePath);
-  return hit ? { original: ref, targetNodeId: hit.id, confidence: 0.9, resolvedBy: 'import' } : null;
+  return hit ? { original: ref, targetNodeId: hit.id, target: hit, confidence: 0.9, resolvedBy: 'import' } : null;
 }
 
 /**
@@ -1845,7 +1852,7 @@ function resolveRustPathReference(
         n.kind === 'interface')
   );
   if (target) {
-    return { original: ref, targetNodeId: target.id, confidence: 0.9, resolvedBy: 'import' };
+    return { original: ref, targetNodeId: target.id, target: target, confidence: 0.9, resolvedBy: 'import' };
   }
   return null;
 }
@@ -1935,6 +1942,11 @@ function resolveRustModuleFile(
   );
 }
 
+/** Whether a reference is an import's local name, or something in it. */
+export function namesImport(reference: string, localName: string): boolean {
+  return reference.startsWith(localName) && (reference.length === localName.length || reference.charAt(localName.length) === '.');
+}
+
 /**
  * Resolve a Java/Kotlin reference whose receiver is the simple name of
  * an imported FQN: `Foo.bar(...)` where `import com.example.Foo;`. The
@@ -1956,9 +1968,8 @@ function resolveJavaImportedReference(
   const ext = ref.language === 'kotlin' ? '.kt' : '.java';
 
   for (const imp of imports) {
+    if (!namesImport(ref.referenceName, imp.localName)) continue;
     const matchesBare = imp.localName === ref.referenceName;
-    const matchesQualified = ref.referenceName.startsWith(imp.localName + '.');
-    if (!matchesBare && !matchesQualified) continue;
 
     // Convert FQN to a file-path suffix. `com.example.Foo` ->
     // `com/example/Foo.java` (or `.kt`). The actual file may live
@@ -1979,6 +1990,7 @@ function resolveJavaImportedReference(
         return {
           original: ref,
           targetNodeId: node.id,
+          target: node,
           confidence: 0.9,
           resolvedBy: 'import',
         };
@@ -2001,6 +2013,7 @@ function resolveJavaImportedReference(
             return {
               original: ref,
               targetNodeId: node.id,
+              target: node,
               confidence: 0.9,
               resolvedBy: 'import',
             };
@@ -2061,6 +2074,7 @@ function resolveGoCrossPackageReference(
         return {
           original: ref,
           targetNodeId: node.id,
+          target: node,
           confidence: 0.9,
           resolvedBy: 'import',
         };

@@ -9,6 +9,11 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
+- `spannercg index` builds a large graph faster. On 4 cores, Guava (3,245 files) takes 21 s instead of 35 s, and 15 s with the native parser. The graph is the same. Small repositories gain less: zod takes 2.8 s instead of 3.3 s, and 2.4 s with the native parser.
+  - Resolver threads read their own references and return finished rows, so the main thread only writes. Looking up a call through a common method name no longer walks every method of that name.
+  - The edge and reference indexes are built once, over the finished tables, and the reference and search indexes while the resolver threads look for dynamic edges.
+  - A dynamic-edge pass no longer reads the symbols of languages it has no use for.
+
 - `spannercg sync` spends its time on what changed, not on the size of the repository. On the emulator, a one-line update of a 435-file repository through the background helper takes 0.26 s instead of 0.96 s, and 0.16 s instead of 0.74 s if the file was saved a few seconds earlier. With nothing to do it takes 0.14 s instead of 0.38 s. Adding or removing a common name in a 10,000-file repository took 1.05 s of local work and now takes 0.13 s. No setting changes, and the graph is the same. One order changes: a file edited without adding or removing a symbol now keeps its place among equally ranked search results, as in a fresh index. It used to move to the end.
   - Publishing an edit reads the change from the local undo log and takes four sequential round trips. This applies to repositories in the registry.
   - The scan looks at each file once, overlapped with a single `git` process.
@@ -32,6 +37,8 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - First-class local single-machine **Spanner Omni** support (`spannercg setup --backend omni` or choosing **Use local Spanner Omni** in `spannercg setup`): run SpannerCG against a local Spanner Omni Docker container (`localhost:15000`, with `--cpus=4` and `-v spannercg-omni:/spanner`) with zero `gcloud` calls, no Google Cloud project, and no ADC credentials required. Includes a loopback-only endpoint guard (`localhost`, `127.0.0.0/8`, `::1`), a 5-second `/grpc.health.v1.Health/Check` preflight with `NOT_SERVING` container-warmup polling and in-flight health watch so stopped containers fail fast (`< 6s`) with a copy-pastable `docker run` remedy, automatic `RegistryStore.openOrCreate` catalog bootstrap on both Cloud and Omni `setup`, live `RepoRouter` `updatedAt` freshness and `config.json` `mtime` reload in `spannercg serve`, and verified-empty shell retention in `spannercg drop-repo` on Omni for immediate same-name re-indexing.
 
 ### Fixes
+
+- The native parser (`codegraph-kernel`) compiles again. A package built without it falls back to the slower WASM parser.
 
 - A sync that was interrupted while it judged guessed references again no longer loses the edges it had already deleted.
 

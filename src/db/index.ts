@@ -196,13 +196,39 @@ export class DatabaseConnection {
         if (present.has(name)) continue;
         process.stderr.write(`spannercg: healing missing index ${name} (a killed run left a bulk-load window open)\n`);
         try {
-          this.db.exec(stmt);
+          this.createIndex(stmt);
         } catch {
           // Best-effort: a single failed recreate (e.g. duplicate rows under
           // a UNIQUE index) must not brick open(); the next open retries.
         }
       }
+      if (present.has('bulk_supertypes')) this.db.exec('DROP INDEX bulk_supertypes');
     } catch { /* schema.sql unreadable — nothing to heal against */ }
+  }
+
+  /** Create an index from its schema.sql statement. */
+  private createIndex(ddl: string): void {
+    try {
+      this.db.exec(ddl);
+    } catch (err) {
+      if (!ddl.includes('idx_edges_identity')) throw err;
+      // A bulk load inserts without this index, so an edge can be there twice.
+      // The first one counts, as it does with INSERT OR IGNORE.
+      this.db.exec(`DELETE FROM edges WHERE id NOT IN (SELECT min(id) FROM edges
+        GROUP BY source, target, kind, IFNULL(line, -1), IFNULL(col, -1))`);
+      this.db.exec(ddl);
+    }
+  }
+
+  /** Create indexes from schema.sql, with a yield between them: each is one long scan. */
+  private async createIndexes(names: readonly string[]): Promise<void> {
+    const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
+    for (const name of names) {
+      const ddl = schema.match(new RegExp(`CREATE (?:UNIQUE )?INDEX IF NOT EXISTS ${name}\\b[^;]*;`));
+      if (!ddl) throw new Error(`schema.sql: index ${name} not found for bulk-load recreation`);
+      this.createIndex(ddl[0]);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
   }
 
   /**
@@ -220,6 +246,7 @@ export class DatabaseConnection {
    * row written by anyone during the window is captured by the rebuild.
    */
   beginBulkNodeLoad(): void {
+    this.bulkNodeLoad = true;
     for (const t of DatabaseConnection.FTS_TRIGGER_NAMES) {
       this.db.exec(`DROP TRIGGER IF EXISTS ${t}`);
     }
@@ -234,6 +261,7 @@ export class DatabaseConnection {
   endBulkNodeLoad(): void {
     this.db.exec(`INSERT INTO nodes_fts(nodes_fts) VALUES('rebuild')`);
     this.recreateFtsTriggers();
+    this.bulkNodeLoad = false;
   }
 
   /**
@@ -257,12 +285,6 @@ export class DatabaseConnection {
     'idx_nodes_language',
     'idx_nodes_file_line',
     'idx_nodes_lower_name',
-    'idx_unresolved_from_node',
-    'idx_unresolved_name',
-    'idx_unresolved_file_path',
-    'idx_unresolved_from_name',
-    'idx_unresolved_status',
-    'idx_unresolved_failed_tail',
     'idx_files_language',
     'idx_files_modified_at',
   ] as const;
@@ -270,58 +292,55 @@ export class DatabaseConnection {
   /**
    * Enter bulk-parse-load mode (FRESH-INIT ONLY — the caller gates on a fresh
    * DB, because an incremental index deletes per-file rows mid-phase and needs
-   * the file_path indexes): drop every parse-lane secondary index, including
-   * the four non-unique edge indexes (parse inserts contains-edges too; the
-   * UNIQUE identity index stays for INSERT OR IGNORE dedup, and its `source`
-   * prefix keeps source-keyed reads indexed, as in the edge window). MUST be
-   * paired with endBulkParseLoad(); a crash inside the window is healed on the
-   * next open() by healMissingIndexes().
+   * the file_path indexes): drop every secondary index. MUST be paired with
+   * endBulkParseLoad(), endBulkRefLoad() and endBulkEdgeLoad(); a crash inside
+   * the window is healed on the next open() by healMissingIndexes().
    */
   beginBulkParseLoad(): void {
     for (const idx of DatabaseConnection.BULK_PARSE_INDEX_NAMES) {
       this.db.exec(`DROP INDEX IF EXISTS ${idx}`);
     }
+    this.beginBulkRefLoad();
     this.beginBulkEdgeLoad();
   }
 
   /**
-   * Leave bulk-parse-load mode: recreate everything the window dropped, one
-   * table scan per index, with a yield between statements (same
-   * liveness-watchdog rationale as endBulkEdgeLoad — at kernel scale each
-   * build is a long synchronous scan). The edge indexes are rebuilt here too,
-   * so paths that never enter the resolution phase's own bulk-edge window
-   * (small runs) are left with a complete schema; the batched resolver's
-   * beginBulkEdgeLoad simply re-drops them (DROP IF EXISTS — idempotent).
+   * Parsing is over: recreate the node and file indexes, which resolution
+   * reads. It reads no reference or edge index, and rewrites both tables, so
+   * theirs stay dropped until it ends.
    */
   async endBulkParseLoad(): Promise<void> {
-    const schemaPath = path.join(__dirname, 'schema.sql');
-    const schema = fs.readFileSync(schemaPath, 'utf-8');
-    for (const idx of DatabaseConnection.BULK_PARSE_INDEX_NAMES) {
-      const m = schema.match(new RegExp(`CREATE INDEX IF NOT EXISTS ${idx}\\b[^;]*;`));
-      if (!m) throw new Error(`schema.sql: parse index ${idx} not found for bulk-load recreation`);
-      this.db.exec(m[0]);
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-    await this.endBulkEdgeLoad();
+    await this.createIndexes(DatabaseConnection.BULK_PARSE_INDEX_NAMES);
   }
 
+  /** Close what is still open of a bulk load. */
+  async endBulkLoad(): Promise<void> {
+    if (this.bulkNodeLoad) this.endBulkNodeLoad();
+    if (this.bulkRefLoad) await this.endBulkRefLoad();
+    if (this.bulkEdgeLoad) await this.endBulkEdgeLoad();
+  }
+
+  /** Whether the reference and edge indexes are dropped. */
+  get inBulkLoad(): boolean {
+    return this.bulkRefLoad && this.bulkEdgeLoad;
+  }
+  private bulkNodeLoad = false;
+  private bulkRefLoad = false;
+  private bulkEdgeLoad = false;
+
   /**
-   * unresolved_refs secondary indexes NOT read by the batched resolution
-   * loop. The loop pages pending refs by keyset (`status='pending' AND id>?`
-   * — the status index + PK), deletes resolved rows by id, and parks failures
-   * with a status UPDATE; every other ref index serves SYNC-time paths
-   * (per-file re-index deletes, name-keyed retry, failed-tail heal). Each
-   * per-batch DELETE maintains all of them — the biggest single main-thread
-   * stage on the dubbo profile (deletes 1.2s of a 5.4s resolution phase) —
-   * so the batched loop drops them and rebuilds at the end, where the table
-   * holds only the surviving FAILED refs (resolved rows are gone), making
-   * the recreate near-free.
+   * unresolved_refs secondary indexes. The batched resolution loop walks the
+   * pending refs by row id, then deletes each one or parks it as failed. Every
+   * index here serves sync (per-file deletes, name-keyed retry, failed-tail
+   * heal), so the loop drops them and rebuilds at the end, where the table
+   * holds only the refs that failed.
    */
   private static readonly BULK_REF_INDEX_NAMES = [
     'idx_unresolved_from_node',
     'idx_unresolved_name',
     'idx_unresolved_file_path',
     'idx_unresolved_from_name',
+    'idx_unresolved_status',
     'idx_unresolved_failed_tail',
   ] as const;
 
@@ -331,33 +350,31 @@ export class DatabaseConnection {
    * inside the window is healed on the next open() by healMissingIndexes().
    */
   beginBulkRefLoad(): void {
+    this.bulkRefLoad = true;
     for (const idx of DatabaseConnection.BULK_REF_INDEX_NAMES) {
       this.db.exec(`DROP INDEX IF EXISTS ${idx}`);
     }
   }
 
-  /** Leave bulk-ref mode: recreate each index in one scan (yield between). */
+  /** Leave bulk-ref mode: recreate each index in one scan. */
   async endBulkRefLoad(): Promise<void> {
-    const schemaPath = path.join(__dirname, 'schema.sql');
-    const schema = fs.readFileSync(schemaPath, 'utf-8');
-    for (const idx of DatabaseConnection.BULK_REF_INDEX_NAMES) {
-      const m = schema.match(new RegExp(`CREATE INDEX IF NOT EXISTS ${idx}\\b[^;]*;`));
-      if (!m) throw new Error(`schema.sql: ref index ${idx} not found for bulk-load recreation`);
-      this.db.exec(m[0]);
-      await new Promise((resolve) => setImmediate(resolve));
-    }
+    await this.createIndexes(DatabaseConnection.BULK_REF_INDEX_NAMES);
+    this.bulkRefLoad = false;
   }
 
   /**
-   * Names of the NON-UNIQUE edge indexes dropped for a bulk edge load.
-   * idx_edges_identity deliberately stays: INSERT OR IGNORE's dedup conflicts
-   * on it (#1034), and its leftmost column is `source`, so the source-keyed
-   * reads resolution makes mid-window (supertype walks over
-   * `implements`/`extends`) keep an index via its prefix — verified with
-   * EXPLAIN QUERY PLAN. Target-keyed and kind-keyed reads (traversal,
+   * The edge indexes dropped for a bulk edge load. Node ids are hashes, so an
+   * insert lands on a random page of each one, and every commit writes those
+   * pages again: with 247k resolved edges the identity index alone took 4 of
+   * the 5 seconds. Built once over the finished table it takes half a second.
+   * It also keeps edges unique (#1034), so its rebuild drops repeated ones.
+   *
+   * Resolution reads no edges but supertypes, which a small index over just
+   * those kinds answers. Target-keyed and kind-keyed reads (traversal,
    * synthesis) happen only after endBulkEdgeLoad().
    */
   private static readonly BULK_EDGE_INDEX_NAMES = [
+    'idx_edges_identity',
     'idx_edges_kind',
     'idx_edges_source_kind',
     'idx_edges_target_kind',
@@ -365,40 +382,27 @@ export class DatabaseConnection {
   ] as const;
 
   /**
-   * Enter bulk-edge-load mode: drop the non-unique edge indexes so the mass
-   * INSERT OR IGNORE stream pays one B-tree (the identity index) instead of
-   * five — measured 2.8s → 1.1s inserting a 224k-edge resolution set, with
-   * recreation costing ~0.3s. MUST be paired with endBulkEdgeLoad(); a crash
+   * Enter bulk-edge-load mode. MUST be paired with endBulkEdgeLoad(); a crash
    * inside the window is healed on the next open() by healMissingIndexes().
    */
   beginBulkEdgeLoad(): void {
+    this.bulkEdgeLoad = true;
+    this.db.exec(`CREATE INDEX IF NOT EXISTS bulk_supertypes ON edges(source) WHERE kind IN ('extends','implements')`);
     for (const idx of DatabaseConnection.BULK_EDGE_INDEX_NAMES) {
       this.db.exec(`DROP INDEX IF EXISTS ${idx}`);
     }
   }
 
   /**
-   * Leave bulk-edge-load mode: recreate the dropped indexes in one pass each
-   * over the (now fully loaded) edges table — far cheaper than maintaining
-   * them per-insert. DDL is extracted from schema.sql so it cannot drift.
-   *
-   * Async with a yield BETWEEN the four CREATE INDEX statements: each build is
-   * a synchronous scan of the whole edges table (~20s apiece at Linux-kernel
-   * scale, 79s total measured), and running them back-to-back is a single
-   * event-loop stall longer than the #850 liveness watchdog's 60s window — a
-   * daemon-triggered re-index would be SIGKILLed right after doing the work.
-   * One yield per statement keeps every stall to a single index build, which
-   * stays inside the window.
+   * Leave bulk-edge-load mode: recreate the indexes in one pass each over the
+   * loaded table. Each is a synchronous scan (~20s apiece at Linux-kernel
+   * scale), so there is a yield between them: back-to-back they would outlast
+   * the #850 liveness watchdog's 60s window.
    */
   async endBulkEdgeLoad(): Promise<void> {
-    const schemaPath = path.join(__dirname, 'schema.sql');
-    const schema = fs.readFileSync(schemaPath, 'utf-8');
-    for (const idx of DatabaseConnection.BULK_EDGE_INDEX_NAMES) {
-      const m = schema.match(new RegExp(`CREATE INDEX IF NOT EXISTS ${idx}\\b[^;]*;`));
-      if (!m) throw new Error(`schema.sql: edge index ${idx} not found for bulk-load recreation`);
-      this.db.exec(m[0]);
-      await new Promise((resolve) => setImmediate(resolve));
-    }
+    await this.createIndexes(DatabaseConnection.BULK_EDGE_INDEX_NAMES);
+    this.db.exec('DROP INDEX IF EXISTS bulk_supertypes');
+    this.bulkEdgeLoad = false;
   }
 
   /** Recreate the FTS triggers + rebuild if a bulk-load window never closed. */

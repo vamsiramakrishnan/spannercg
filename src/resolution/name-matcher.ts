@@ -74,6 +74,7 @@ export function matchByFilePath(
     return {
       original: ref,
       targetNodeId: exactMatch.id,
+      target: exactMatch,
       confidence: 0.95,
       resolvedBy: 'file-path',
     };
@@ -103,6 +104,7 @@ export function matchByFilePath(
     return {
       original: ref,
       targetNodeId: fileNodes[0]!.id,
+      target: fileNodes[0]!,
       confidence: 0.7,
       resolvedBy: 'file-path',
     };
@@ -281,6 +283,7 @@ export function matchFunctionRef(
     return {
       original: ref,
       targetNodeId: target.id,
+      target: target,
       confidence: 0.9,
       resolvedBy: 'function-ref',
     };
@@ -350,6 +353,7 @@ export function matchFunctionRef(
     return {
       original: ref,
       targetNodeId: target.id,
+      target: target,
       confidence: sameFile.length === 1 ? 0.95 : 0.9,
       resolvedBy: 'function-ref',
     };
@@ -361,6 +365,7 @@ export function matchFunctionRef(
     return {
       original: ref,
       targetNodeId: candidates[0]!.id,
+      target: candidates[0]!,
       confidence: 0.8,
       resolvedBy: 'function-ref',
     };
@@ -465,6 +470,7 @@ export function matchByExactName(
     return {
       original: ref,
       targetNodeId: candidates[0]!.id,
+      target: candidates[0]!,
       confidence: isCrossLanguage ? 0.5 : 0.9,
       resolvedBy: 'exact-match',
     };
@@ -488,12 +494,119 @@ export function matchByExactName(
     return {
       original: ref,
       targetNodeId: bestMatch.id,
+      target: bestMatch,
       confidence,
       resolvedBy: 'exact-match',
     };
   }
 
   return null;
+}
+
+/**
+ * Views of one lookup's nodes that answer a reference without walking them all.
+ * A call through a common method name would otherwise read every same-named
+ * method in the project. Each belongs to the array it was made from, so it
+ * lives exactly as long as the lookup it describes.
+ */
+interface NameView {
+  /** Nodes by the character before the name in their qualified name. */
+  separated?: Map<string, Node[]>;
+  owners?: Map<string | null, Owners>;
+}
+interface Owners {
+  methods: Node[];
+  /** Positions in `methods` by lowercase word of the qualified name. */
+  words?: Map<string, number[]>;
+}
+interface FileView {
+  methods: Map<string, Node[]>;
+  fields: Map<string, Node[]>;
+  types: Node[];
+}
+const nameViews = new WeakMap<Node[], NameView>();
+const fileViews = new WeakMap<Node[], FileView>();
+
+function nameView(nodes: Node[]): NameView {
+  let view = nameViews.get(nodes);
+  if (!view) nameViews.set(nodes, (view = {}));
+  return view;
+}
+
+function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+}
+
+function fileView(nodes: Node[]): FileView {
+  let view = fileViews.get(nodes);
+  if (view) return view;
+  fileViews.set(nodes, (view = { methods: new Map(), fields: new Map(), types: [] }));
+  for (const n of nodes) {
+    if (n.kind === 'method') push(view.methods, n.name, n);
+    else if (n.kind === 'field') push(view.fields, n.name, n);
+    else if (n.kind === 'class' || n.kind === 'interface') view.types.push(n);
+  }
+  return view;
+}
+
+const NO_NODES: Node[] = [];
+
+/** The `nodes`, all called `name`, whose qualified name can end with `<separator><name>`. */
+function separatedBy(nodes: Node[], name: string, separator: string): Node[] {
+  const view = nameView(nodes);
+  if (!view.separated) {
+    view.separated = new Map();
+    for (const n of nodes) {
+      const qn = n.qualifiedName;
+      if (qn.endsWith(name)) push(view.separated, qn.charAt(qn.length - name.length - 1), n);
+    }
+  }
+  return view.separated.get(separator) ?? NO_NODES;
+}
+
+/** The methods of `nodes` in one language, or in all. */
+function ownersOf(nodes: Node[], language: string | null): Owners {
+  const view = nameView(nodes);
+  view.owners ??= new Map();
+  let owners = view.owners.get(language);
+  if (!owners) {
+    owners = { methods: nodes.filter((n) => n.kind === 'method' && (language === null || n.language === language)) };
+    view.owners.set(language, owners);
+  }
+  return owners;
+}
+
+/** The method of `nodes` whose qualified name shares most words with the receiver, and how many. */
+function closestOwner(
+  nodes: Node[],
+  language: string | null,
+  receiver: string,
+  filePath: string
+): { method: Node; shared: number } | null {
+  const owners = ownersOf(nodes, language);
+  if (!owners.words) {
+    owners.words = new Map();
+    for (const [i, method] of owners.methods.entries()) {
+      for (const word of new Set(splitCamelCase(method.qualifiedName).map((w) => w.toLowerCase()))) push(owners.words, word, i);
+    }
+  }
+  const shared = new Map<number, number>();
+  for (const word of splitCamelCase(receiver)) {
+    for (const i of owners.words.get(word.toLowerCase()) ?? []) shared.set(i, (shared.get(i) ?? 0) + 1);
+  }
+  // Ties go to the call site's own file (#1079), then to the first declared.
+  let best = -1, most = 0, local = false;
+  for (const [i, n] of shared) {
+    const own = owners.methods[i]!.filePath === filePath;
+    if (n > most || (n === most && (own !== local ? own : i < best))) {
+      best = i;
+      most = n;
+      local = own;
+    }
+  }
+  return best < 0 ? null : { method: owners.methods[best]!, shared: most };
 }
 
 /**
@@ -528,6 +641,7 @@ export function matchByQualifiedName(
     return {
       original: ref,
       targetNodeId: candidates[0]!.id,
+      target: candidates[0]!,
       confidence: 0.95,
       resolvedBy: 'qualified-name',
     };
@@ -543,6 +657,7 @@ export function matchByQualifiedName(
       return {
         original: ref,
         targetNodeId: ordered[0]!.id,
+        target: ordered[0]!,
         confidence: 0.95,
         resolvedBy: 'qualified-name',
       };
@@ -554,13 +669,15 @@ export function matchByQualifiedName(
   const parts = ref.referenceName.split(/[:.]/);
   const lastName = parts[parts.length - 1];
   if (lastName) {
-    const partialCandidates = keepForRef(context.getNodesByName(lastName))
+    const separator = ref.referenceName.charAt(ref.referenceName.length - lastName.length - 1);
+    const partialCandidates = keepForRef(separatedBy(context.getNodesByName(lastName), lastName, separator))
       .filter((candidate) => candidate.qualifiedName.endsWith(ref.referenceName));
     const chosen = preferCallSiteFile(partialCandidates, ref.filePath)[0];
     if (chosen) {
       return {
         original: ref,
         targetNodeId: chosen.id,
+        target: chosen,
         confidence: 0.85,
         resolvedBy: 'qualified-name',
       };
@@ -670,6 +787,7 @@ export function resolveMethodOnType(
       return {
         original: ref,
         targetNodeId: chosen.id,
+        target: chosen,
         confidence,
         resolvedBy,
       };
@@ -689,6 +807,7 @@ export function resolveMethodOnType(
   return {
     original: ref,
     targetNodeId: ordered[0]!.id,
+    target: ordered[0]!,
     confidence,
     resolvedBy,
   };
@@ -1113,8 +1232,10 @@ function inferJavaFieldReceiverType(
 
   // Find the class enclosing the call line (tightest match by latest start).
   let enclosing: Node | null = null;
-  for (const n of inFile) {
-    if (n.kind !== 'class' && n.kind !== 'interface') continue;
+  const view = fileView(inFile);
+  const fields = view.fields.get(receiverName);
+  if (!fields) return null;
+  for (const n of view.types) {
     if (n.language !== ref.language) continue;
     const end = n.endLine ?? n.startLine;
     if (n.startLine <= ref.line && end >= ref.line) {
@@ -1124,10 +1245,8 @@ function inferJavaFieldReceiverType(
   if (!enclosing) return null;
 
   const enclosingEnd = enclosing.endLine ?? enclosing.startLine;
-  const field = inFile.find(
+  const field = fields.find(
     (n) =>
-      n.kind === 'field' &&
-      n.name === receiverName &&
       n.language === ref.language &&
       n.startLine >= enclosing.startLine &&
       (n.endLine ?? n.startLine) <= enclosingEnd,
@@ -1517,9 +1636,11 @@ function inferLocalReceiverType(
     ? 0
     : Math.max(0, enclosingScopeStartLine(ref, context) - 1);
 
+  // Every pattern holds the receiver itself; only CFML's ignore its case.
+  const anyCase = ref.language === 'cfml' || ref.language === 'cfscript';
   const matchLine = (i: number): string | null => {
     const line = lines[i];
-    if (!line) return null;
+    if (!line || !(anyCase || line.includes(scanReceiver))) return null;
     // A generated/minified line (one multi-KB statement) is not something a
     // human-written local declaration lives on, and regexing it per ref is
     // pure waste — skip it rather than scan it.
@@ -1861,18 +1982,15 @@ export function matchMethodCall(
         // Skip cross-language class matches
         if (classNode.language !== ref.language) continue;
 
-        const nodesInFile = context.getNodesInFile(classNode.filePath);
-        const methodNode = nodesInFile.find(
-          (n) =>
-            n.kind === 'method' &&
-            n.name === methodName &&
-            n.qualifiedName.includes(classNode.name)
+        const methodNode = fileView(context.getNodesInFile(classNode.filePath)).methods.get(methodName!)?.find(
+          (n) => n.qualifiedName.includes(classNode.name)
         );
 
         if (methodNode) {
           return {
             original: ref,
             targetNodeId: methodNode.id,
+            target: methodNode,
             confidence: 0.85,
             resolvedBy: 'qualified-name',
           };
@@ -1897,18 +2015,15 @@ export function matchMethodCall(
           // Skip cross-language class matches
           if (classNode.language !== ref.language) continue;
 
-          const nodesInFile = context.getNodesInFile(classNode.filePath);
-          const methodNode = nodesInFile.find(
-            (n) =>
-              n.kind === 'method' &&
-              n.name === methodName &&
-              n.qualifiedName.includes(classNode.name)
+          const methodNode = fileView(context.getNodesInFile(classNode.filePath)).methods.get(methodName!)?.find(
+            (n) => n.qualifiedName.includes(classNode.name)
           );
 
           if (methodNode) {
             return {
               original: ref,
               targetNodeId: methodNode.id,
+              target: methodNode,
               confidence: 0.8,
               resolvedBy: 'instance-method',
             };
@@ -1935,54 +2050,31 @@ export function matchMethodCall(
     if (methodCandidates.length > AMBIGUOUS_NAME_CEILING) {
       return null;
     }
-    const methods = methodCandidates.filter(
-      (n) => n.kind === 'method' && n.name === methodName
-    );
-
-    // Filter to same-language candidates first
-    const sameLanguageMethods = methods.filter(m => m.language === ref.language);
-    const targetMethods = sameLanguageMethods.length > 0 ? sameLanguageMethods : methods;
+    const sameLanguage = ownersOf(methodCandidates, ref.language).methods;
 
     // If only one same-language method with this name exists, use it
-    if (targetMethods.length === 1 && targetMethods[0]!.language === ref.language) {
+    if (sameLanguage.length === 1) {
       return {
         original: ref,
-        targetNodeId: targetMethods[0]!.id,
+        targetNodeId: sameLanguage[0]!.id,
+        target: sameLanguage[0]!,
         confidence: 0.7,
         resolvedBy: 'instance-method',
       };
     }
 
-    // Multiple methods: score by receiver name word overlap with class name
-    if (targetMethods.length > 1) {
-      const receiverWords = splitCamelCase(objectOrClass!);
-      let bestMatch: typeof targetMethods[0] | undefined;
-      let bestScore = 0;
-
-      // Same-file candidates first, so a score tie (`score > bestScore` keeps
-      // the first seen) resolves to the call site's own file rather than the
-      // first-indexed duplicate (#1079).
-      for (const method of preferCallSiteFile(targetMethods, ref.filePath)) {
-        const classWords = splitCamelCase(method.qualifiedName);
-        let score = receiverWords.filter(w =>
-          classWords.some(cw => cw.toLowerCase() === w.toLowerCase())
-        ).length;
-        // Bonus for same language
-        if (method.language === ref.language) score += 1;
-        if (score > bestScore) {
-          bestScore = score;
-          bestMatch = method;
-        }
-      }
-
-      if (bestMatch && bestScore >= 2) {
-        return {
-          original: ref,
-          targetNodeId: bestMatch.id,
-          confidence: 0.65,
-          resolvedBy: 'instance-method',
-        };
-      }
+    // Several: one whose class shares a word with the receiver, or two words
+    // when none is in the call's own language.
+    if (sameLanguage.length === 0 && ownersOf(methodCandidates, null).methods.length < 2) return null;
+    const best = closestOwner(methodCandidates, sameLanguage.length > 0 ? ref.language : null, objectOrClass!, ref.filePath);
+    if (best && best.shared >= (sameLanguage.length > 0 ? 1 : 2)) {
+      return {
+        original: ref,
+        targetNodeId: best.method.id,
+        target: best.method,
+        confidence: 0.65,
+        resolvedBy: 'instance-method',
+      };
     }
     return null;
     });
@@ -2380,6 +2472,7 @@ export function matchReference(
     return {
       original: ref,
       targetNodeId: chosen[0]!.id,
+      target: chosen[0]!,
       confidence: 0.85,
       resolvedBy: 'exact-match',
     };
@@ -2406,6 +2499,7 @@ export function matchReference(
     return {
       original: ref,
       targetNodeId: chosen.id,
+      target: chosen,
       confidence: 0.9,
       resolvedBy: 'exact-match',
     };

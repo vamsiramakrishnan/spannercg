@@ -47,10 +47,31 @@ export interface ResolvedRef {
   original: UnresolvedRef;
   /** ID of the target node */
   targetNodeId: string;
+  /** The target itself, where the strategy that found it had it at hand */
+  target?: Node;
   /** Confidence score (0-1) */
   confidence: number;
   /** How it was resolved */
   resolvedBy: 'exact-match' | 'import' | 'qualified-name' | 'framework' | 'fuzzy' | 'instance-method' | 'file-path' | 'function-ref' | 'typescript';
+}
+
+/** Pending references by row id: those after one row, up to and including another. */
+export interface Span {
+  after: number;
+  last: number;
+  count: number;
+}
+
+/** What became of a span, as the rows that record it. */
+export interface SettledRefs {
+  /** Values of one edge after another, as QueryBuilder.insertEdgeCells() takes them */
+  edges: unknown[];
+  /** Row ids of the references that became edges */
+  resolved: number[];
+  failed: Array<{ rowId: number; referenceName: string }>;
+  byMethod: Record<string, number>;
+  deferredChain: UnresolvedRef[];
+  deferredThisMember: UnresolvedRef[];
 }
 
 /**
