@@ -619,7 +619,12 @@ export class QueryBuilder {
       for (const [id, node] of this.nodeCache) if (node.filePath === path) this.nodeCache.delete(id);
       this.db.prepare('DELETE FROM edges WHERE source IN (SELECT id FROM nodes WHERE file_path=?)').run(path);
       this.db.prepare('DELETE FROM unresolved_refs WHERE from_node_id IN (SELECT id FROM nodes WHERE file_path=?)').run(path);
+      // The rows that stay would otherwise claim that the overlay is still applied.
       this.deleteScipRowsByFile(path);
+      this.db.prepare('UPDATE files SET scip_doc_hash=NULL WHERE path=? AND scip_doc_hash IS NOT NULL').run(path);
+      if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='scip_value_sites'").get()) {
+        this.db.prepare('DELETE FROM scip_value_sites WHERE node_id IN (SELECT id FROM nodes WHERE file_path=?)').run(path);
+      }
       const remove = this.db.prepare('DELETE FROM nodes WHERE id=?');
       for (const id of gone) remove.run(id);
 
