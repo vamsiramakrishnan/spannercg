@@ -63,12 +63,28 @@ it('reads a touched file once', async () => {
   write('a.ts');
   const graph = await CodeGraph.init(top, { index: true });
   try {
-    const file = path.join(top, 'a.ts'), later = new Date(Date.now() + 5_000), stamp = async () => (await graph.getFiles()).map(f => Math.floor(f.modifiedAt));
+    const file = path.join(top, 'a.ts'), later = new Date(Date.now() - 60_000), stamp = async () => (await graph.getFiles()).map(f => Math.floor(f.modifiedAt));
     fs.utimesSync(file, later, later);
     const now = Math.floor(fs.statSync(file).mtimeMs);
     expect(await stamp()).not.toEqual([now]);
     expect((await graph.sync()).filesModified).toBe(0);
     expect(await stamp()).toEqual([now]);
+  } finally {
+    graph.close();
+  }
+});
+
+it('does not trust the time of a file that may still be written', async () => {
+  write('a.ts', 'export const aaa = 1;\n');
+  const graph = await CodeGraph.init(top, { index: true });
+  try {
+    const file = path.join(top, 'a.ts'), now = new Date();
+    // Two writes of the same length within one tick of the clock.
+    fs.utimesSync(file, now, now);
+    expect((await graph.sync()).filesModified).toBe(0);
+    write('a.ts', 'export const bbb = 1;\n');
+    fs.utimesSync(file, now, now);
+    expect((await graph.sync()).filesModified).toBe(1);
   } finally {
     graph.close();
   }

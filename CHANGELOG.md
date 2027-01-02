@@ -9,7 +9,7 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
-- `spannercg sync` spends its time on what changed, not on the size of the repository. On the emulator, a one-line update of a 435-file repository through the background helper takes 0.26 s instead of 0.96 s, and 0.16 s instead of 0.74 s if the file was saved a few seconds earlier. With nothing to do it takes 0.14 s instead of 0.38 s. Adding or removing a common name in a 10,000-file repository took 1.05 s of local work and now takes 0.13 s. No setting changes, and the graph is the same.
+- `spannercg sync` spends its time on what changed, not on the size of the repository. On the emulator, a one-line update of a 435-file repository through the background helper takes 0.26 s instead of 0.96 s, and 0.16 s instead of 0.74 s if the file was saved a few seconds earlier. With nothing to do it takes 0.14 s instead of 0.38 s. Adding or removing a common name in a 10,000-file repository took 1.05 s of local work and now takes 0.13 s. No setting changes, and the graph is the same. One order changes: a file edited without adding or removing a symbol now keeps its place among equally ranked search results, as in a fresh index. It used to move to the end.
   - Publishing an edit reads the change from the local undo log and takes four sequential round trips. This applies to repositories in the registry.
   - The scan looks at each file once, overlapped with a single `git` process.
   - The index records which files matter to which kind of dynamic edge when it parses them, so a renamed symbol no longer makes a sync read every file. The local index moves to schema version 11 on first use. The previous version can still read and update it.

@@ -3,7 +3,7 @@
  * Use of this source code is governed by the MIT license in LICENSE.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -130,6 +130,18 @@ describe('GitObjects', () => {
       git('worktree', 'add', '-q', '-b', 'other', tree, commits[1]!); agrees(tree); agrees(root);
       git('checkout', '-q', '--detach', commits[0]!); agrees(root);
       expect(GitObjects.head(join(root, 'nowhere'))).toBeUndefined();
+      // Git refuses these, or looks for a repository further up.
+      const inner = join(root, 'inner'), config = join(root, '.git/config'), valid = readFileSync(config, 'utf8');
+      mkdirSync(join(inner, '.git/refs/heads'), { recursive: true });
+      writeFileSync(join(inner, '.git/HEAD'), 'ref: refs/heads/z\n');
+      writeFileSync(join(inner, '.git/refs/heads/z'), '1'.repeat(40) + '\n');
+      expect(GitObjects.head(inner)).toBeUndefined();
+      for (const bad of ['[core\nbroken', '[core]\n\trepositoryformatversion = 99\n', '[extensions]\n\tnew = 1\n']) {
+        writeFileSync(config, valid + bad);
+        expect(GitObjects.head(root), bad).toBeUndefined();
+      }
+      writeFileSync(config, valid);
+      agrees(root);
       process.env.GIT_EDITOR = 'true'; expect(GitObjects.head(root)).toBe(commits[0]); delete process.env.GIT_EDITOR;
       process.env.GIT_DIR = join(root, '.git');
       expect(GitObjects.head(root)).toBeUndefined();

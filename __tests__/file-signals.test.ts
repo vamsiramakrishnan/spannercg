@@ -29,7 +29,7 @@ export function redraw() {}
 export function wire(hub: Hub) {
   hub.onUpdate(redraw);
 }\n`,
-  'page.tsx': `export function Panel() { return null; }\nexport function Page() { return <div><Panel a={1}/></div>; }\n`,
+  'page.tsx': `export function Panel() { return null; }\nexport function Page() { return <Panel a={1}/>; }\n`,
   'render.tsx': `export class View { render() { return 1; } click() { this.setState({}); } }\n`,
   'registry.ts': `function saveIt() {}\nfunction loadIt() {}
 const table = { save: saveIt, load: loadIt };

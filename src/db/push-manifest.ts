@@ -110,12 +110,14 @@ function pendingChanges(db: SqliteDatabase): { paths: string[]; owners: string[]
   const base = db.prepare("SELECT path,file,nodes,edges,refs FROM push_net WHERE path=? ORDER BY gen='' LIMIT 1");
   const read = db.prepare(`SELECT ${Object.entries(imageOf('o.path')).map(([name, sql]) => `${sql} AS ${name}`).join(',')}
     FROM (SELECT ? AS path) o`);
+  // Its image may be older than what that job published. Only the database can tell.
+  const abandoned = db.prepare("SELECT 1 FROM push_net WHERE path=? AND gen<>''");
   const drop = db.prepare('DELETE FROM push_net WHERE path=?');
   const fileOf = db.prepare('SELECT file_path FROM nodes WHERE id=?');
   const rows = (json: string) => (JSON.parse(json) as unknown[]).map(r => JSON.stringify(r)).sort();
   for (const {path} of db.prepare('SELECT DISTINCT path FROM push_net ORDER BY path').all()) {
     const was = base.get(path) as Image;
-    if (was.nodes === null) { paths.push(path); owners.push(path); continue; }
+    if (was.nodes === null || abandoned.get(path)) { paths.push(path); owners.push(path); continue; }
     const now = read.get(path) as Image;
     const [a, b] = [was.file, now.file].map(f => f === null ? [] : JSON.parse(f) as unknown[]);
     const differs = (from: number, to: number) => a!.slice(from, to).some((v, i) => v !== b![from + i]) || !a!.length !== !b!.length;

@@ -70,6 +70,9 @@ const FILE_IO_BATCH_SIZE = 64;
  */
 const SYNC_RECONCILE_YIELD_INTERVAL = 1000;
 
+/** The coarsest clock of a common file system. Two writes within it can look like one. */
+const MTIME_SETTLED_MS = 2_000;
+
 // PARSER_RESET_INTERVAL moved to parse-worker.ts (runs in worker thread)
 
 /**
@@ -2954,7 +2957,8 @@ export class ExtractionOrchestrator {
         filesModified++;
       } else if (stat) {
         // Same content under a new time. Remember it, or every later sync reads the file again.
-        this.queries.touchFile(filePath, stat.mtimeMs);
+        // A file this young can change once more without getting another time.
+        if (Date.now() - stat.mtimeMs > MTIME_SETTLED_MS) this.queries.touchFile(filePath, stat.mtimeMs);
       }
     }
 

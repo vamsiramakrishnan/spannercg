@@ -31,10 +31,21 @@ function folders(root: string): { own: string; common: string } | undefined {
   return { own, common: fs.existsSync(common) ? path.resolve(own, fs.readFileSync(common, 'utf8').trim()) : own };
 }
 
+/** Whether Git would open this repository, and as the plain kind read here. Any doubt is a no. */
+function isPlain(common: string): boolean {
+  if (!['objects', 'refs'].every(d => fs.statSync(path.join(common, d)).isDirectory())) return false;
+  return fs.readFileSync(path.join(common, 'config'), 'utf8').split(/\r?\n/).every(line => {
+    const format = /^\s*repositoryformatversion\b(.*)$/i.exec(line);
+    if (format) return /^\s*=\s*[01]\s*$/.test(format[1]!);
+    return !/^\s*\[extensions/i.test(line) &&
+      /^\s*(|[#;].*|\[[\w.-]+( "[^"\\]*")?\]|[A-Za-z][\w-]*\s*(=[^"\\]*)?)$/.test(line);
+  });
+}
+
 /** Local object storage, without a process per lookup. This is an accelerator:
  * any object that is absent, unsupported or fails its own SHA-1 throws, and the
  * caller asks Git instead. Apart from HEAD it never reads refs, and never
- * configuration values, filters, replacements or a remote. Descriptors live only for the duration of one call. */
+ * applies configuration, filters, replacements or a remote. Descriptors live only for the duration of one call. */
 export class GitObjects {
   private packs?: string[];
   private readonly open = new Map<string, Pack>();
@@ -75,10 +86,11 @@ export class GitObjects {
       const at = folders(root);
       // Git does not trust a repository of someone else.
       if (!at || process.getuid && [root, at.own].some(p => fs.statSync(p).uid !== process.getuid!())) return;
+      if (!isPlain(at.common) || fs.existsSync(path.join(at.common, 'reftable'))) return;
       const id = /^[0-9a-f]{40}$/, head = fs.readFileSync(path.join(at.own, 'HEAD'), 'utf8').trim();
       if (id.test(head)) return head;
       const ref = /^ref: (refs\/heads\/[\w./-]+)$/.exec(head)?.[1];
-      if (!ref || ref.includes('..') || fs.existsSync(path.join(at.common, 'reftable'))) return;
+      if (!ref || ref.includes('..')) return;
       try {
         const loose = fs.readFileSync(path.join(at.common, ref), 'utf8').trim();
         return id.test(loose) ? loose : undefined;

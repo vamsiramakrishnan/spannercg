@@ -67,7 +67,7 @@ export interface PushResult {
    *  (structural copy of RegistryPushResult — kept inline so this module
    *  never imports from src/registry/, which imports computeFingerprint
    *  from here). */
-  registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number };
+  registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number; durationMs?: number };
 }
 
 /** The graph schema version stamped into project_metadata on every push. */

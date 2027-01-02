@@ -675,7 +675,7 @@ async function resolveNoLocalState(
 
 async function pushToSpannerIfConfigured(
   clack: typeof import('@clack/prompts'),
-  cg: { hasSpannerBackend(): boolean; isAttached(): boolean; pushToSpanner(o?: { noScip?: boolean; storeSource?: boolean }): Promise<{ filesPushed: number; filesDeleted: number; unchanged: number; edgesRestored: number; registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number } }> },
+  cg: { hasSpannerBackend(): boolean; isAttached(): boolean; pushToSpanner(o?: { noScip?: boolean; storeSource?: boolean }): Promise<{ filesPushed: number; filesDeleted: number; unchanged: number; edgesRestored: number; registry?: { filesPushed: number; filesRemoved: number; defRows: number; refRows: number; unchanged: number; durationMs?: number } }> },
   opts?: { noLocalState?: boolean; noScip?: boolean; storeSource?: boolean; hardFail?: boolean; projectPath?: string; elapsedMs?: number },
 ): Promise<void> {
   if (!cg.hasSpannerBackend() || cg.isAttached()) return;
@@ -706,7 +706,7 @@ async function pushToSpannerIfConfigured(
           `Symbol catalog: recorded ${files(r.filesPushed)}` +
             `${r.filesRemoved ? `, removed ${files(r.filesRemoved)}` : ''}` +
             ` (${scipDetail}${formatNumber(r.unchanged)} unchanged)` +
-            `${typeof (r as { durationMs?: number }).durationMs === 'number' ? ` in ${formatDuration((r as { durationMs?: number }).durationMs!)}` : ''}`
+            `${typeof r.durationMs === 'number' ? ` in ${formatDuration(r.durationMs)}` : ''}`
         );
       }
     }

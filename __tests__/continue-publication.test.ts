@@ -215,6 +215,7 @@ describe.runIf(emulator)('continuing the last publication', () => {
     const next = await f.publish();
     expect(next.rpcs.sort()).toEqual(CONTINUED);
     expect(next.result.filesPushed).toBe(2);
+    expect(next.result.registry).toMatchObject({ filesPushed: 2, durationMs: expect.any(Number) });
     await f.matchesClean();
   }, 120_000);
 
@@ -228,6 +229,38 @@ describe.runIf(emulator)('continuing the last publication', () => {
     try { await other.sync(); await other.pushToSpanner(); } finally { other.close(); }
     edit(f.dir, 'src/shape.ts', 'return String(this.area())', 'return format(this.area())');
     await f.matchesClean();
+  }, 120_000);
+
+  it.each(['before', 'after'])('repairs what a lost acknowledgement left behind, when the edit is undone %s the next publication', async when => {
+    const f = await fixture(false);
+    // box.ts itself does not change, but its reference to missing() does.
+    writeFileSync(join(f.dir, 'src/new.ts'), 'export function missing(): number { return 1; }\n');
+    const real = SpannerStore.prototype.finishPublication;
+    vi.spyOn(SpannerStore.prototype, 'finishPublication').mockImplementationOnce(async function (this: SpannerStore, ...args) {
+      await real.apply(this, args);
+      throw Error('acknowledgement lost');
+    });
+    await expect(f.publish()).rejects.toThrow('acknowledgement lost');
+    if (when === 'after') await f.publish();
+    rmSync(join(f.dir, 'src/new.ts'));
+    await f.publish();
+    await f.matchesClean();
+  }, 120_000);
+
+  it('writes nothing unless the graph is exactly what it continues', async () => {
+    const f = await fixture(false), store = f.store('a');
+    const q = async () => Object.fromEntries((await (store as unknown as { q(sql: string): Promise<{ key: string; value: string }[]> })
+      .q('SELECT key, value FROM project_metadata')).map(r => [r.key, r.value]));
+    const was = await q(), fenceKey = Object.keys(was).find(k => k.startsWith('writer_epoch:'))!;
+    const base = { fenceKey, epoch: Number(was[fenceKey]), job: was.push_manifest_job! };
+    const build = vi.fn(async () => ({ entries: { push_manifest_job: 'mine' } }));
+    expect(await store.continuePublication({ ...base, epoch: base.epoch - 1 }, build)).toBeUndefined();
+    expect(await store.continuePublication({ ...base, job: 'other' }, build)).toBeUndefined();
+    expect(build).not.toHaveBeenCalled();
+    expect(await q()).toEqual(was);
+    expect(await store.continuePublication(base, build)).toMatch(/^writing:/);
+    // The same base again, now that the graph is being written.
+    expect(await store.continuePublication({ ...base, epoch: base.epoch + 1, job: 'mine' }, build)).toBeUndefined();
   }, 120_000);
 
   it('frees the repository at once if the graph cannot be written', async () => {

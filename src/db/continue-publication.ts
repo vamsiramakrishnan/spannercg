@@ -101,6 +101,7 @@ export async function continuePublication(w: Writer): Promise<PushResult | undef
       return;
     }
     if (!await finished) throw Error('Graph publication superseded');
+    result.registry!.durationMs = Date.now() - started;
   } catch (err) {
     await graph?.catch(() => undefined);
     if (!sent) manifest.restore!();
